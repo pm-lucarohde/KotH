@@ -6,8 +6,7 @@ from Unity (Git up to `577ed3f`, reference in `Reference/unity/`). Peer-to-peer 
 ## Conventions
 
 - Everything in the repo is **English** (code, logs, `Display`/`userdoc` texts, docs, commits). Replies to Luca in **German**.
-- Code comments **at most 4 lines per block**, XML doc included (`.work/english/cblocks.py` checks).
-- Docs short: README ≤ 50 lines, this file ≤ 100. Ask about architecture instead of assuming; no leftovers unasked.
+- Code comments **at most 4 lines per block**, XML doc included (`.work/english/cblocks.py` checks). Docs short: README ≤ 50 lines, this file ≤ 100. Ask about architecture instead of assuming; no leftovers unasked.
 - Logic as in Unity: no regression, bit-exact determinism. Do not touch `Bildschirmfoto_*.png`, `mono_crash.*`. End game
   processes by PID, never `pkill -f KotH…`. Git: push `origin main` after Luca's approval.
 
@@ -87,7 +86,8 @@ dotnet run Tools/Regress.cs -- $R/run1,$R/run2,$R/run3 .work/regress/run1   # nu
 ### Client
 - HUD `HudRenderer` (SpriteBatch) with Avalonia parts (`HillBoard`→`HudView`, `LoadView`) via `MenuOverlay`; main menu
   `KotH.Game/Menu` (map behind at 30 fps), Esc `PauseMenu`; `KotH.Game/Settings` (TOML, `QualityLevels`: High = assets).
-  Levels (`Match/Progress.cs`, `ProgressKeeper`): Steam rounds with a person; boards "KotH XP"/"KotH Wins" (`SteamStats`).
+  Levels (`Match/Progress.cs`, `ProgressKeeper`): Steam rounds with a person; boards "KotH XP"/"KotH Wins" (`SteamStats`); maps unlock by level (`Levels.MapLevel`).
+- Texts `Localization/Loc` (`Strings/<lang>.txt` key=value, 17 languages, `en` base; new text → every file); gamepad `Gamepad/Pad` (SDL), menus by focus `PadMenuNav` (`KOTH_PAD=namepart`, `_STYLE=ps`, `_TRACE=1`).
 - `MusicPlayer`, `SoundEffects` (sounds relative to the camera). Light: VXGI with a 4096² lightmap, static sun map,
   a shadow tile per moving caster (`SunShadowMapRenderer`, `FigureShadowMasks`); fog, clouds `AtmosphereEffects` before FXAA/DLSS; map clusters `MapCulling`.
 
