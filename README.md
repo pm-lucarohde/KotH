@@ -15,7 +15,7 @@ the mountain; percent and points stay. Multiplayer waits for 4 players (bots cou
 | Mouse | look |
 | Space | jump (hold = higher), tap twice in the air = double jump |
 | Left Shift | sprint (a tap is enough) |
-| E | crouch; tap while sprinting or land holding it = slide |
+| Left Ctrl | crouch; tap while sprinting or land holding it = slide |
 | Left click | swing |
 | Mouse wheel | third person / back to first person |
 | F3 / F11 | performance and network overlay / fullscreen or window |

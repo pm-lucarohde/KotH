@@ -104,7 +104,7 @@ namespace KotH.Client.Settings
         public static Keys[] DefaultKeys() => new[]
         {
             Stride.Input.Keys.W, Stride.Input.Keys.S, Stride.Input.Keys.A, Stride.Input.Keys.D, Stride.Input.Keys.Space,
-            Stride.Input.Keys.LeftShift, Stride.Input.Keys.E, Stride.Input.Keys.D1, Stride.Input.Keys.D2, Stride.Input.Keys.V,
+            Stride.Input.Keys.LeftShift, Stride.Input.Keys.LeftCtrl, Stride.Input.Keys.D1, Stride.Input.Keys.D2, Stride.Input.Keys.V,
             Stride.Input.Keys.T,
         };
 
