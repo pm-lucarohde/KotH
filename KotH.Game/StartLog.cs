@@ -45,7 +45,19 @@ namespace KotH.Client
                 Console.WriteLine($"[start] no start log: {e.Message}");
             }
             double launched = (DateTime.Now - Process.GetCurrentProcess().StartTime).TotalMilliseconds;
-            Write($"KotH {DateTime.Now:yyyy-MM-dd HH:mm:ss}, args \"{string.Join(' ', args)}\", main {launched:F0} ms after launch");
+            Write($"KotH {DateTime.Now:yyyy-MM-dd HH:mm:ss}, args \"{Redacted(args)}\", main {launched:F0} ms after launch");
+        }
+
+        // The arguments without what names or admits a person: password, name, address, invite, lobby.
+        static string Redacted(string[] args)
+        {
+            var shown = new string[args.Length];
+            for (int i = 0; i < args.Length; i++)
+            {
+                bool value = i > 0 && args[i - 1] is "--password" or "--name" or "--join" or "+connect_lobby";
+                shown[i] = value || args[i].Contains("koth://", StringComparison.OrdinalIgnoreCase) || args[i].Contains("key=") ? "***" : args[i];
+            }
+            return string.Join(' ', shown);
         }
 
         /// <summary>A moment of the start, with what is known then.</summary>

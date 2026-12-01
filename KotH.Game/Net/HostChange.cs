@@ -101,7 +101,7 @@ namespace KotH.Client.Net
             ulong heir = Heir();
             if (heir == 0 || !(MeanPing(heir, me) + Better < MeanPing(me, me)))
                 return;
-            Console.WriteLine($"[net] bad line ({Host.MedianRtt:F0} ms): the game goes to {heir}");
+            Console.WriteLine($"[net] bad line ({Host.MedianRtt:F0} ms): the game goes to {NetLog.Id(heir)}");
             HandTo(lobby, heir, now);
         }
 
@@ -264,7 +264,7 @@ namespace KotH.Client.Net
         // This host hands over: it says hello to the new one as its player.
         void Demote(ulong to, double now)
         {
-            Console.WriteLine($"[net] the game goes on with host {to}");
+            Console.WriteLine($"[net] the game goes on with host {NetLog.Id(to)}");
             resumeFrom = Session.Takeover();
             Host = null;
             DropBots?.Invoke();
@@ -277,7 +277,7 @@ namespace KotH.Client.Net
         {
             if (Session.Joined)
                 resumeFrom = Session.Takeover() ?? resumeFrom;
-            Console.WriteLine($"[net] reconnecting to host {to}");
+            Console.WriteLine($"[net] reconnecting to host {NetLog.Id(to)}");
             Steam.JoinNow(to);
             PeerSession old = Session;
             Session = new PeerSession(old, transport, founder: false, now);

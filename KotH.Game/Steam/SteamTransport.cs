@@ -77,7 +77,7 @@ namespace KotH.Client.Steam
                 return;
             }
             // SteamNetConnectionInfo_t: identity (136), user data, socket, address (18), pad, POPs, state, end reason.
-            Console.WriteLine($"[steam] session with {remote} failed: {*(int*)(p + 180)} {Text((byte*)(p + 184))}");
+            Console.WriteLine($"[steam] session with {KotH.Shared.Net.NetLog.Id(remote)} failed: {*(int*)(p + 180)} {Text((byte*)(p + 184))}");
             Lost(remote);
         }
 

@@ -47,7 +47,8 @@ namespace KotH.Client.Net
                     HostKey key = HostKey.LoadOrCreate();
                     transport = LiteNetTransport.Host(options.Port, key);
                     Invite = key.Invite(Invites.LocalAddress(), options.Port);
-                    Console.WriteLine($"[net] invite: {Invite}");
+                    if (NetLog.Full)
+                        Console.WriteLine($"[net] invite: {Invite}");
                 }
                 Host = NewHost(Now);
                 Host.Capacity = options.Room;
