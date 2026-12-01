@@ -51,6 +51,8 @@ menu.player_round = Round ni {0}
 menu.the_round = ang round
 menu.diff_build_friend = Ibang build kaysa sa kaibigan mo
 menu.diff_build_host = Ibang build kaysa sa host
+menu.party_not_friend = Party lang ng kaibigan ang puwedeng salihan
+menu.leader_not_there = Wala sa round na iyon ang lider ng party mo
 
 # Host page
 host.start = Mag-host

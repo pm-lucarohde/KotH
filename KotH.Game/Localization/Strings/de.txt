@@ -51,6 +51,8 @@ menu.player_round = Runde von {0}
 menu.the_round = der Runde
 menu.diff_build_friend = Andere Version als dein Freund
 menu.diff_build_host = Andere Version als der Host
+menu.party_not_friend = Nur der Party eines Freundes kann man beitreten
+menu.leader_not_there = Der Anführer deiner Party ist nicht in dieser Runde
 
 # Host page
 host.start = Hosten

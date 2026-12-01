@@ -51,6 +51,8 @@ menu.player_round = Partie de {0}
 menu.the_round = la partie
 menu.diff_build_friend = Version différente de celle de votre ami
 menu.diff_build_host = Version différente de celle de l'hôte
+menu.party_not_friend = Tu ne peux rejoindre que le groupe d'un ami
+menu.leader_not_there = Le chef de ton groupe n'est pas dans cette manche
 
 # Host page
 host.start = Héberger

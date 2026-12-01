@@ -53,6 +53,7 @@ namespace KotH.Client.Steam
         [DllImport(Lib)] public static extern ulong SteamAPI_ISteamFriends_GetFriendByIndex(nint self, int index, int flags);
         [DllImport(Lib)] public static extern int SteamAPI_ISteamFriends_GetFriendPersonaState(nint self, ulong friend);
         [DllImport(Lib)] public static extern byte* SteamAPI_ISteamFriends_GetFriendPersonaName(nint self, ulong friend);
+        [DllImport(Lib)] public static extern byte SteamAPI_ISteamFriends_HasFriend(nint self, ulong friend, int flags);
 
         // Lobbies.
         [DllImport(Lib)] public static extern nint SteamAPI_SteamMatchmaking_v009();

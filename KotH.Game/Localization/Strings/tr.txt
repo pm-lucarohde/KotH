@@ -51,6 +51,8 @@ menu.player_round = {0} turu
 menu.the_round = tur
 menu.diff_build_friend = Arkadaşınla farklı sürüm
 menu.diff_build_host = Kurucuyla farklı sürüm
+menu.party_not_friend = Yalnızca bir arkadaşın partisine katılabilirsin
+menu.leader_not_there = Partinin lideri o turda değil
 
 # Host page
 host.start = Kur

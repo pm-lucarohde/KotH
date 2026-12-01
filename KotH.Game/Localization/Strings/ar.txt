@@ -51,6 +51,8 @@ menu.player_round = جولة {0}
 menu.the_round = الجولة
 menu.diff_build_friend = إصدار مختلف عن صديقك
 menu.diff_build_host = إصدار مختلف عن المضيف
+menu.party_not_friend = لا يمكن الانضمام إلا إلى فريق صديق
+menu.leader_not_there = قائد فريقك ليس في تلك الجولة
 
 # Host page
 host.start = استضافة

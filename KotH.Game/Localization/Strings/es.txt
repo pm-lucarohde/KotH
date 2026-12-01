@@ -51,6 +51,8 @@ menu.player_round = Partida de {0}
 menu.the_round = la partida
 menu.diff_build_friend = Versión distinta a la de tu amigo
 menu.diff_build_host = Versión distinta a la del anfitrión
+menu.party_not_friend = Solo puedes unirte al grupo de un amigo
+menu.leader_not_there = El líder de tu grupo no está en esa ronda
 
 # Host page
 host.start = Crear

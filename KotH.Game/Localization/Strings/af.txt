@@ -51,6 +51,8 @@ menu.player_round = {0} se rondte
 menu.the_round = die rondte
 menu.diff_build_friend = Ander bou as jou vriend
 menu.diff_build_host = Ander bou as die gasheer
+menu.party_not_friend = Jy kan net by 'n vriend se party aansluit
+menu.leader_not_there = Jou party se leier is nie in daardie rondte nie
 
 # Host page
 host.start = Skep

@@ -278,7 +278,7 @@ namespace KotH.Client.Menu
             else if (SteamParty.FollowTo(out ulong round, out ulong leader))
             {
                 view.OpenFind();
-                Enter(round, Loc.F("menu.player_round", SteamClient.NameOf(leader)), null, leader);
+                Enter(round, Loc.F("menu.player_round", SteamClient.NameOf(leader)), null, leader, follow: true);
             }
             partyShown += seconds;
             if (view.SocialOpen && partyShown >= 1f)
@@ -291,8 +291,9 @@ namespace KotH.Client.Menu
         float partyShown;
 
         // Enters a round's lobby; it is joined only on the host's build (GameRoot changes the map if need be).
-        // A party's lobby becomes the party instead. cameWith: the friend this player came with, 0 for none.
-        void Enter(ulong id, string host, string password, ulong cameWith)
+        // A party's lobby becomes the party instead, only a Steam friend's. cameWith: the friend this player came
+        // with, 0 for none; follow: the party's leader, who must be in the round (else it is no leader's round).
+        void Enter(ulong id, string host, string password, ulong cameWith, bool follow = false)
         {
             if (entering || !SteamClient.Ready)
                 return;
@@ -313,6 +314,16 @@ namespace KotH.Client.Menu
                 {
                     lobby.Dispose();
                     view.Finder.Failed(lobby.IsParty ? Loc.T("menu.diff_build_friend") : Loc.T("menu.diff_build_host"));
+                }
+                else if (lobby.IsParty && !SteamClient.IsFriend(lobby.Owner))
+                {
+                    lobby.Dispose();
+                    view.Finder.Failed(Loc.T("menu.party_not_friend"));
+                }
+                else if (follow && (lobby.IsParty || !lobby.Has(cameWith)))
+                {
+                    lobby.Dispose();
+                    view.Finder.Failed(Loc.T("menu.leader_not_there"));
                 }
                 else if (lobby.IsParty)
                 {

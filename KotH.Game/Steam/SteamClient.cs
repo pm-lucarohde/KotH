@@ -244,6 +244,9 @@ namespace KotH.Client.Steam
         public static string NameOf(ulong id)
             => Ready && Text(SteamAPI_ISteamFriends_GetFriendPersonaName(Friends, id)) is { Length: > 0 } name ? name : "?";
 
+        /// <summary>Whether a Steam user is a real friend of this account (k_EFriendFlagImmediate).</summary>
+        public static bool IsFriend(ulong id) => Ready && id != 0 && SteamAPI_ISteamFriends_HasFriend(Friends, id, 4) != 0;
+
         /// <summary>Friends online now, by name.</summary>
         public static List<(ulong Id, string Name)> OnlineFriends()
         {

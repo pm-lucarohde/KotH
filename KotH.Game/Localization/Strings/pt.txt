@@ -51,6 +51,8 @@ menu.player_round = Rodada de {0}
 menu.the_round = a rodada
 menu.diff_build_friend = Build diferente da do seu amigo
 menu.diff_build_host = Build diferente da do anfitrião
+menu.party_not_friend = Só dá para entrar no grupo de um amigo
+menu.leader_not_there = O líder do seu grupo não está nessa rodada
 
 # Host page
 host.start = Criar

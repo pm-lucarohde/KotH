@@ -51,6 +51,8 @@ menu.player_round = Ronde {0}
 menu.the_round = ronde ini
 menu.diff_build_friend = Build berbeda dari temanmu
 menu.diff_build_host = Build berbeda dari host
+menu.party_not_friend = Hanya bisa bergabung ke party teman
+menu.leader_not_there = Pemimpin party-mu tidak ada di ronde itu
 
 # Host page
 host.start = Buat

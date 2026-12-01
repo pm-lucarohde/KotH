@@ -51,6 +51,8 @@ menu.player_round = {0} का राउंड
 menu.the_round = यह राउंड
 menu.diff_build_friend = आपके दोस्त से अलग बिल्ड
 menu.diff_build_host = होस्ट से अलग बिल्ड
+menu.party_not_friend = केवल किसी दोस्त की पार्टी में शामिल हो सकते हैं
+menu.leader_not_there = आपकी पार्टी का लीडर उस राउंड में नहीं है
 
 # Host page
 host.start = होस्ट करें

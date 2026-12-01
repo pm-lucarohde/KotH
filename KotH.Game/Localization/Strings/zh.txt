@@ -51,6 +51,8 @@ menu.player_round = {0} 的对局
 menu.the_round = 该对局
 menu.diff_build_friend = 与好友的游戏版本不同
 menu.diff_build_host = 与房主的游戏版本不同
+menu.party_not_friend = 只能加入好友的小队
+menu.leader_not_there = 你的小队队长不在那一局中
 
 # Host page
 host.start = 创建

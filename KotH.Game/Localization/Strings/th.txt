@@ -51,6 +51,8 @@ menu.player_round = รอบของ {0}
 menu.the_round = รอบนี้
 menu.diff_build_friend = คนละบิลด์กับเพื่อนของคุณ
 menu.diff_build_host = คนละบิลด์กับโฮสต์
+menu.party_not_friend = เข้าร่วมได้เฉพาะปาร์ตี้ของเพื่อนเท่านั้น
+menu.leader_not_there = หัวหน้าปาร์ตี้ของคุณไม่ได้อยู่ในรอบนั้น
 
 # Host page
 host.start = สร้างห้อง

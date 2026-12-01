@@ -51,6 +51,8 @@ menu.player_round = Раунд {0}
 menu.the_round = раунд
 menu.diff_build_friend = Другая сборка, чем у друга
 menu.diff_build_host = Другая сборка, чем у хоста
+menu.party_not_friend = Можно присоединиться только к группе друга
+menu.leader_not_there = Лидера вашей группы нет в этом раунде
 
 # Host page
 host.start = Создать

@@ -51,6 +51,8 @@ menu.player_round = {0} 님의 라운드
 menu.the_round = 라운드
 menu.diff_build_friend = 친구와 빌드가 다릅니다
 menu.diff_build_host = 호스트와 빌드가 다릅니다
+menu.party_not_friend = 친구의 파티에만 참가할 수 있습니다
+menu.leader_not_there = 파티 리더가 그 라운드에 없습니다
 
 # Host page
 host.start = 호스트

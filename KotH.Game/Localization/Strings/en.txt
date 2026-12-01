@@ -51,6 +51,8 @@ menu.player_round = {0}'s round
 menu.the_round = the round
 menu.diff_build_friend = Different build than your friend
 menu.diff_build_host = Different build than the host
+menu.party_not_friend = Only a friend's party can be joined
+menu.leader_not_there = Your party's leader is not in that round
 
 # Host page
 host.start = Host

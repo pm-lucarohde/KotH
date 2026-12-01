@@ -51,6 +51,8 @@ menu.player_round = {0}のラウンド
 menu.the_round = ラウンド
 menu.diff_build_friend = フレンドとビルドが異なります
 menu.diff_build_host = ホストとビルドが異なります
+menu.party_not_friend = 参加できるのはフレンドのパーティーだけです
+menu.leader_not_there = パーティーのリーダーはそのラウンドにいません
 
 # Host page
 host.start = ホスト

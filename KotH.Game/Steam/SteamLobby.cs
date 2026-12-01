@@ -450,8 +450,9 @@ namespace KotH.Client.Steam
 
         readonly HashSet<ulong> invited = new HashSet<ulong>();
 
-        /// <summary>The host: whether it invited the member, or the member is its party's (they need no password).</summary>
-        public bool WasInvited(ulong member) => invited.Contains(member) || SteamParty.Has(member);
+        /// <summary>The host: whether it invited the member, or the member is its party's and a Steam friend
+        /// (they need no password); a stranger in a party it was lured into gets no pass.</summary>
+        public bool WasInvited(ulong member) => invited.Contains(member) || SteamParty.Has(member) && SteamClient.IsFriend(member);
 
         /// <summary>Teams: the NetId of the player this one should be teamed with, 0 for none. That is the
         /// friend it came with, else its party's mate, else a member who invited it; each by its member data.</summary>
