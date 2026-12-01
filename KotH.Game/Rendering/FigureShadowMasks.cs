@@ -7,46 +7,70 @@ using Stride.Engine;
 using Stride.Graphics;
 using Stride.Rendering;
 using Stride.Rendering.Compositing;
-using Stride.Rendering.Images;
+using Stride.Rendering.ComputeEffect;
 using Stride.Rendering.Shadows;
+using Buffer = Stride.Graphics.Buffer;
 
 namespace KotH.Client.Rendering
 {
-    /// <summary>Draws the moving casters' sun shadow from their tiles (FigureShadowMask.sdsl) into a mask per
-    /// camera view, at the start of the opaque stage after the depth prepass; CascadeShadowReceiver reads it per
-    /// pixel. First the pyramid over the sheet (FigureShadowPyramid.sdsl), which finds blockers and wide
-    /// penumbrae in a few reads. Views without a prepass (voxels, bakes) get no mask and no such shadow.</summary>
+    /// <summary>Draws the moving casters' sun shadow from their tiles (FigureShadowMaskCS.sdsl) into a mask
+    /// per camera view via compute shaders at the start of the opaque stage after the depth prepass;
+    /// CascadeShadowReceiver reads it per pixel. First a 2-dispatch compute pyramid over the sheet.</summary>
     public sealed class FigureShadowMasks : RootRenderFeature
     {
         static readonly Logger Log = GlobalLogger.GetLogger("FigureShadowMasks");
-        static readonly ValueParameterKey<Matrix> ClipToRay = ParameterKeys.NewValue<Matrix>(default, "FigureShadowMask.ClipToRay");
-        static readonly ValueParameterKey<Vector2> NearFar = ParameterKeys.NewValue<Vector2>(default, "FigureShadowMask.NearFar");
-        static readonly ValueParameterKey<Vector3> Eye = ParameterKeys.NewValue<Vector3>(default, "FigureShadowMask.Eye");
-        static readonly ValueParameterKey<float> TileCount = ParameterKeys.NewValue<float>(default, "FigureShadowMask.TileCount");
-        static readonly ValueParameterKey<Matrix> WorldToTile = ParameterKeys.NewValue<Matrix>(default, "FigureShadowMask.WorldToTile");
-        static readonly ValueParameterKey<Vector4> TileRects = ParameterKeys.NewValue<Vector4>(default, "FigureShadowMask.TileRects");
-        static readonly ValueParameterKey<Vector4> TileScreens = ParameterKeys.NewValue<Vector4>(default, "FigureShadowMask.TileScreens");
-        static readonly ValueParameterKey<Vector4> TileScales = ParameterKeys.NewValue<Vector4>(default, "FigureShadowMask.TileScales");
-        static readonly ValueParameterKey<float> DepthBias = ParameterKeys.NewValue<float>(default, "FigureShadowMask.DepthBias");
-        static readonly ValueParameterKey<float> OffsetScale = ParameterKeys.NewValue<float>(default, "FigureShadowMask.OffsetScale");
-        static readonly ValueParameterKey<float> SunTangent = ParameterKeys.NewValue<float>(default, "FigureShadowMask.SunTangent");
-        static readonly ValueParameterKey<float> Throw = ParameterKeys.NewValue<float>(default, "FigureShadowMask.Throw");
-        static readonly ValueParameterKey<float> PixelScale = ParameterKeys.NewValue<float>(default, "FigureShadowMask.PixelScale");
-        static readonly ValueParameterKey<Vector2> ShadowMapSize = ParameterKeys.NewValue<Vector2>(default, "FigureShadowMask.ShadowMapSize");
-        static readonly ValueParameterKey<Vector2> ShadowMapTexelSize = ParameterKeys.NewValue<Vector2>(default, "FigureShadowMask.ShadowMapTexelSize");
-        static readonly ValueParameterKey<Vector2> SheetAt = ParameterKeys.NewValue<Vector2>(default, "FigureShadowMask.SheetAt");
-        static readonly ValueParameterKey<Vector4> PyramidLevels = ParameterKeys.NewValue<Vector4>(default, "FigureShadowMask.PyramidLevels");
-        static readonly ObjectParameterKey<Texture> ShadowMap = ParameterKeys.NewObject<Texture>(null, "FigureShadowMask.ShadowMap");
-        static readonly ObjectParameterKey<Texture> PyramidEven = ParameterKeys.NewObject<Texture>(null, "FigureShadowMask.PyramidEven");
-        static readonly ObjectParameterKey<Texture> PyramidOdd = ParameterKeys.NewObject<Texture>(null, "FigureShadowMask.PyramidOdd");
-        static readonly ValueParameterKey<Vector2> SourceAt = ParameterKeys.NewValue<Vector2>(default, "FigureShadowPyramid.SourceAt");
-        static readonly ValueParameterKey<Vector2> TargetAt = ParameterKeys.NewValue<Vector2>(default, "FigureShadowPyramid.TargetAt");
-        static readonly ValueParameterKey<float> First = ParameterKeys.NewValue<float>(default, "FigureShadowPyramid.First");
-        static readonly ValueParameterKey<Vector2> BlurDirection = ParameterKeys.NewValue<Vector2>(default, "FigureShadowBlur.Direction");
-        static readonly ValueParameterKey<Vector2> BlurNearFar = ParameterKeys.NewValue<Vector2>(default, "FigureShadowBlur.NearFar");
-        static readonly ObjectParameterKey<Texture> BlurDepthMap = ParameterKeys.NewObject<Texture>(null, "FigureShadowBlur.DepthMap");
+        static readonly ValueParameterKey<Int2> ScreenSize = ParameterKeys.NewValue<Int2>(default, "FigureShadowMaskCS.ScreenSize");
+        static readonly ValueParameterKey<Vector2> InvScreenSize = ParameterKeys.NewValue<Vector2>(default, "FigureShadowMaskCS.InvScreenSize");
+        static readonly ValueParameterKey<Int2> TilesSize = ParameterKeys.NewValue<Int2>(default, "FigureShadowMaskCS.TilesSize");
+        static readonly ValueParameterKey<Matrix> ClipToRay = ParameterKeys.NewValue<Matrix>(default, "FigureShadowMaskCS.ClipToRay");
+        static readonly ValueParameterKey<Vector2> NearFar = ParameterKeys.NewValue<Vector2>(default, "FigureShadowMaskCS.NearFar");
+        static readonly ValueParameterKey<Vector3> Eye = ParameterKeys.NewValue<Vector3>(default, "FigureShadowMaskCS.Eye");
+        static readonly ValueParameterKey<int> TileCount = ParameterKeys.NewValue<int>(0, "FigureShadowMaskCS.TileCount");
+        static readonly ValueParameterKey<Matrix> WorldToTile = ParameterKeys.NewValue<Matrix>(default, "FigureShadowMaskCS.WorldToTile");
+        static readonly ValueParameterKey<Vector4> TileRects = ParameterKeys.NewValue<Vector4>(default, "FigureShadowMaskCS.TileRects");
+        static readonly ValueParameterKey<Vector4> TileScreens = ParameterKeys.NewValue<Vector4>(default, "FigureShadowMaskCS.TileScreens");
+        static readonly ValueParameterKey<Vector4> TileScales = ParameterKeys.NewValue<Vector4>(default, "FigureShadowMaskCS.TileScales");
+        static readonly ValueParameterKey<float> DepthBias = ParameterKeys.NewValue<float>(default, "FigureShadowMaskCS.DepthBias");
+        static readonly ValueParameterKey<float> OffsetScale = ParameterKeys.NewValue<float>(default, "FigureShadowMaskCS.OffsetScale");
+        static readonly ValueParameterKey<float> SunTangent = ParameterKeys.NewValue<float>(default, "FigureShadowMaskCS.SunTangent");
+        static readonly ValueParameterKey<float> Throw = ParameterKeys.NewValue<float>(default, "FigureShadowMaskCS.Throw");
+        static readonly ValueParameterKey<float> PixelScale = ParameterKeys.NewValue<float>(default, "FigureShadowMaskCS.PixelScale");
+        static readonly ValueParameterKey<Vector2> ShadowMapSize = ParameterKeys.NewValue<Vector2>(default, "FigureShadowMaskCS.ShadowMapSize");
+        static readonly ValueParameterKey<Vector2> ShadowMapTexelSize = ParameterKeys.NewValue<Vector2>(default, "FigureShadowMaskCS.ShadowMapTexelSize");
+        static readonly ValueParameterKey<Vector2> SheetAt = ParameterKeys.NewValue<Vector2>(default, "FigureShadowMaskCS.SheetAt");
+        static readonly ValueParameterKey<Vector4> PyramidLevels = ParameterKeys.NewValue<Vector4>(default, "FigureShadowMaskCS.PyramidLevels");
+        static readonly ObjectParameterKey<Texture> DepthMap = ParameterKeys.NewObject<Texture>(null, "FigureShadowMaskCS.DepthMap");
+        static readonly ObjectParameterKey<Texture> ShadowMap = ParameterKeys.NewObject<Texture>(null, "FigureShadowMaskCS.ShadowMap");
+        static readonly ObjectParameterKey<Texture> PyramidEven = ParameterKeys.NewObject<Texture>(null, "FigureShadowMaskCS.PyramidEven");
+        static readonly ObjectParameterKey<Texture> PyramidOdd = ParameterKeys.NewObject<Texture>(null, "FigureShadowMaskCS.PyramidOdd");
+        static readonly ObjectParameterKey<Texture> MaskOut = ParameterKeys.NewObject<Texture>(null, "FigureShadowMaskCS.MaskOut");
+        static readonly ObjectParameterKey<Buffer> TileActiveOut = ParameterKeys.NewObject<Buffer>(null, "FigureShadowMaskCS.TileActive");
+
+        static readonly ValueParameterKey<Vector2> Pyr0SheetAt = ParameterKeys.NewValue<Vector2>(default, "FigureShadowPyramid0CS.SheetAt");
+        static readonly ValueParameterKey<Vector2> Pyr0TexelSize = ParameterKeys.NewValue<Vector2>(default, "FigureShadowPyramid0CS.ShadowMapTexelSize");
+        static readonly ValueParameterKey<Int4> Pyr0LevelInfo = ParameterKeys.NewValue<Int4>(default, "FigureShadowPyramid0CS.LevelInfo");
+        static readonly ObjectParameterKey<Texture> Pyr0ShadowMap = ParameterKeys.NewObject<Texture>(null, "FigureShadowPyramid0CS.ShadowMap");
+        static readonly ObjectParameterKey<Texture> Pyr0EvenOut = ParameterKeys.NewObject<Texture>(null, "FigureShadowPyramid0CS.EvenOut");
+        static readonly ObjectParameterKey<Texture> Pyr0OddOut = ParameterKeys.NewObject<Texture>(null, "FigureShadowPyramid0CS.OddOut");
+        static readonly ObjectParameterKey<Texture> Pyr0Level4Out = ParameterKeys.NewObject<Texture>(null, "FigureShadowPyramid0CS.Level4Out");
+
+        static readonly ValueParameterKey<Int2> Pyr1Level4Used = ParameterKeys.NewValue<Int2>(default, "FigureShadowPyramid1CS.Level4Used");
+        static readonly ValueParameterKey<Int4> Pyr1LevelInfo = ParameterKeys.NewValue<Int4>(default, "FigureShadowPyramid1CS.LevelInfo");
+        static readonly ObjectParameterKey<Texture> Pyr1Level4In = ParameterKeys.NewObject<Texture>(null, "FigureShadowPyramid1CS.Level4In");
+        static readonly ObjectParameterKey<Texture> Pyr1EvenOut = ParameterKeys.NewObject<Texture>(null, "FigureShadowPyramid1CS.EvenOut");
+        static readonly ObjectParameterKey<Texture> Pyr1OddOut = ParameterKeys.NewObject<Texture>(null, "FigureShadowPyramid1CS.OddOut");
+
+        static readonly ValueParameterKey<Int2> BlurScreenSize = ParameterKeys.NewValue<Int2>(default, "FigureShadowBlurCS.ScreenSize");
+        static readonly ValueParameterKey<Int2> BlurTilesSize = ParameterKeys.NewValue<Int2>(default, "FigureShadowBlurCS.TilesSize");
+        static readonly ValueParameterKey<int> BlurAxis = ParameterKeys.NewValue<int>(0, "FigureShadowBlurCS.Axis");
+        static readonly ValueParameterKey<Vector2> BlurNearFar = ParameterKeys.NewValue<Vector2>(default, "FigureShadowBlurCS.NearFar");
+        static readonly ObjectParameterKey<Texture> BlurInputMask = ParameterKeys.NewObject<Texture>(null, "FigureShadowBlurCS.InputMask");
+        static readonly ObjectParameterKey<Texture> BlurDepthMap = ParameterKeys.NewObject<Texture>(null, "FigureShadowBlurCS.DepthMap");
+        static readonly ObjectParameterKey<Buffer> BlurTileActive = ParameterKeys.NewObject<Buffer>(null, "FigureShadowBlurCS.TileActive");
+        static readonly ObjectParameterKey<Texture> BlurOutputMask = ParameterKeys.NewObject<Texture>(null, "FigureShadowBlurCS.OutputMask");
+
         static readonly Color4 Lit = new Color4(1f, 0f, 0f, 1f);
-        const int BlurPad = 4;
+        static readonly Int3 GroupSize = new Int3(16, 16, 1);
 
         /// <summary>The pyramid's levels: level n holds blocks of 2^(n+1) texels, the last a whole tile of 1024.</summary>
         public const int Levels = 10;
@@ -59,6 +83,7 @@ namespace KotH.Client.Rendering
         {
             public Texture Texture;
             public Texture Scratch;
+            public Buffer TileActive;
             public Size2 Wanted;   // the depth's size the last draw found (zero: the view's size)
             public SunShadowTiles Tiles;
             public float SunTangent;
@@ -68,11 +93,13 @@ namespace KotH.Client.Rendering
         public override Type SupportedRenderObjectType => typeof(Nothing);
 
         RenderStage opaque, prepass;
-        ImageEffectShader shader, builder, blur;
-        // The pyramid in two textures, even and odd levels: a level is drawn from the one before it.
-        Texture even, odd;
+        ComputeEffectShader maskCS, pyramid0CS, pyramid1CS, blurCS;
+        // The pyramid in two textures (even and odd levels) plus a tiny level-4 staging texture.
+        Texture even, odd, level4;
         readonly Dictionary<RenderView, ViewMask> views = new Dictionary<RenderView, ViewMask>();
         readonly Vector4[] levels = new Vector4[Levels];
+        readonly Int4[] pyr0Info = new Int4[5];
+        readonly Int4[] pyr1Info = new Int4[5];
         int frame;
 
         /// <summary>Hooks it into the scene's compositor once and hands it to the sun's shadow renderer.</summary>
@@ -99,30 +126,27 @@ namespace KotH.Client.Rendering
         protected override void InitializeCore()
         {
             base.InitializeCore();
-            shader = new ImageEffectShader("FigureShadowMask");
-            RasterizerStateDescription clipped = RasterizerStates.Default;
-            clipped.ScissorTestEnable = true;
-            shader.RasterizerState = clipped;
-            shader.Initialize(Context);
-            builder = new ImageEffectShader("FigureShadowPyramid");
-            builder.Initialize(Context);
-            blur = new ImageEffectShader("FigureShadowBlur");
-            blur.RasterizerState = clipped;
-            blur.Initialize(Context);
+            pyramid0CS = new ComputeEffectShader(Context) { Name = "FigureShadowPyramid0", ShaderSourceName = "FigureShadowPyramid0CS", ThreadNumbers = GroupSize };
+            pyramid1CS = new ComputeEffectShader(Context) { Name = "FigureShadowPyramid1", ShaderSourceName = "FigureShadowPyramid1CS", ThreadNumbers = GroupSize };
+            maskCS = new ComputeEffectShader(Context) { Name = "FigureShadowMask", ShaderSourceName = "FigureShadowMaskCS", ThreadNumbers = GroupSize };
+            blurCS = new ComputeEffectShader(Context) { Name = "FigureShadowBlur", ShaderSourceName = "FigureShadowBlurCS", ThreadNumbers = GroupSize };
         }
 
         public override void Unload()
         {
-            shader?.Dispose();
-            builder?.Dispose();
-            blur?.Dispose();
+            maskCS?.Dispose();
+            pyramid0CS?.Dispose();
+            pyramid1CS?.Dispose();
+            blurCS?.Dispose();
             even?.Dispose();
             odd?.Dispose();
-            (shader, builder, blur, even, odd) = (null, null, null, null, null);
+            level4?.Dispose();
+            (maskCS, pyramid0CS, pyramid1CS, blurCS, even, odd, level4) = (null, null, null, null, null, null, null);
             foreach (ViewMask mask in views.Values)
             {
                 mask.Texture?.Dispose();
                 mask.Scratch?.Dispose();
+                mask.TileActive?.Dispose();
             }
             views.Clear();
             base.Unload();
@@ -148,10 +172,12 @@ namespace KotH.Client.Rendering
                 {
                     mask.Texture?.Dispose();
                     mask.Scratch?.Dispose();
-                    mask.Texture = Texture.New2D(Context.GraphicsDevice, size.Width, size.Height, PixelFormat.R16G16_Float,
-                                                 TextureFlags.RenderTarget | TextureFlags.ShaderResource);
-                    mask.Scratch = Texture.New2D(Context.GraphicsDevice, size.Width, size.Height, PixelFormat.R16G16_Float,
-                                                 TextureFlags.RenderTarget | TextureFlags.ShaderResource);
+                    mask.TileActive?.Dispose();
+                    var flags = TextureFlags.RenderTarget | TextureFlags.UnorderedAccess | TextureFlags.ShaderResource;
+                    mask.Texture = Texture.New2D(Context.GraphicsDevice, size.Width, size.Height, PixelFormat.R16G16_Float, flags);
+                    mask.Scratch = Texture.New2D(Context.GraphicsDevice, size.Width, size.Height, PixelFormat.R16G16_Float, flags);
+                    int tilesX = (size.Width + 15) / 16, tilesY = (size.Height + 15) / 16;
+                    mask.TileActive = Buffer.Typed.New(Context.GraphicsDevice, Math.Max(1, tilesX * tilesY), PixelFormat.R32_UInt, true);
                 }
                 (mask.Tiles, mask.SunTangent, mask.Frame) = (tiles, sunTangent, frame);
                 return mask.Texture;
@@ -194,87 +220,72 @@ namespace KotH.Client.Rendering
                 return;
             }
 
-            // Only pixels within a tile's screen (plus blur margin) are shaded; the rest is lit.
-            Rectangle reached = Reached(tiles, depth.Width, depth.Height);
-            if (reached.Width <= 0 || reached.Height <= 0)
-            {
-                context.CommandList.Clear(mask.Texture, Lit);
-                return;
-            }
-            if (reached.Width < depth.Width || reached.Height < depth.Height)
-            {
-                context.CommandList.Clear(mask.Texture, Lit);
-                context.CommandList.Clear(mask.Scratch, Lit);
-            }
-
+            int width = depth.Width, height = depth.Height;
+            int tilesX = (width + 15) / 16, tilesY = (height + 15) / 16;
+            Int2 screenSize = new Int2(width, height);
+            Int2 tilesSize = new Int2(tilesX, tilesY);
             Vector2 nearFar = new Vector2(renderView.NearClipPlane, renderView.FarClipPlane);
             float m22 = MathF.Abs(renderView.Projection.M22);
-            float pixelScale = m22 > 1e-6f ? 2f / (m22 * MathF.Max(depth.Height, 1f)) : 0f;
+            float pixelScale = m22 > 1e-6f ? 2f / (m22 * MathF.Max(height, 1f)) : 0f;
 
-            var p = shader.Parameters;
-            p.Set(ClipToRay, AtmosphereEffects.ClipToRayOf(renderView));
-            p.Set(NearFar, nearFar);
-            p.Set(Eye, Matrix.Invert(renderView.View).TranslationVector);
-            p.Set(TileCount, (float)tiles.Count);
-            p.Set(WorldToTile, SunShadowTiles.Most, ref tiles.WorldToUV[0]);
-            p.Set(TileRects, SunShadowTiles.Most, ref tiles.Rects[0]);
-            p.Set(TileScreens, SunShadowTiles.Most, ref tiles.Screens[0]);
-            p.Set(TileScales, SunShadowTiles.Most, ref tiles.Scales[0]);
-            p.Set(DepthBias, tiles.DepthBias);
-            p.Set(OffsetScale, tiles.OffsetScale);
-            p.Set(SunTangent, mask.SunTangent);
-            p.Set(Throw, tiles.Throw);
-            p.Set(PixelScale, pixelScale);
-            p.Set(ShadowMapSize, new Vector2(atlas.Width, atlas.Height));
-            p.Set(ShadowMapTexelSize, new Vector2(1f / atlas.Width, 1f / atlas.Height));
-            p.Set(SheetAt, new Vector2(tiles.Sheet.X, tiles.Sheet.Y));
-            p.Set(ShadowMap, atlas);
             using (context.PushRenderTargetsAndRestore())
             {
+                context.CommandList.ResetTargets();
                 DrawPyramid(context, tiles, atlas);
+
+                var p = maskCS.Parameters;
+                p.Set(ScreenSize, screenSize);
+                p.Set(InvScreenSize, new Vector2(1f / width, 1f / height));
+                p.Set(TilesSize, tilesSize);
+                p.Set(ClipToRay, AtmosphereEffects.ClipToRayOf(renderView));
+                p.Set(NearFar, nearFar);
+                p.Set(Eye, Matrix.Invert(renderView.View).TranslationVector);
+                p.Set(TileCount, tiles.Count);
+                p.Set(WorldToTile, SunShadowTiles.Most, ref tiles.WorldToUV[0]);
+                p.Set(TileRects, SunShadowTiles.Most, ref tiles.Rects[0]);
+                p.Set(TileScreens, SunShadowTiles.Most, ref tiles.Screens[0]);
+                p.Set(TileScales, SunShadowTiles.Most, ref tiles.Scales[0]);
+                p.Set(DepthBias, tiles.DepthBias);
+                p.Set(OffsetScale, tiles.OffsetScale);
+                p.Set(SunTangent, mask.SunTangent);
+                p.Set(Throw, tiles.Throw);
+                p.Set(PixelScale, pixelScale);
+                p.Set(ShadowMapSize, new Vector2(atlas.Width, atlas.Height));
+                p.Set(ShadowMapTexelSize, new Vector2(1f / atlas.Width, 1f / atlas.Height));
+                p.Set(SheetAt, new Vector2(tiles.Sheet.X, tiles.Sheet.Y));
                 p.Set(PyramidLevels, Levels, ref levels[0]);
+                p.Set(DepthMap, depth);
+                p.Set(ShadowMap, atlas);
                 p.Set(PyramidEven, even);
                 p.Set(PyramidOdd, odd);
-                shader.SetInput(0, depth);
-                shader.SetOutput(mask.Texture);
-                shader.SetScissorRectangle(reached);
-                shader.Draw(context);
+                p.Set(MaskOut, mask.Texture);
+                p.Set(TileActiveOut, mask.TileActive);
+                maskCS.ThreadGroupCounts = new Int3(tilesX, tilesY, 1);
+                ((RendererBase)maskCS).Draw(context);
+                context.CommandList.UnorderedAccessBarrier();
 
-                var bp = blur.Parameters;
+                var bp = blurCS.Parameters;
+                bp.Set(BlurScreenSize, screenSize);
+                bp.Set(BlurTilesSize, tilesSize);
                 bp.Set(BlurNearFar, nearFar);
                 bp.Set(BlurDepthMap, depth);
-                bp.Set(BlurDirection, Vector2.UnitX);
-                blur.SetInput(0, mask.Texture);
-                blur.SetOutput(mask.Scratch);
-                blur.SetScissorRectangle(reached);
-                blur.Draw(context);
+                bp.Set(BlurTileActive, mask.TileActive);
+                bp.Set(BlurAxis, 0);
+                bp.Set(BlurInputMask, mask.Texture);
+                bp.Set(BlurOutputMask, mask.Scratch);
+                blurCS.ThreadGroupCounts = new Int3(tilesX, tilesY, 1);
+                ((RendererBase)blurCS).Draw(context);
+                context.CommandList.UnorderedAccessBarrier();
 
-                bp.Set(BlurDirection, Vector2.UnitY);
-                blur.SetInput(0, mask.Scratch);
-                blur.SetOutput(mask.Texture);
-                blur.SetScissorRectangle(reached);
-                blur.Draw(context);
+                bp.Set(BlurAxis, 1);
+                bp.Set(BlurInputMask, mask.Scratch);
+                bp.Set(BlurOutputMask, mask.Texture);
+                ((RendererBase)blurCS).Draw(context);
+                context.CommandList.UnorderedAccessBarrier();
             }
         }
 
-        /// <summary>The pixels within some tile's screen (uv), padded by BlurPad on each side.</summary>
-        static Rectangle Reached(SunShadowTiles tiles, int width, int height)
-        {
-            Vector4 union = new Vector4(float.MaxValue, float.MaxValue, float.MinValue, float.MinValue);
-            for (int t = 0; t < tiles.Count; t++)
-            {
-                Vector4 s = tiles.Screens[t];
-                union = new Vector4(MathF.Min(union.X, s.X), MathF.Min(union.Y, s.Y), MathF.Max(union.Z, s.Z), MathF.Max(union.W, s.W));
-            }
-            int left = Math.Clamp((int)MathF.Floor(union.X * width) - BlurPad, 0, width);
-            int top = Math.Clamp((int)MathF.Floor(union.Y * height) - BlurPad, 0, height);
-            int right = Math.Clamp((int)MathF.Ceiling(union.Z * width) + BlurPad, 0, width);
-            int bottom = Math.Clamp((int)MathF.Ceiling(union.W * height) + BlurPad, 0, height);
-            return new Rectangle(left, top, right - left, bottom - top);
-        }
-
-        /// <summary>The pyramid over the sheet's used part, anew for each view (another may share the atlas):
-        /// level 0 from the atlas' depth, each further level from the one before in the other texture.</summary>
+        /// <summary>Builds all 10 pyramid levels in 2 compute dispatches via shared memory.</summary>
         void DrawPyramid(RenderDrawContext context, SunShadowTiles tiles, Texture atlas)
         {
             int sheet = tiles.Sheet.Width;
@@ -282,27 +293,49 @@ namespace KotH.Client.Rendering
             {
                 even?.Dispose();
                 odd?.Dispose();
-                even = Texture.New2D(Context.GraphicsDevice, sheet / 2 + sheet / 8, sheet / 2, PixelFormat.R32G32B32A32_Float,
-                                     TextureFlags.RenderTarget | TextureFlags.ShaderResource);
-                odd = Texture.New2D(Context.GraphicsDevice, sheet / 4 + sheet / 16, sheet / 4, PixelFormat.R32G32B32A32_Float,
-                                    TextureFlags.RenderTarget | TextureFlags.ShaderResource);
+                level4?.Dispose();
+                var flags = TextureFlags.UnorderedAccess | TextureFlags.ShaderResource;
+                even = Texture.New2D(Context.GraphicsDevice, sheet / 2 + sheet / 8, sheet / 2, PixelFormat.R32G32B32A32_Float, flags);
+                odd = Texture.New2D(Context.GraphicsDevice, sheet / 4 + sheet / 16, sheet / 4, PixelFormat.R32G32B32A32_Float, flags);
+                int l4 = Math.Max(1, sheet / 32);
+                level4 = Texture.New2D(Context.GraphicsDevice, l4, l4, PixelFormat.R32G32B32A32_Float, flags);
             }
-            Int2 before = new Int2(tiles.Sheet.X, tiles.Sheet.Y);
+
             for (int level = 0; level < Levels; level++)
             {
                 Texture target = (level & 1) == 0 ? even : odd;
                 Int2 at = Corner(level, sheet);
                 int block = 2 << level;
+                int usedX = Math.Max(1, (tiles.Used.X + block - 1) / block);
+                int usedY = Math.Max(1, (tiles.Used.Y + block - 1) / block);
                 levels[level] = new Vector4(at.X, at.Y, 1f / target.Width, 1f / target.Height);
-                builder.Parameters.Set(SourceAt, new Vector2(before.X, before.Y));
-                builder.Parameters.Set(TargetAt, new Vector2(at.X, at.Y));
-                builder.Parameters.Set(First, level == 0 ? 1f : 0f);
-                builder.SetInput(0, level == 0 ? atlas : (level & 1) == 0 ? odd : even);
-                builder.SetOutput(target);
-                builder.SetViewport(new Viewport(at.X, at.Y, Math.Max(1, (tiles.Used.X + block - 1) / block), Math.Max(1, (tiles.Used.Y + block - 1) / block)));
-                builder.Draw(context);
-                before = at;
+                if (level < 5)
+                    pyr0Info[level] = new Int4(at.X, at.Y, usedX, usedY);
+                else
+                    pyr1Info[level - 5] = new Int4(at.X, at.Y, usedX, usedY);
             }
+
+            var p0 = pyramid0CS.Parameters;
+            p0.Set(Pyr0SheetAt, new Vector2(tiles.Sheet.X, tiles.Sheet.Y));
+            p0.Set(Pyr0TexelSize, new Vector2(1f / atlas.Width, 1f / atlas.Height));
+            p0.Set(Pyr0LevelInfo, 5, ref pyr0Info[0]);
+            p0.Set(Pyr0ShadowMap, atlas);
+            p0.Set(Pyr0EvenOut, even);
+            p0.Set(Pyr0OddOut, odd);
+            p0.Set(Pyr0Level4Out, level4);
+            pyramid0CS.ThreadGroupCounts = new Int3((pyr0Info[0].Z + 31) / 32, (pyr0Info[0].W + 31) / 32, 1);
+            ((RendererBase)pyramid0CS).Draw(context);
+            context.CommandList.UnorderedAccessBarrier();
+
+            var p1 = pyramid1CS.Parameters;
+            p1.Set(Pyr1Level4Used, new Int2(pyr0Info[4].Z, pyr0Info[4].W));
+            p1.Set(Pyr1LevelInfo, 5, ref pyr1Info[0]);
+            p1.Set(Pyr1Level4In, level4);
+            p1.Set(Pyr1EvenOut, even);
+            p1.Set(Pyr1OddOut, odd);
+            pyramid1CS.ThreadGroupCounts = new Int3((pyr1Info[0].Z + 31) / 32, (pyr1Info[0].W + 31) / 32, 1);
+            ((RendererBase)pyramid1CS).Draw(context);
+            context.CommandList.UnorderedAccessBarrier();
         }
 
         // Where a level lies in its texture: the first of each fills the left, the further ones stack beside it.

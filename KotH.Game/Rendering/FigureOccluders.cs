@@ -42,7 +42,7 @@ namespace KotH.Client.Rendering
 
         public FigureOccluders()
         {
-            Priority = 1000;
+            Priority = 1010;   // after the camera (1000), before ChainView (1060)
         }
 
         public override void Update()
@@ -51,10 +51,21 @@ namespace KotH.Client.Rendering
                 return;
             visuals ??= Find<PlayerVisualSystem>();
             light.OccluderGroupSize = Parts.Length;
-            int groups = 0;
+            int groups = 0, glows = 0;
             camera ??= Find<CameraComponent>();
             if (visuals != null && camera != null)
             {
+                // This frame's eye (its world matrix is otherwise made only in Draw).
+                Matrix proj = camera.ProjectionMatrix;
+                bool hasFrustum = proj.M22 != 0f;
+                BoundingFrustum frustum = default;
+                if (hasFrustum)
+                {
+                    camera.Entity.Transform.UpdateWorldMatrix();
+                    Matrix.Invert(ref camera.Entity.Transform.WorldMatrix, out Matrix view);
+                    Matrix vp = view * proj;
+                    frustum = new BoundingFrustum(ref vp);
+                }
                 // The nearest to the camera, when there are more than the light takes (1, 2, 3, Free: 16).
                 int n = visuals.Nearest(camera.Entity.Transform.WorldMatrix.TranslationVector, nearest);
                 for (int k = 0; k < n; k++)
@@ -64,11 +75,25 @@ namespace KotH.Client.Rendering
                     if (figure.Get<ModelComponent>()?.Skeleton is not { } skeleton)
                         continue;
                     Vector4 glow = FigureColors.Glow(visuals.LookOf(i));
-                    light.OccluderGlows[groups] = new Vector4(glow.XYZ() * GlowLight, glow.W > 0f ? GlowReach : 0f);
-                    Fill(light, groups++, figure.Transform, skeleton);
+                    float glowReach = glow.W > 0f ? GlowReach : 0f;
+                    Fill(light, groups, figure.Transform, skeleton);
+                    // Left out when nothing in view lies within its reach, the shader's own bound for both
+                    // darkening and glow; 0.5 m more for the projection, a frame old, and DLSS's jitter.
+                    if (hasFrustum)
+                    {
+                        Vector4 group = light.OccluderGroups[groups];
+                        var pad = new Vector3(MathF.Max(group.W, glowReach) + 0.5f);
+                        var box = new BoundingBoxExt(group.XYZ() - pad, group.XYZ() + pad);
+                        if (!frustum.Contains(ref box))
+                            continue;
+                    }
+                    light.OccluderGlows[groups++] = new Vector4(glow.XYZ() * GlowLight, glowReach);
+                    if (glowReach > 0f)
+                        glows++;
                 }
             }
             light.OccluderGroupCount = groups;
+            light.OccluderGlowCount = glows;
         }
 
         /// <summary>

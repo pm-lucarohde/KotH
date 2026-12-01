@@ -26,6 +26,7 @@ namespace Stride.Rendering.Voxels.VoxelGI
             float4 OccluderGlows[12];
             float4 Occluders[192];
             int OccluderGroupCount;
+            int OccluderGlowCount;
             int OccluderGroupSize;
             float OccluderFade;
         }
@@ -50,8 +51,11 @@ namespace Stride.Rendering.Voxels.VoxelGI
             streams.envLightDiffuseColor = baked.rgb;
             sky.w = baked.a;
             if (OccluderGroupCount > 0)
-                streams.envLightDiffuseColor = streams.envLightDiffuseColor * CapsuleVisibility(streams.PositionWS, normal)
-                                             + CapsuleGlow(streams.PositionWS, normal);
+            {
+                streams.envLightDiffuseColor *= CapsuleVisibility(streams.PositionWS, normal);
+                if (OccluderGlowCount > 0)
+                    streams.envLightDiffuseColor += CapsuleGlow(streams.PositionWS, normal);
+            }
 #else
             LiveEnvironmentLight(normal, sky);
 #endif
@@ -91,8 +95,11 @@ namespace Stride.Rendering.Voxels.VoxelGI
             }
 #ifndef KOTH_LIGHTMAP_BAKE
             if (OccluderGroupCount > 0)
-                streams.envLightDiffuseColor = streams.envLightDiffuseColor * CapsuleVisibility(streams.PositionWS, normal)
-                                             + CapsuleGlow(streams.PositionWS, normal);
+            {
+                streams.envLightDiffuseColor *= CapsuleVisibility(streams.PositionWS, normal);
+                if (OccluderGlowCount > 0)
+                    streams.envLightDiffuseColor += CapsuleGlow(streams.PositionWS, normal);
+            }
 #endif
         }
 

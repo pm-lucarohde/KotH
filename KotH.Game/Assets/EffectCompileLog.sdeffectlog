@@ -19,6 +19,36 @@ UsedParameters:
 !EffectCompileRequest
 EffectName: ComputeEffectShader
 UsedParameters:
+    ComputeEffectShader.ThreadNumbers: {X: 16, Y: 16, Z: 1}
+    ComputeEffectShader.ComputeShaderName: FigureShadowBlurCS
+---
+!EffectCompileRequest
+EffectName: ComputeEffectShader
+UsedParameters:
+    ComputeEffectShader.ThreadNumbers: {X: 16, Y: 16, Z: 1}
+    ComputeEffectShader.ComputeShaderName: FigureShadowMaskCS
+---
+!EffectCompileRequest
+EffectName: ComputeEffectShader
+UsedParameters:
+    ComputeEffectShader.ThreadNumbers: {X: 16, Y: 16, Z: 1}
+    ComputeEffectShader.ComputeShaderName: FigureShadowPyramid0CS
+---
+!EffectCompileRequest
+EffectName: ComputeEffectShader
+UsedParameters:
+    ComputeEffectShader.ThreadNumbers: {X: 16, Y: 16, Z: 1}
+    ComputeEffectShader.ComputeShaderName: FigureShadowPyramid1CS
+---
+!EffectCompileRequest
+EffectName: ComputeEffectShader
+UsedParameters:
+    ComputeEffectShader.ThreadNumbers: {X: 16, Y: 16, Z: 1}
+    ComputeEffectShader.ComputeShaderName: StaticShadowMinMaxCS
+---
+!EffectCompileRequest
+EffectName: ComputeEffectShader
+UsedParameters:
     ComputeEffectShader.ThreadNumbers: {X: 256, Y: 1, Z: 1}
     ComputeEffectShader.ComputeShaderName: ClearBuffer
 ---

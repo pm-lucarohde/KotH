@@ -95,6 +95,7 @@ namespace Stride.Rendering.Voxels.VoxelGI
             private ValueParameterKey<Vector4> occluderGroupsKey;
             private ValueParameterKey<Vector4> occluderGlowsKey;
             private ValueParameterKey<int> occluderGroupCountKey;
+            private ValueParameterKey<int> occluderGlowCountKey;
             private ValueParameterKey<int> occluderGroupSizeKey;
             private ValueParameterKey<float> occluderFadeKey;
             private ObjectParameterKey<Texture> lightmapKey; // KotH patch
@@ -161,6 +162,7 @@ namespace Stride.Rendering.Voxels.VoxelGI
                 occluderGroupsKey = VoxelNames.Compose(LightVoxelShaderKeys.OccluderGroups, compositionName);
                 occluderGlowsKey = VoxelNames.Compose(LightVoxelShaderKeys.OccluderGlows, compositionName);
                 occluderGroupCountKey = VoxelNames.Compose(LightVoxelShaderKeys.OccluderGroupCount, compositionName);
+                occluderGlowCountKey = VoxelNames.Compose(LightVoxelShaderKeys.OccluderGlowCount, compositionName);
                 occluderGroupSizeKey = VoxelNames.Compose(LightVoxelShaderKeys.OccluderGroupSize, compositionName);
                 occluderFadeKey = VoxelNames.Compose(LightVoxelShaderKeys.OccluderFade, compositionName);
                 lightmapKey = VoxelNames.Compose(LightVoxelShaderKeys.Lightmap, compositionName);
@@ -242,7 +244,9 @@ namespace Stride.Rendering.Voxels.VoxelGI
                 // KotH patch: the capsules darken only what the camera sees, never the voxels.
                 int groupSize = Math.Clamp(lightVoxel.OccluderGroupSize, 0, LightVoxel.MaxOccludersPerGroup);
                 int groups = viewContext.IsVoxelView || groupSize == 0 ? 0 : Math.Clamp(lightVoxel.OccluderGroupCount, 0, LightVoxel.MaxOccluderGroups);
+                int glowGroups = groups > 0 ? Math.Clamp(lightVoxel.OccluderGlowCount, 0, groups) : 0;
                 parameters.Set(occluderGroupCountKey, groups);
+                parameters.Set(occluderGlowCountKey, glowGroups);
                 parameters.Set(occluderGroupSizeKey, groupSize);
                 parameters.Set(occluderFadeKey, lightVoxel.OccluderFade);
                 if (groups > 0)

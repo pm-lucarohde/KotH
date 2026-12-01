@@ -148,7 +148,11 @@ shader TerrainTriplanar<LinkType GrassKey, LinkType DirtKey, LinkType SandKey, L
                 o -= n * dot(o, n);
                 float radius = lerp(LichenRadiusMin, LichenRadiusMax, Hash3(id, 20u + uint(s)).x);
                 float3 e = q - o;
-                float rim = saturate((radius - length(e)) / blur + 0.5);
+                float maxR = radius + 0.5 * blur;
+                float e2 = dot(e, e);
+                if (e2 >= maxR * maxR)
+                    continue;
+                float rim = saturate((radius - sqrt(e2)) / blur + 0.5);
                 float core = saturate((0.75 * radius - length(e - up * (0.125 * radius))) / blur + 0.5);
                 // The rim is the core's colour a quarter darker in sRGB.
                 float a = rim * 0.92;
@@ -245,8 +249,15 @@ shader TerrainTriplanar<LinkType GrassKey, LinkType DirtKey, LinkType SandKey, L
             float2 s = GrassSlope(uy, dyx, dyy);
             tilt += w.x * up * float3(s.x, 0, s.y);
         }
-        float strength = Relief * (1.0 + ReliefSpread * (2.0 * Patchy(q.xz) - 1.0));
-        streams.normalWS = normalize(n + strength * tilt);
+        if (any(tilt != 0.0))
+        {
+            float strength = Relief * (1.0 + ReliefSpread * (2.0 * Patchy(q.xz) - 1.0));
+            streams.normalWS = normalize(n + strength * tilt);
+        }
+        else
+        {
+            streams.normalWS = n;
+        }
 #endif
         float contact = Contact.Sample(LinearSampler, (q.xz + ContactHalf) / (2.0 * ContactHalf)).r;
 #ifndef KOTH_LIGHTMAP_BAKE

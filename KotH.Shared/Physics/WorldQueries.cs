@@ -55,6 +55,7 @@ namespace KotH.Shared.Physics
         public WorldQueries(BepuSimulation simulation)
         {
             this.simulation = simulation;
+            ChildOrder.Install(simulation.Simulation);
         }
 
         public BepuSimulation Simulation => simulation;
@@ -93,15 +94,18 @@ namespace KotH.Shared.Physics
             simulation.RayCastPenetrating(origin, direction, maxDistance, hitBuffer, mask);
 
             float nearest = float.MaxValue;
+            int child = -1;
             for (int i = 0; i < hitBuffer.Count; i++)
             {
                 HitInfo h = hitBuffer[i];
                 if (h.Collidable == ignore || h.Distance <= 0f)
                     continue;
 
-                if (h.Distance < nearest)
+                // A big compound reports its children in tree order: a tie goes to the lowest child.
+                if (h.Distance < nearest || (h.Distance == nearest && h.Collidable == hit.Collider && h.ChildIndex < child))
                 {
                     nearest = h.Distance;
+                    child = h.ChildIndex;
                     hit = ToHit(h);
                 }
             }

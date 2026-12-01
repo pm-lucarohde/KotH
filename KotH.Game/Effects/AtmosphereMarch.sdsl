@@ -188,14 +188,17 @@ shader AtmosphereMarch : ImageEffectShader, CloudLayer
             float run = layer.y - layer.x;
             int steps = (int)clamp(ceil(run / 0.75), 3.0, (float)MaxCloudSteps);
             // Long runs inside the layer put their steps near the eye.
-            float power = run > 0.75 * MaxCloudSteps ? 2.0 : 1.0;
+            bool quad = run > 0.75 * MaxCloudSteps;
             float lighting = Cloud.w * 0.6 / max(ToSun.y, 0.1);
-            float silver = pow(saturate(dot(d, ToSun)), 8.0);
+            float sd = saturate(dot(d, ToSun));
+            float sd2 = sd * sd, sd4 = sd2 * sd2;
+            float silver = sd4 * sd4;
+            float invSteps = 1.0 / steps;
             for (int i = 0; i < steps && through > 0.02; i++)
             {
-                float x = (i + jitter) / steps;
-                float t = layer.x + run * pow(x, power);
-                float ds = run * power * pow(x, power - 1.0) / steps;
+                float x = (i + jitter) * invSteps;
+                float t = layer.x + run * (quad ? x * x : x);
+                float ds = run * (quad ? 2.0 * x : 1.0) * invSteps;
                 float3 p = o + d * t;
                 // A grazing ray strides far over the map between two pixel rows: read the map
                 // that much coarser, or the far cloudlets flicker between rows as the eye moves.
@@ -236,7 +239,9 @@ shader AtmosphereMarch : ImageEffectShader, CloudLayer
         span = Slab(o, d, Smoke.y, SmokeUmbrella.y + SmokeUmbrella.w, span.x, span.y);
         if (Smoke.w > 0.0 && span.x < span.y)
         {
-            float silver = 0.4 * pow(saturate(dot(d, ToSun)), 6.0);
+            float ss = saturate(dot(d, ToSun));
+            float ss2 = ss * ss;
+            float silver = 0.4 * ss2 * ss2 * ss2;
             float t = span.x, stride = 1.0, outside = -1.0;
             int samples = 0;
             for (int i = 0; i < MaxSmokeStrides && samples < MaxSmokeSteps && t < span.y && through > 0.02; i++)
@@ -388,7 +393,9 @@ shader AtmosphereMarch : ImageEffectShader, CloudLayer
         }
 
         // Both fogs' colours, mixed by how much of each lies in front of and behind the clouds.
-        float glow = pow(saturate(dot(d, ToSun)), 4.0);
+        float g1 = saturate(dot(d, ToSun));
+        float g2 = g1 * g1;
+        float glow = g2 * g2;
         float3 fog = FogColor + FogSun * SunColor * glow;
         float3 coast = CoastColor + FogSun * SunColor * glow;
         float3 fogFront = (fog * before + coast * coastBefore) / max(before + coastBefore, 1e-6);

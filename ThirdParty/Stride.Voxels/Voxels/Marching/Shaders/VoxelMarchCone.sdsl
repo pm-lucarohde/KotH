@@ -22,6 +22,8 @@ shader VoxelMarchCone<int steps, float stepScale, float coneRatio, float offset>
 
         for (int i = 0; i < steps; i ++)
         {
+            if (light.a >= 1.0)
+                break;
             float diameter = max(voxelSize, finalRatio * dist);
             float3 pos = rayPos + rayDir * dist;
 

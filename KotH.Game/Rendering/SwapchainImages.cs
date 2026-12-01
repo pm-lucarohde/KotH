@@ -6,15 +6,16 @@ using Vortice.Vulkan;
 
 namespace KotH.Client.Rendering
 {
-    /// <summary>Stride asks for the fewest swapchain images the driver allows (3 here). The compositor holds
-    /// one until its next refresh, so acquiring the next image waited up to 0.5 ms in every 16th frame (the
-    /// slowest 1 % were 40 % such waits); with 4 none waits. Swaps the device's vkCreateSwapchainKHR, once.</summary>
+    /// <summary>Stride asks for the fewest swapchain images the driver allows (2 on Wayland, 3 on X11). The
+    /// compositor holds one until its next refresh, so with 2 every frame waited ~2 ms to acquire (MountDestiny
+    /// 266 FPS, with 4: 427). Swaps the device's vkCreateSwapchainKHR and remakes the first swapchain, once.</summary>
     public static unsafe class SwapchainImages
     {
-        const uint Wanted = 4;
+        // Test aid: KOTH_SWAPCHAIN_IMAGES=n asks for n instead.
+        static readonly uint Wanted = uint.TryParse(System.Environment.GetEnvironmentVariable("KOTH_SWAPCHAIN_IMAGES"), out uint n) ? n : 4;
         static delegate* unmanaged<VkDevice, VkSwapchainCreateInfoKHR*, VkAllocationCallbacks*, VkSwapchainKHR*, VkResult> create;
 
-        /// <summary>Right after the device is made, before its first swapchain.</summary>
+        /// <summary>Right after the device is made.</summary>
         public static void Install(GraphicsDevice graphicsDevice)
         {
             if (create != null)
@@ -24,7 +25,16 @@ namespace KotH.Client.Rendering
             delegate* unmanaged<VkDevice, VkSwapchainCreateInfoKHR*, VkAllocationCallbacks*, VkSwapchainKHR*, VkResult> hook = &Create;
             // A readonly field Stride reads at each call, as for the pipeline cache.
             Unsafe.AsRef(in api.vkCreateSwapchainKHR_ptr) = new PFN_vkVoidFunction((delegate* unmanaged<void>)hook);
+            // The window's swapchain is made with the device, before this hook: made again through it.
+            if (graphicsDevice.Presenter is SwapChainGraphicsPresenter presenter)
+            {
+                PresentationParameters d = presenter.Description;
+                Recreate(presenter, d.BackBufferWidth, d.BackBufferHeight, d.BackBufferFormat);
+            }
         }
+
+        [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "RecreateBackBuffer")]
+        static extern void Recreate(SwapChainGraphicsPresenter presenter, int width, int height, PixelFormat format);
 
         [UnmanagedCallersOnly]
         static VkResult Create(VkDevice device, VkSwapchainCreateInfoKHR* info, VkAllocationCallbacks* allocator, VkSwapchainKHR* made)

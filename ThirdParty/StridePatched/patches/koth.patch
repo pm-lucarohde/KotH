@@ -240,6 +240,22 @@ index 0000000..2d7a887
 +        }
 +    }
 +}
+diff --git a/sources/engine/Stride.BepuPhysics/Stride.BepuPhysics/Definitions/Colliders/CompoundCollider.cs b/sources/engine/Stride.BepuPhysics/Stride.BepuPhysics/Definitions/Colliders/CompoundCollider.cs
+index b09d536..bbda204 100644
+--- a/sources/engine/Stride.BepuPhysics/Stride.BepuPhysics/Definitions/Colliders/CompoundCollider.cs
++++ b/sources/engine/Stride.BepuPhysics/Stride.BepuPhysics/Definitions/Colliders/CompoundCollider.cs
+@@ -37,8 +37,9 @@ public sealed class CompoundCollider : ICollider
+     [DataMemberIgnore]
+     CollidableComponent? ICollider.Component { get => _component; set => _component = value; }
+ 
+-#warning Norbo: What would be a good heuristic to automatically swap to big, we can provide an override for users if they know what they are doing, but I would like to have it choose automatically by default, I'm guessing it's not just a case of (child > 5) ? big : small
+-    public bool IsBig => false;
++    // KotH patch: build a BigCompound BVH for large terrain chunks (up to 3,396 triangles on Atrium)
++    // instead of linear O(N) child scans per sweep/raycast/overlap.
++    public bool IsBig => _colliders.Count > 16;
+ 
+     public CompoundCollider()
+     {
 diff --git a/sources/engine/Stride.BepuPhysics/Stride.BepuPhysics/Definitions/UnsortedO1List.cs b/sources/engine/Stride.BepuPhysics/Stride.BepuPhysics/Definitions/UnsortedO1List.cs
 index 925d2e9..5300b25 100644
 --- a/sources/engine/Stride.BepuPhysics/Stride.BepuPhysics/Definitions/UnsortedO1List.cs

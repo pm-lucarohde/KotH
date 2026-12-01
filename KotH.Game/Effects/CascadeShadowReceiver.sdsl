@@ -18,6 +18,7 @@ shader CascadeShadowReceiver<int TCascadeCount,
         float MaxPenumbra;    // widest penumbra radius in texels, also the static map's search reach
         float4x4 WorldToStaticUV;
         float2 StaticTexelSize;   // 0 without a static map
+        float2 StaticMinMaxSize;  // 0 without a 16x16 min/max map
         float2 SunLightmapTexelSize;
         float4 CloudShadowLayer;  // base, thickness, coverage, density
         float4 CloudShadowScale;  // 1 / repeat of cloudlets and streaks, strength (0: no clouds), 0
@@ -29,10 +30,47 @@ shader CascadeShadowReceiver<int TCascadeCount,
     rgroup PerView.Lighting
     {
         Texture2D StaticShadowMap;
+        Texture2D StaticShadowMinMax;
         Texture2D SunLightmap;      // red: the static shadow baked per lightmap texel
         Texture2D CloudShadowMap;
         Texture2D FigureShadow;
     }
+
+    // Precomputed 32 Vogel disk pairs (r*cos(a), r*sin(a), 1 - 0.75*r^2) for StaticFilterDisk's 64 taps.
+    static const float3 StaticDisk32[32] = {
+        float3(0.12500000, 0.00000000, 0.98828125),
+        float3(-0.15964457, 0.14624845, 0.96484375),
+        float3(0.02443443, -0.27843843, 0.94140625),
+        float3(0.20122478, 0.26245683, 0.91796875),
+        float3(-0.36926840, -0.06531346, 0.89453125),
+        float3(0.34979887, -0.22252134, 0.87109375),
+        float3(-0.11699364, 0.43524417, 0.84765625),
+        float3(-0.22314537, -0.42962908, 0.82421875),
+        float3(0.48411968, 0.17678556, 0.80078125),
+        float3(-0.50363507, 0.20791037, 0.77734375),
+        float3(0.24277154, -0.51883232, 0.75390625),
+        float3(0.17943470, 0.57199492, 0.73046875),
+        float3(-0.54076915, -0.31335878, 0.70703125),
+        float3(0.63436367, -0.13949099, 0.68359375),
+        float3(-0.38712095, 0.55069263, 0.66015625),
+        float3(-0.08947309, -0.69019531, 0.63671875),
+        float3(0.54909567, 0.46272988, 0.61328125),
+        float3(-0.73887679, 0.03059551, 0.58984375),
+        float3(0.53892394, -0.53636367, 0.56640625),
+        float3(-0.03601033, 0.77979373, 0.54296875),
+        float3(-0.51285723, -0.61449367, 0.51953125),
+        float3(0.81236700, 0.10924674, 0.49609375),
+        float3(-0.68827661, 0.47895752, 0.47265625),
+        float3(0.18802395, -0.83607535, 0.44921875),
+        float3(0.43509211, 0.75915733, 0.42578125),
+        float3(-0.85047031, -0.27124757, 0.40234375),
+        float3(0.82607035, -0.38174963, 0.37890625),
+        float3(-0.35781363, 0.85518677, 0.35546875),
+        float3(-0.31948764, -0.88800487, 0.33203125),
+        float3(0.84995047, 0.44660855, 0.30859375),
+        float3(-0.94401053, 0.24893597, 0.28515625),
+        float3(0.53651225, -0.83458349, 0.26171875),
+    };
 
     stream float3 shadowFacetNormalWS;
 
@@ -89,6 +127,20 @@ shader CascadeShadowReceiver<int TCascadeCount,
                      streams.shadowFacetNormalWS, shadowPosition, gradient, depthPerMetre, texel);
         if (any(shadowPosition.xy < 0.0) || any(shadowPosition.xy > 1.0))
             return 1.0;
+        // Conservative 16x16 min/max early-out: skips all 80 taps when the 2x2 block cover is uniform.
+        if (StaticMinMaxSize.x > 0.0 && MaxPenumbra <= 7.0)
+        {
+            float2 mmUV = (floor(shadowPosition.xy * StaticMinMaxSize - 0.5) + 1.0) / StaticMinMaxSize;
+            float4 mins = StaticShadowMinMax.GatherRed(PointSampler, mmUV);
+            float minStored = min(min(mins.x, mins.y), min(mins.z, mins.w));
+            float dz = (MaxPenumbra + 1.0) * (abs(gradient.x) * StaticTexelSize.x + abs(gradient.y) * StaticTexelSize.y);
+            if (minStored >= 1.0 || minStored > min(shadowPosition.z + dz, 1.0) + 1e-6)
+                return 1.0;
+            float4 maxs = StaticShadowMinMax.GatherGreen(PointSampler, mmUV);
+            float maxStored = max(max(maxs.x, maxs.y), max(maxs.z, maxs.w));
+            if (maxStored < min(shadowPosition.z - dz, 1.0) - 1e-6)
+                return 0.0;
+        }
         float4 rect = float4(0.5 * StaticTexelSize, 1.0 - 0.5 * StaticTexelSize);
         float gap = StaticBlockerGap(shadowPosition.xyz, gradient, rect);
         if (gap < 0.0)
@@ -147,18 +199,20 @@ shader CascadeShadowReceiver<int TCascadeCount,
         float2 scale = radius * StaticTexelSize;
         float shadow = 0;
         float total = 0;
-        float2 twists[2] = { Twist(streams.ShadingPosition.xy, 0.0), Twist(streams.ShadingPosition.xy, 1.0) };
-        for (int k = 0; k < 64; k++)
+        float2 twist0 = Twist(streams.ShadingPosition.xy, 0.0);
+        float2 twist1 = Twist(streams.ShadingPosition.xy, 1.0);
+        [unroll]
+        for (int m = 0; m < 32; m++)
         {
-            float r2 = ((k >> 1) + 0.5) / 32.0;
-            float a = (k >> 1) * 2.39996;
-            float2 e = float2(cos(a), sin(a));
-            float2 twist = twists[k & 1];
-            float2 d = sqrt(r2) * float2(e.x * twist.x - e.y * twist.y, e.x * twist.y + e.y * twist.x);
-            float weight = 1.0 - 0.75 * r2;
-            float2 uv = clamp(position.xy + d * scale, rect.xy, rect.zw);
-            shadow += weight * StaticTap(uv, position, gradient);
-            total += weight;
+            float3 entry = StaticDisk32[m];
+            float2 e = entry.xy;
+            float weight = entry.z;
+            float2 d0 = float2(e.x * twist0.x - e.y * twist0.y, e.x * twist0.y + e.y * twist0.x);
+            float2 d1 = float2(e.x * twist1.x - e.y * twist1.y, e.x * twist1.y + e.y * twist1.x);
+            float2 uv0 = clamp(position.xy + d0 * scale, rect.xy, rect.zw);
+            float2 uv1 = clamp(position.xy + d1 * scale, rect.xy, rect.zw);
+            shadow += weight * (StaticTap(uv0, position, gradient) + StaticTap(uv1, position, gradient));
+            total += 2.0 * weight;
         }
         return shadow / total;
     }

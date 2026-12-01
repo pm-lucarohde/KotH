@@ -1,0 +1,34 @@
+/// <summary>Reduces each 16x16 block of the static sun shadow map to (minDepth, maxDepth) once at map load
+/// so CascadeShadowReceiver can early-out fully lit and fully shadowed pixels without 80-tap PCSS.</summary>
+shader StaticShadowMinMaxCS : ComputeShaderBase
+{
+    stage Texture2D StaticShadowMap;
+    stage RWTexture2D<float2> MinMaxOut;
+
+    groupshared float sMin[256];
+    groupshared float sMax[256];
+
+    override void Compute()
+    {
+        int2 pixel = int2(streams.DispatchThreadId.xy);
+        uint idx = streams.GroupThreadId.y * 16 + streams.GroupThreadId.x;
+        float d = StaticShadowMap.Load(int3(pixel, 0)).r;
+        sMin[idx] = d;
+        sMax[idx] = d;
+        GroupMemoryBarrierWithGroupSync();
+
+        [unroll]
+        for (uint stride = 128; stride > 0; stride >>= 1)
+        {
+            if (idx < stride)
+            {
+                sMin[idx] = min(sMin[idx], sMin[idx + stride]);
+                sMax[idx] = max(sMax[idx], sMax[idx + stride]);
+            }
+            GroupMemoryBarrierWithGroupSync();
+        }
+
+        if (idx == 0)
+            MinMaxOut[int2(streams.GroupId.xy)] = float2(sMin[0], sMax[0]);
+    }
+};

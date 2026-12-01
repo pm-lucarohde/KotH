@@ -15,8 +15,10 @@ shader WaterWaves : ComputeColor, PositionStream4, NormalStream
     void Wave(float2 p, float t, float2 dir, float length, float height, float footprint,
               inout float h, inout float2 slope)
     {
-        float k = 6.2831853 / length;
         float fade = saturate(2.0 - 4.0 * footprint / length);
+        if (fade <= 0.0)
+            return;
+        float k = 6.2831853 / length;
         float phase = k * dot(dir, p) - Pace * sqrt(9.81 * k) * t;
         h += fade * height * sin(phase);
         slope += fade * height * k * cos(phase) * dir;

@@ -50,7 +50,9 @@ namespace KotH.Client.Rendering
         static readonly ValueParameterKey<float> MaxPenumbraKey = ParameterKeys.NewValue<float>(default, "CascadeShadowReceiver.MaxPenumbra");
         static readonly ValueParameterKey<Matrix> WorldToStaticUV = ParameterKeys.NewValue<Matrix>(default, "CascadeShadowReceiver.WorldToStaticUV");
         static readonly ValueParameterKey<Vector2> StaticTexelSize = ParameterKeys.NewValue<Vector2>(default, "CascadeShadowReceiver.StaticTexelSize");
+        static readonly ValueParameterKey<Vector2> StaticMinMaxSize = ParameterKeys.NewValue<Vector2>(default, "CascadeShadowReceiver.StaticMinMaxSize");
         static readonly ObjectParameterKey<Texture> StaticShadowMap = ParameterKeys.NewObject<Texture>(null, "CascadeShadowReceiver.StaticShadowMap");
+        static readonly ObjectParameterKey<Texture> StaticShadowMinMax = ParameterKeys.NewObject<Texture>(null, "CascadeShadowReceiver.StaticShadowMinMax");
         static readonly ObjectParameterKey<Texture> SunLightmap = ParameterKeys.NewObject<Texture>(null, "CascadeShadowReceiver.SunLightmap");
         static readonly ValueParameterKey<Vector2> SunLightmapTexelSize = ParameterKeys.NewValue<Vector2>(default, "CascadeShadowReceiver.SunLightmapTexelSize");
         static readonly ValueParameterKey<Vector4> CloudShadowLayer = ParameterKeys.NewValue<Vector4>(default, "CascadeShadowReceiver.CloudShadowLayer");
@@ -309,40 +311,78 @@ namespace KotH.Client.Rendering
             (low, high) = (c - e, c + e);
         }
 
+        // The 12 edges of an 8-corner swept shadow box, for exact near-plane clipping.
+        static readonly (int A, int B)[] BoxEdges =
+        [
+            (0, 1), (2, 3), (0, 2), (1, 3),
+            (4, 5), (6, 7), (4, 6), (5, 7),
+            (0, 4), (1, 5), (2, 6), (3, 7),
+        ];
+
         // The clusters whose shadow (the box swept along the light, widening with the penumbra) meets the
         // view, nearest first, at most a sheet's tiles; notes the screen each reaches. Returns their count.
         int Visible(int clusters, RenderView view, Vector3 right, Vector3 up, Vector3 along, float tangent)
         {
+            Span<Vector4> clips = stackalloc Vector4[8];
             int count = 0;
             for (int c = 0; c < clusters; c++)
             {
                 Bounds(clusterMin[c], clusterMax[c], right, up, along, out Vector3 low, out Vector3 high);
                 float far = high.Z + Throw, wider = 2.2f * (far - low.Z) * tangent + 0.1f;
-                bool behind = false;
                 int left = 0, rightOf = 0, below = 0, above = 0, before = 0;
-                var screen = new Vector4(1f, 1f, 0f, 0f);
                 for (int k = 0; k < 8; k++)
                 {
                     float pad = k < 4 ? 0.1f : wider;
                     Vector3 p = right * ((k & 1) == 0 ? low.X - pad : high.X + pad) + up * ((k & 2) == 0 ? low.Y - pad : high.Y + pad)
                                 + along * (k < 4 ? low.Z : far);
                     Vector3.Transform(ref p, ref view.ViewProjection, out Vector4 clip);
+                    clips[k] = clip;
                     left += clip.X < -clip.W ? 1 : 0;
                     rightOf += clip.X > clip.W ? 1 : 0;
                     below += clip.Y < -clip.W ? 1 : 0;
                     above += clip.Y > clip.W ? 1 : 0;
                     before += clip.Z < 0f ? 1 : 0;
-                    if (clip.W < 0.05f)
-                    {
-                        behind = true;
-                        continue;
-                    }
-                    var uv = new Vector2(0.5f + 0.5f * clip.X / clip.W, 0.5f - 0.5f * clip.Y / clip.W);
-                    screen = new Vector4(MathF.Min(screen.X, uv.X), MathF.Min(screen.Y, uv.Y), MathF.Max(screen.Z, uv.X), MathF.Max(screen.W, uv.Y));
                 }
                 if (left == 8 || rightOf == 8 || below == 8 || above == 8 || before == 8)
                     continue;
-                clusterScreen[c] = behind ? new Vector4(0f, 0f, 1f, 1f) : screen + new Vector4(-0.004f, -0.004f, 0.004f, 0.004f);
+                bool fallback = false;
+                var screen = new Vector4(1f, 1f, 0f, 0f);
+                for (int k = 0; k < 8; k++)
+                {
+                    Vector4 clip = clips[k];
+                    if (clip.Z < 0f)
+                        continue;
+                    if (clip.W <= 1e-4f)
+                    {
+                        fallback = true;
+                        break;
+                    }
+                    float u = 0.5f + 0.5f * clip.X / clip.W, v = 0.5f - 0.5f * clip.Y / clip.W;
+                    screen = new Vector4(MathF.Min(screen.X, u), MathF.Min(screen.Y, v), MathF.Max(screen.Z, u), MathF.Max(screen.W, v));
+                }
+                if (!fallback && before > 0)
+                {
+                    // Clip the 12 edges against the near plane (clip.Z = 0) so near casters keep a tight box.
+                    for (int e = 0; e < BoxEdges.Length; e++)
+                    {
+                        Vector4 ca = clips[BoxEdges[e].A], cb = clips[BoxEdges[e].B];
+                        if ((ca.Z < 0f) == (cb.Z < 0f))
+                            continue;
+                        float frac = ca.Z / (ca.Z - cb.Z);
+                        Vector4 ci = ca + (cb - ca) * frac;
+                        if (ci.W <= 1e-4f)
+                        {
+                            fallback = true;
+                            break;
+                        }
+                        float u = 0.5f + 0.5f * ci.X / ci.W, v = 0.5f - 0.5f * ci.Y / ci.W;
+                        screen = new Vector4(MathF.Min(screen.X, u), MathF.Min(screen.Y, v), MathF.Max(screen.Z, u), MathF.Max(screen.W, v));
+                    }
+                }
+                clusterScreen[c] = fallback
+                    ? new Vector4(0f, 0f, 1f, 1f)
+                    : new Vector4(MathF.Max(screen.X - 0.004f, 0f), MathF.Max(screen.Y - 0.004f, 0f),
+                                  MathF.Min(screen.Z + 0.004f, 1f), MathF.Min(screen.W + 0.004f, 1f));
                 int at = Math.Min(count, MostClusters - 1);
                 for (; at > 0 && clusterDistance[nearest[at - 1]] > clusterDistance[c]; at--)
                     nearest[at] = nearest[at - 1];
@@ -455,7 +495,9 @@ namespace KotH.Client.Rendering
             ValueParameterKey<float> penumbraKey;
             ValueParameterKey<Matrix> staticUVKey;
             ValueParameterKey<Vector2> staticTexelKey;
+            ValueParameterKey<Vector2> staticMinMaxSizeKey;
             ObjectParameterKey<Texture> staticMapKey;
+            ObjectParameterKey<Texture> staticMinMaxKey;
             ObjectParameterKey<Texture> sunLightmapKey;
             ValueParameterKey<Vector2> sunLightmapTexelKey;
             ValueParameterKey<Vector4> cloudLayerKey, cloudScaleKey, cloudOffsetKey;
@@ -474,7 +516,9 @@ namespace KotH.Client.Rendering
                 penumbraKey = MaxPenumbraKey.ComposeWith(compositionName);
                 staticUVKey = WorldToStaticUV.ComposeWith(compositionName);
                 staticTexelKey = StaticTexelSize.ComposeWith(compositionName);
+                staticMinMaxSizeKey = StaticMinMaxSize.ComposeWith(compositionName);
                 staticMapKey = StaticShadowMap.ComposeWith(compositionName);
+                staticMinMaxKey = StaticShadowMinMax.ComposeWith(compositionName);
                 sunLightmapKey = SunLightmap.ComposeWith(compositionName);
                 sunLightmapTexelKey = SunLightmapTexelSize.ComposeWith(compositionName);
                 cloudLayerKey = CloudShadowLayer.ComposeWith(compositionName);
@@ -507,6 +551,9 @@ namespace KotH.Client.Rendering
                 var sheet = currentLights.Count > 0 ? currentLights[0].ShadowMapTexture.ShaderData as SunShadowTiles : null;
                 Texture stand = sheet?.Texture;
                 parameters.Set(staticMapKey, ready ? still.Texture : stand);
+                bool hasMinMax = ready && still.MinMax != null;
+                parameters.Set(staticMinMaxKey, hasMinMax ? still.MinMax : stand);
+                parameters.Set(staticMinMaxSizeKey, hasMinMax ? new Vector2(still.MinMax.Width, still.MinMax.Height) : Vector2.Zero);
 
                 // The moving casters' shadow of the first light, drawn per pixel for this view.
                 Texture mask = null;

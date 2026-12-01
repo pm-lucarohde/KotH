@@ -79,6 +79,10 @@ namespace Stride.Rendering.Voxels.VoxelGI
         [DataMemberIgnore]
         public int OccluderGroupCount { get; set; }
 
+        /// <summary>KotH patch: groups with a non-zero glow (0 skips CapsuleGlow).</summary>
+        [DataMemberIgnore]
+        public int OccluderGlowCount { get; set; }
+
         /// <summary>KotH patch: capsules per group.</summary>
         [DataMemberIgnore]
         public int OccluderGroupSize { get; set; }

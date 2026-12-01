@@ -1,0 +1,144 @@
+/// <summary>Compute separable joint-bilateral blur over FigureShadowMaskCS's output: skips inactive 16x16
+/// tiles via TileActive and loads each active tile plus its 3-pixel apron into shared memory.</summary>
+shader FigureShadowBlurCS : ComputeShaderBase
+{
+    stage int2 ScreenSize;
+    stage int2 TilesSize;
+    stage int Axis;             // 0: horizontal (Texture -> Scratch), 1: vertical (Scratch -> Texture)
+    stage float2 NearFar;
+    stage Texture2D InputMask;
+    stage Texture2D DepthMap;
+    stage Buffer<uint> TileActive;
+    stage RWTexture2D<float2> OutputMask;
+
+    static const float ArmsSqueeze = 0.01;
+
+    // Shared 16 lanes x (16 + 6 apron) samples; negative depth encodes first-person arms.
+    groupshared float sShadow[16][22];
+    groupshared float sDepth[16][22];
+
+    float SignedDepth(int2 q)
+    {
+        float z = DepthMap.Load(int3(q, 0)).r;
+        bool arms = z < ArmsSqueeze;
+        if (arms)
+            z /= ArmsSqueeze;
+        float d = NearFar.x * NearFar.y / (NearFar.y - z * (NearFar.y - NearFar.x));
+        return arms ? -d : d;
+    }
+
+    override void Compute()
+    {
+        int2 tile = int2(streams.GroupId.xy);
+        int2 local = int2(streams.GroupThreadId.xy);
+        int2 pixel = tile * 16 + local;
+        bool inBounds = pixel.x < ScreenSize.x && pixel.y < ScreenSize.y;
+        uint active = TileActive[tile.y * TilesSize.x + tile.x];
+
+        if (active == 0)
+        {
+            // Vertical pass leaves inactive tiles untouched (MaskOut already holds their exact value).
+            if (Axis != 0)
+                return;
+            // Horizontal pass copies only the 3-pixel edge rows if a vertical neighbour tile is active.
+            bool copyTop = local.y < 3 && tile.y > 0 && TileActive[(tile.y - 1) * TilesSize.x + tile.x] != 0;
+            bool copyBot = local.y >= 13 && tile.y + 1 < TilesSize.y && TileActive[(tile.y + 1) * TilesSize.x + tile.x] != 0;
+            if ((copyTop || copyBot) && inBounds)
+                OutputMask[pixel] = InputMask.Load(int3(pixel, 0)).rg;
+            return;
+        }
+
+        int2 last = ScreenSize - 1;
+        int lane = Axis == 0 ? local.y : local.x;
+        int idx = Axis == 0 ? local.x : local.y;
+        int pos = idx + 3;
+
+        int2 clampedPx = clamp(pixel, int2(0, 0), last);
+        float2 center = InputMask.Load(int3(clampedPx, 0)).rg;
+        sShadow[lane][pos] = center.r;
+        sDepth[lane][pos] = SignedDepth(clampedPx);
+
+        // First 6 threads along the blur axis cooperatively load the -3..-1 and +16..+18 apron pixels.
+        if (idx < 6)
+        {
+            int apronSlot = idx < 3 ? idx : idx + 16;
+            int offset = idx < 3 ? (idx - 3) : (idx + 13);
+            int2 apronPx = Axis == 0 ? int2(tile.x * 16 + offset, pixel.y) : int2(pixel.x, tile.y * 16 + offset);
+            apronPx = clamp(apronPx, int2(0, 0), last);
+            sShadow[lane][apronSlot] = InputMask.Load(int3(apronPx, 0)).r;
+            sDepth[lane][apronSlot] = SignedDepth(apronPx);
+        }
+        GroupMemoryBarrierWithGroupSync();
+
+        if (!inBounds)
+            return;
+        if (center.g <= 0.05)
+        {
+            OutputMask[pixel] = center;
+            return;
+        }
+
+        float rawCenter = sDepth[lane][pos];
+        bool centerArms = rawCenter < 0.0;
+        float centerDepth = abs(rawCenter);
+
+        float rawPrev = sDepth[lane][pos - 1];
+        float rawNext = sDepth[lane][pos + 1];
+        bool prevArms = rawPrev < 0.0;
+        bool nextArms = rawNext < 0.0;
+        float dPrev = abs(rawPrev);
+        float dNext = abs(rawNext);
+
+        float slopeL = prevArms == centerArms ? (centerDepth - dPrev) : 1e6;
+        float slopeR = nextArms == centerArms ? (dNext - centerDepth) : 1e6;
+        float slope = abs(slopeL) < abs(slopeR) ? slopeL : slopeR;
+        if (abs(slope) > 0.25 * centerDepth)
+            slope = 0.0;
+
+        float sigma = max(center.g * 0.5, 0.35);
+        float invTwoSigma2 = 0.5 / (sigma * sigma);
+        float sigmaZ = max(0.012 * centerDepth, 0.015);
+        float invSigmaZ2 = 1.0 / (sigmaZ * sigmaZ);
+        int reach = clamp(int(ceil(sigma * 2.0)), 1, 3);
+
+        float sum = center.r;
+        float weightSum = 1.0;
+
+        if (prevArms == centerArms)
+        {
+            float diff = dPrev - (centerDepth - slope);
+            float w = exp(-invTwoSigma2 - diff * diff * invSigmaZ2);
+            sum += sShadow[lane][pos - 1] * w;
+            weightSum += w;
+        }
+        if (nextArms == centerArms)
+        {
+            float diff = dNext - (centerDepth + slope);
+            float w = exp(-invTwoSigma2 - diff * diff * invSigmaZ2);
+            sum += sShadow[lane][pos + 1] * w;
+            weightSum += w;
+        }
+
+        for (int k = 2; k <= reach; k++)
+        {
+            float spatial = -float(k * k) * invTwoSigma2;
+            float rawM = sDepth[lane][pos - k];
+            if ((rawM < 0.0) == centerArms)
+            {
+                float diff = abs(rawM) - (centerDepth - slope * float(k));
+                float w = exp(spatial - diff * diff * invSigmaZ2);
+                sum += sShadow[lane][pos - k] * w;
+                weightSum += w;
+            }
+            float rawP = sDepth[lane][pos + k];
+            if ((rawP < 0.0) == centerArms)
+            {
+                float diff = abs(rawP) - (centerDepth + slope * float(k));
+                float w = exp(spatial - diff * diff * invSigmaZ2);
+                sum += sShadow[lane][pos + k] * w;
+                weightSum += w;
+            }
+        }
+        OutputMask[pixel] = float2(sum / weightSum, center.g);
+    }
+};

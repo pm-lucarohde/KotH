@@ -6,6 +6,7 @@ using Stride.Engine;
 using Stride.Graphics;
 using Stride.Rendering;
 using Stride.Rendering.Compositing;
+using Stride.Rendering.ComputeEffect;
 using Stride.Rendering.Lights;
 using Stride.Rendering.Voxels.VoxelGI;
 
@@ -16,6 +17,8 @@ namespace KotH.Client.Rendering
     {
         /// <summary>Depth from the sun over every static caster; null until drawn.</summary>
         public Texture Texture;
+        /// <summary>16x16 block (min, max) depth over Texture, for lossless PCSS early-out.</summary>
+        public Texture MinMax;
         /// <summary>World to texture: uv in xy, depth in z.</summary>
         public Matrix WorldToUV;
         /// <summary>Every static caster's effect was compiled when it was drawn: it is complete.</summary>
@@ -43,9 +46,13 @@ namespace KotH.Client.Rendering
         // The size drawn: the Shadows setting's share of Size (BakeVoxels draws it anew on a change).
         int Drawn => QualityLevels.StaticSunSize(Size);
 
+        static readonly ObjectParameterKey<Texture> StaticShadowMapKey = ParameterKeys.NewObject<Texture>(null, "StaticShadowMinMaxCS.StaticShadowMap");
+        static readonly ObjectParameterKey<Texture> MinMaxOutKey = ParameterKeys.NewObject<Texture>(null, "StaticShadowMinMaxCS.MinMaxOut");
+
         readonly StaticSunShadow shadow = new();
         RenderView view;
-        Texture depth;
+        Texture depth, minMax;
+        ComputeEffectShader minMaxCS;
         bool collected;
         int casters;
 
@@ -111,7 +118,10 @@ namespace KotH.Client.Rendering
             if (depth == null || depth.Width != Drawn)
             {
                 depth?.Dispose();
+                minMax?.Dispose();
                 depth = Texture.New2D(context.GraphicsDevice, Drawn, Drawn, PixelFormat.D32_Float, TextureFlags.DepthStencil | TextureFlags.ShaderResource);
+                int mm = Math.Max(1, Drawn / 16);
+                minMax = Texture.New2D(context.GraphicsDevice, mm, mm, PixelFormat.R32G32_Float, TextureFlags.UnorderedAccess | TextureFlags.ShaderResource);
             }
             var commandList = drawContext.CommandList;
             using (drawContext.PushRenderTargetsAndRestore())
@@ -122,6 +132,17 @@ namespace KotH.Client.Rendering
                 context.RenderSystem.Draw(drawContext, view, StaticRenderStage);
             }
             commandList.ResourceBarrierTransition(depth, BarrierLayout.ShaderResource);
+            // Build conservative 16x16 (min, max) depth blocks once right after the static map renders.
+            if (Drawn >= 16 && (Drawn & 15) == 0)
+            {
+                minMaxCS ??= new ComputeEffectShader(context) { ShaderSourceName = "StaticShadowMinMaxCS", ThreadNumbers = new Int3(16, 16, 1) };
+                minMaxCS.Parameters.Set(StaticShadowMapKey, depth);
+                minMaxCS.Parameters.Set(MinMaxOutKey, minMax);
+                minMaxCS.ThreadGroupCounts = new Int3(Drawn / 16, Drawn / 16, 1);
+                ((RendererBase)minMaxCS).Draw(drawContext);
+                commandList.UnorderedAccessBarrier();
+                shadow.MinMax = minMax;
+            }
             shadow.Texture = depth;
             shadow.Ready = Compiled() == casters;
         }
@@ -140,6 +161,10 @@ namespace KotH.Client.Rendering
 
         protected override void Destroy()
         {
+            minMaxCS?.Dispose();
+            minMaxCS = null;
+            minMax?.Dispose();
+            minMax = null;
             depth?.Dispose();
             depth = null;
             base.Destroy();

@@ -19,6 +19,8 @@ shader VoxelMarchConePerMipmap<int steps> : VoxelMarchMethod, MarchAttributes
         float4 light = float4(0.0, 0.0, 0.0, 0.0);
         for (int i = 0; i < steps; i++)
         {
+            if (light.a >= 1.0)
+                break;
             float3 pos = rayPos + rayDir * dist;
 
             light += AttributeSamplers[AttributeID].SampleByMipNearestMip(pos, -rayDir, size) * saturate(1.0 - light.a);
