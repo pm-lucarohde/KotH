@@ -22,7 +22,7 @@ Tools/publish_aot.sh [linux|server|probes]   # NativeAOT -> Bin/{Linux,Server,Pr
   `--min-players`, `--bots N`, `--mode duo|trio|squad`, `--display N`, `--map NAME`, `--map-file DIR`, `--fps N`, `--dlss MODE`. Two clients: `Tools/two_clients.sh`.
 - Server: real time, `--seconds N` or `--ticks N` (fast, exact end state), `--rounds N` (outcomes); `--map`, `--bots`, `--mode …`, load test `--bodies N`
   (`--map Test`); network `--host`/`--join`/`--bot` (`NetPlay.cs`). Traces `KOTH_TRACE=BotName`, `KOTH_FALLS=1`.
-- Test aids (`KotHApp.cs` fields, times from the end of the load screen): `KOTH_SHOT=shot.png` (+ `_SECONDS`, `_YAW`,
+- Test aids (dev builds only: `koth.dev` beside the exe or `KOTH_DEV=1`; `KotHApp.cs` fields, times from the end of the load screen): `KOTH_SHOT=shot.png` (+ `_SECONDS`, `_YAW`,
   `_AT`, `_THIRD=N` (> 1: metres), `_MOVE`, `_BLASTER`, `_FIRE`, `_VIDEO`, `_CROP=x,y,w,h` (every frame) …), `KOTH_HEADLESS=1`, `KOTH_X11=1` (XWayland, else native Wayland), `KOTH_SIZE`, `KOTH_MUSIC_VOLUME=0` (mute), `KOTH_EFFECTLOG`,
   `KOTH_POSLOG`, `KOTH_SHADOWLOG=1` (tiles); menu shots `KOTH_SHOT_MENU`, `_PAUSE`, `_HUD=banner|xp|xp0` (XP card), `_CHAT=text`, `_TALK=1`, `_LOAD`, `_SETTINGS=tab`, `_MENU_PART=n` (Customize tab), `_APPLY=s:x.toml`, `_SOCIAL=board|sample`, `_FIND_DROP=n`; `KOTH_XP=N` (shows), `KOTH_SHOT_LOOK=hex,..,champignon,glow,stars` (`_ALL=1`: every figure), `KOTH_XP_SOLO=1`; `KOTH_SETTINGS`;
   start log `~/.local/share/KotH/logs` (always), `KOTH_START_AWAY=focus|minimize` (`.work/startup/real.sh`); `KOTH_FRAMELOG=f`

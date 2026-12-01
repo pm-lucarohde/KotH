@@ -50,4 +50,6 @@ for t in $targets; do
     echo "   $effects precompiled effects"
   fi
   if [ -d "$out.cache" ]; then mv "$out.cache" "$out/cache"; fi
+  # A development build: the KOTH_* test switches work (DevSwitches). A shipped build leaves it out.
+  if [ "$t" = linux ] || [ "$t" = windows ]; then touch "$out/koth.dev"; fi
 done

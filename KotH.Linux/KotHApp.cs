@@ -22,6 +22,7 @@ using Stride.Input;
 #if !WINDOWS
 Gen0Budget.Ensure(args);
 #endif
+DevSwitches.Apply();
 StartLog.Begin(args);
 #if !WINDOWS
 StdCxxPreload.Run();
