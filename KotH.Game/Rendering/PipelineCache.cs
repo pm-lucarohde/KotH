@@ -29,17 +29,13 @@ namespace KotH.Client.Rendering
         static int made, saved;
         static readonly object saving = new object();
 
-        static string FilePath
-        {
-            get
-            {
-                string root = OperatingSystem.IsWindows()
-                    ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "KotH", "cache")
-                    : Path.Combine(Environment.GetEnvironmentVariable("XDG_CACHE_HOME") is { Length: > 0 } xdg ? xdg
-                        : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".cache"), "KotH");
-                return Path.Combine(root, "pipelines.bin");
-            }
-        }
+        /// <summary>Where the cache lives (also PipelineWarmup's file).</summary>
+        public static string Folder => OperatingSystem.IsWindows()
+            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "KotH", "cache")
+            : Path.Combine(Environment.GetEnvironmentVariable("XDG_CACHE_HOME") is { Length: > 0 } xdg ? xdg
+                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".cache"), "KotH");
+
+        static string FilePath => Path.Combine(Folder, "pipelines.bin");
 
         /// <summary>Right after the device is made, before Stride's first pipeline; KOTH_PIPELINECACHE=0 leaves it out.</summary>
         public static void Install(GraphicsDevice graphicsDevice)
@@ -92,6 +88,11 @@ namespace KotH.Client.Rendering
         static VkResult CreateGraphics(VkDevice d, VkPipelineCache c, uint count, VkGraphicsPipelineCreateInfo* infos, VkAllocationCallbacks* allocator, VkPipeline* pipelines)
         {
             Interlocked.Add(ref made, (int)count);
+            if (Salt != null)
+                for (uint i = 0; i < count; i++)
+                    for (uint s = 0; s < infos[i].stageCount; s++)
+                        if (infos[i].pStages[s].pSpecializationInfo == null)
+                            ((VkPipelineShaderStageCreateInfo*)infos[i].pStages)[s].pSpecializationInfo = Salt;
             long at = StartLog.Now;
             VkResult result = graphics(d, c.Handle == 0 ? cache : c, count, infos, allocator, pipelines);
             NoteSlow("graphics", at);
@@ -102,10 +103,31 @@ namespace KotH.Client.Rendering
         static VkResult CreateCompute(VkDevice d, VkPipelineCache c, uint count, VkComputePipelineCreateInfo* infos, VkAllocationCallbacks* allocator, VkPipeline* pipelines)
         {
             Interlocked.Add(ref made, (int)count);
+            if (Salt != null)
+                for (uint i = 0; i < count; i++)
+                    if (infos[i].stage.pSpecializationInfo == null)
+                        infos[i].stage.pSpecializationInfo = Salt;
             long at = StartLog.Now;
             VkResult result = compute(d, c.Handle == 0 ? cache : c, count, infos, allocator, pipelines);
             NoteSlow("compute", at);
             return result;
+        }
+
+        // Test aid: KOTH_PIPELINE_SALT=n gives every pipeline an unused specialization constant n, so the driver sees
+        // new pipelines as after a shader change (its own disk cache cannot be turned off on Windows).
+        static readonly VkSpecializationInfo* Salt = MakeSalt();
+
+        static VkSpecializationInfo* MakeSalt()
+        {
+            if (!uint.TryParse(Environment.GetEnvironmentVariable("KOTH_PIPELINE_SALT"), out uint value))
+                return null;
+            var entry = (VkSpecializationMapEntry*)NativeMemory.Alloc((nuint)sizeof(VkSpecializationMapEntry));
+            *entry = new VkSpecializationMapEntry { constantID = 0x4B07, offset = 0, size = 4 };
+            var data = (uint*)NativeMemory.Alloc(4);
+            *data = value;
+            var info = (VkSpecializationInfo*)NativeMemory.Alloc((nuint)sizeof(VkSpecializationInfo));
+            *info = new VkSpecializationInfo { mapEntryCount = 1, pMapEntries = entry, dataSize = 4, pData = data };
+            return info;
         }
 
         // A pipeline the cache missed: the driver compiled it on the spot (a hitch where a frame waits on it).
@@ -167,6 +189,7 @@ namespace KotH.Client.Rendering
                     }
                     saved = count;
                     StartLog.Took($"pipeline cache saved, {count} pipelines this run, {size / 1024} KiB", at);
+                    PipelineWarmup.Save();
                 }
                 catch (Exception e)
                 {

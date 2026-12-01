@@ -194,6 +194,7 @@ sealed class KotHGame : Game
     static long ThreadCpuNanos() => ClockGetTime(3, out TimeSpec t) == 0 ? t.Seconds * 1_000_000_000 + t.Nanos : 0; // CLOCK_THREAD_CPUTIME_ID
 #endif
     long updateCpu, drawCpu, updateBytes, drawBytes;
+    bool warmStarted;
     enum Shown : byte { Other, Lobby, Round, Covered }
 
     // Ten minutes at 2000 FPS, allocated once so logging never allocates.
@@ -569,6 +570,11 @@ sealed class KotHGame : Game
             (updateCpu, updateBytes) = (ThreadCpuNanos(), GC.GetAllocatedBytesForCurrentThread());
         // The last frame's ticks, before anything reads the world.
         SimulationJob.Join();
+        if (!warmStarted && GraphicsDevice != null)
+        {
+            warmStarted = true;
+            KotH.Client.Rendering.PipelineWarmup.Start(GraphicsDevice, EffectSystem, KotH.Client.Rendering.PipelineCache.Folder);
+        }
         if (splash != null)
         {
             splash.Update(SceneSystem, StartLog.Mark);

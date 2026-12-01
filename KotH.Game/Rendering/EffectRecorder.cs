@@ -58,10 +58,17 @@ namespace KotH.Client.Rendering
             {
                 long at = StartLog.Now;
                 Interlocked.Increment(ref compiled);
-                task.ContinueWith(t => StartLog.Took($"effect compiled at runtime: {request.EffectName}", at), TaskScheduler.Default);
+                task.ContinueWith(t =>
+                {
+                    StartLog.Took($"effect compiled at runtime: {request.EffectName}", at);
+                    if (t.IsCompletedSuccessfully)
+                        PipelineWarmup.Remember(request, t.Result.Bytecode);
+                }, TaskScheduler.Default);
                 return;
             }
-            EffectBytecodeCacheLoadSource source = task != null ? task.Result.LoadSource : result.Bytecode.WaitForResult().LoadSource;
+            EffectBytecodeCompilerResult done = task != null ? task.Result : result.Bytecode.WaitForResult();
+            PipelineWarmup.Remember(request, done.Bytecode);
+            EffectBytecodeCacheLoadSource source = done.LoadSource;
             if (source == EffectBytecodeCacheLoadSource.DynamicCache)
             {
                 Interlocked.Increment(ref cached);
