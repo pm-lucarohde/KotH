@@ -82,6 +82,7 @@ namespace KotH.Client.Gamepad
         public static void Update(InputManager input, double seconds)
         {
             before = down;
+            FakePad.Step(SdlWindow.SDL, seconds);
             if (ignoreMouse > 0.0)
                 ignoreMouse = Math.Max(0.0, ignoreMouse - seconds);
             if (!Open(seconds))

@@ -88,7 +88,7 @@ dotnet run Tools/Regress.cs -- $R/run1,$R/run2,$R/run3 .work/regress/run1   # nu
 - HUD `HudRenderer` (SpriteBatch) with Avalonia parts (`HillBoard`→`HudView`, `LoadView`) via `MenuOverlay`; main menu
   `KotH.Game/Menu` (map behind at 30 fps), Esc `PauseMenu`; `KotH.Game/Settings` (TOML, `QualityLevels`: High = assets).
   Levels (`Match/Progress.cs`, `ProgressKeeper`): Steam rounds with a person; boards "KotH XP"/"KotH Wins" (`SteamStats`); maps unlock by level (`Levels.MapLevel`).
-- Texts `Localization/Loc` (`Strings/<lang>.txt` key=value, 17 languages, `en` base; new text → every file); gamepad `Gamepad/Pad` (SDL), menus by focus `PadMenuNav` (`KOTH_PAD=namepart`, `_STYLE=ps`, `_TRACE=1`).
+- Texts `Localization/Loc` (`Strings/<lang>.txt` key=value, 17 languages, `en` base; new text → every file); gamepad `Gamepad/Pad` (SDL), menus by focus `PadMenuNav` (`KOTH_PAD=namepart`, `_STYLE=ps`, `_TRACE=1`; virtual pad in-game `KOTH_FAKEPAD="steps"`, Windows `.work/pad/menu.ps1`).
 - `MusicPlayer`, `SoundEffects` (sounds relative to the camera). Light: VXGI with a 4096² lightmap, static sun map,
   a shadow tile per moving caster (`SunShadowMapRenderer`, `FigureShadowMasks`); fog, clouds `AtmosphereEffects` before FXAA/DLSS; map clusters `MapCulling`.
 
