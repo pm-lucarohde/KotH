@@ -123,6 +123,12 @@ namespace KotH.Client.Rendering
         readonly Vector4[] tileScreen = new Vector4[SunShadowTiles.Most];
         readonly float[] tileDistance = new float[SunShadowTiles.Most];
         readonly int[] bySize = new int[SunShadowTiles.Most];
+        // Last frame's slot of each caster model: Join keeps last frame's pairs unless another join loses a
+        // whole texel class less, so crowded tiles stop flipping between classes (shadows flickered).
+        readonly Dictionary<object, int> lastSlot = new(MostUnits);
+        readonly int[] unitCluster = new int[MostUnits], clusterAnchor = new int[MostClusters], clusterTile = new int[MostClusters];
+        readonly int[] tileAnchor = new int[SunShadowTiles.Most];
+        int unitCount;
         int logged;
 
         // One cascade for Stride's own receiver, which nothing reads.
@@ -189,15 +195,17 @@ namespace KotH.Client.Rendering
             // coarser from the far end until all fit on the sheet.
             float pixel = 2f / (MathF.Abs(sourceView.Projection.M22) * MathF.Max(sourceView.ViewSize.Y, 1f));
             long room = (long)(sheet / Cell) * (sheet / Cell), taken = 0;
+            Array.Fill(clusterTile, -1, 0, clusters);
             for (int t = 0; t < count; t++)
             {
                 int c = nearest[t];
+                (tileAnchor[t], clusterTile[c]) = (clusterAnchor[c], t);
                 Bounds(clusterMin[c], clusterMax[c], right, up, along, out tileMin[t], out tileMax[t]);
                 (tileScreen[t], tileDistance[t]) = (clusterScreen[c], clusterDistance[c]);
                 float wanted = pixel * clusterDistance[c] / Texel;
                 Size(t, Math.Max(0, (int)MathF.Floor(MathF.Log2(MathF.Max(wanted, 1f)))), finest, most);
             }
-            count = Join(count, Math.Clamp(Tiles, 1, SunShadowTiles.Most), finest, most);
+            count = Join(count, clusters, Math.Clamp(Tiles, 1, SunShadowTiles.Most), finest, most);
             for (int t = 0; t < count; t++)
                 taken += Cells(t);
             for (int pass = 0; taken > room && pass < 12; pass++)
@@ -229,8 +237,14 @@ namespace KotH.Client.Rendering
                 Place(context, sourceView, lightShadowMap, tiles, n, t, new Rectangle(tiles.Sheet.X + x, tiles.Sheet.Y + y, edge, edge),
                       right, up, along, finest * (1 << tileLevel[t]));
                 tiles.Screens[n] = tileScreen[t];
+                tileAnchor[t] = n;
             }
             tiles.Count = count;
+            lastSlot.Clear();
+            for (int u = 0; u < unitCount; u++)
+                if (unitCluster[u] >= 0 && clusterTile[unitCluster[u]] is int at && at >= 0 && at < count)
+                    lastSlot[owners[u]] = tileAnchor[at];
+            Array.Clear(owners, 0, unitCount);
 
             if (LogTiles && ++logged == 2000)
                 for (int n = 0; n < count; n++)
@@ -262,13 +276,14 @@ namespace KotH.Client.Rendering
                 else if (units < MostUnits)
                     (owners[units], unitMin[units], unitMax[units++]) = (owner, min, max);
             }
-            Array.Clear(owners, 0, units);
+            unitCount = units;
 
             int clusters = 0;
             var touch = new Vector3(0.25f);
             for (int u = 0; u < units; u++)
             {
                 Vector3 min = unitMin[u], max = unitMax[u];
+                unitCluster[u] = -1;
                 if (Away(min, max, eye) > Reach)
                     continue;
                 int into = -1;
@@ -279,7 +294,15 @@ namespace KotH.Client.Rendering
                 if (into >= 0)
                     (clusterMin[into], clusterMax[into]) = (Vector3.Min(clusterMin[into], min), Vector3.Max(clusterMax[into], max));
                 else if (clusters < MostClusters)
-                    (clusterMin[clusters], clusterMax[clusters++]) = (min, max);
+                {
+                    (clusterMin[clusters], clusterMax[clusters], clusterAnchor[clusters]) = (min, max, -1);
+                    into = clusters++;
+                }
+                if (into < 0)
+                    continue;
+                unitCluster[u] = into;
+                if (clusterAnchor[into] < 0 && lastSlot.TryGetValue(owners[u], out int slot))
+                    clusterAnchor[into] = slot;
             }
             for (int c = 0; c < clusters; c++)
                 clusterDistance[c] = Away(clusterMin[c], clusterMax[c], eye);
@@ -413,7 +436,7 @@ namespace KotH.Client.Rendering
 
         // Joins the two tiles that lose least (texel classes first, then sheet room) until at most the given
         // count is left, the joined one at the finer class; returns the count.
-        int Join(int count, int most, float finest, int edgeMost)
+        int Join(int count, int clusters, int most, float finest, int edgeMost)
         {
             for (; count > most; count--)
             {
@@ -425,6 +448,8 @@ namespace KotH.Client.Rendering
                         int finer = Math.Min(tileLevel[a], tileLevel[b]);
                         var (level, _, edge) = Fit(Vector3.Min(tileMin[a], tileMin[b]), Vector3.Max(tileMax[a], tileMax[b]), finer, finest, edgeMost);
                         long cost = ((long)(level - finer) << 40) + (long)(edge / Cell) * (edge / Cell) - Cells(a) - Cells(b);
+                        if (tileAnchor[a] >= 0 && tileAnchor[a] == tileAnchor[b])
+                            cost -= (1L << 40) - 1;
                         if (cost < best)
                             (best, keep, gone) = (cost, a, b);
                     }
@@ -434,8 +459,13 @@ namespace KotH.Client.Rendering
                 tileScreen[keep] = new Vector4(MathF.Min(s.X, o.X), MathF.Min(s.Y, o.Y), MathF.Max(s.Z, o.Z), MathF.Max(s.W, o.W));
                 tileDistance[keep] = MathF.Min(tileDistance[keep], tileDistance[gone]);
                 Size(keep, join, finest, edgeMost);
+                if (tileAnchor[keep] < 0)
+                    tileAnchor[keep] = tileAnchor[gone];
+                for (int c = 0; c < clusters; c++)
+                    clusterTile[c] = clusterTile[c] == gone ? keep : clusterTile[c] > gone ? clusterTile[c] - 1 : clusterTile[c];
                 for (int t = gone; t + 1 < count; t++)
                 {
+                    tileAnchor[t] = tileAnchor[t + 1];
                     (tileMin[t], tileMax[t], tileLevel[t], tileCorner[t]) = (tileMin[t + 1], tileMax[t + 1], tileLevel[t + 1], tileCorner[t + 1]);
                     (tileEdge[t], tileScreen[t], tileDistance[t]) = (tileEdge[t + 1], tileScreen[t + 1], tileDistance[t + 1]);
                 }

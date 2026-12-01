@@ -278,7 +278,9 @@ shader FigureShadowMaskCS : ComputeShaderBase, Texturing, SunShadowCommon
         float mean = found.y / found.x;
         float passing = Passing(found, z);
         float blocker = clamp((mean - passing * z) / max(1.0 - passing, 0.05), 0.0, z);
-        float gap = (z - blocker) * metres;
+        // Hardly anything in front (acne on a steep cap) clamps the blocker up to the near plane: a tile whose
+        // plane lies metres higher then spread a wide false shadow over the cap. Such gaps fade out.
+        float gap = (z - blocker) * metres * saturate((0.98 - passing) / 0.06);
         float fade = 1.0 - smoothstep(0.75 * Throw, Throw, gap);
         if (fade <= 0.0)
         {

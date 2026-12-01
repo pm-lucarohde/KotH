@@ -99,6 +99,14 @@ sealed class KotHGame : Game
     readonly double shotVideo = Number("KOTH_SHOT_VIDEO") ?? 0.0; // last s as raw 30 fps frames, path.rgba
     FileStream video;
     double videoAt = double.NaN;
+    // KOTH_SHOT_CROP=x,y,w,h: the video is every frame of that region instead, read back a few frames late
+    // through a staging ring so the game keeps its frame rate; frame times to path.times.
+    readonly int[] shotCrop = Environment.GetEnvironmentVariable("KOTH_SHOT_CROP")?.Split(',').Select(int.Parse).ToArray();
+    Texture[] cropRing;
+    readonly Queue<(int Slot, double Time)> cropPending = new();
+    byte[] cropData;
+    int cropNext;
+    StreamWriter cropTimes;
     // KOTH_SHOT_TURN=deg,s[,orbit] turns the view at s (third person: the camera circles by orbit),
     // KOTH_SHOT_JUMP=s[,s2] jumps (s2: double jump), KOTH_SHOT_STRIKE=s[,s2] swings every cane.
     readonly double[] shotTurn = Environment.GetEnvironmentVariable("KOTH_SHOT_TURN")?.Split(',')
@@ -925,11 +933,16 @@ sealed class KotHGame : Game
         if (frameLog != null)
             LogFrame(drawStart);
 
-        if (shotPath != null && shotVideo > 0.0)
+        if (shotPath != null && shotVideo > 0.0 && shotCrop != null)
+            RecordCrop(TestSeconds(gameTime), false);
+        else if (shotPath != null && shotVideo > 0.0)
             RecordVideo(TestSeconds(gameTime));
         if (shotPath == null || TestSeconds(gameTime) < shotSeconds)
             return;
+        if (shotCrop != null)
+            RecordCrop(TestSeconds(gameTime), true);
         video?.Dispose();
+        cropTimes?.Dispose();
         SimulationJob.Join(); // the reports below read the world
 
         // The back buffer's alpha is whatever the last pass left, low in
@@ -978,6 +991,39 @@ sealed class KotHGame : Game
         if (double.IsNaN(coverLifted) && (shotLoad || Services.GetService<LoadScreen>() is not { Covers: true }))
             coverLifted = time.Total.TotalSeconds;
         return double.IsNaN(coverLifted) ? -1.0 : time.Total.TotalSeconds - coverLifted;
+    }
+
+    void RecordCrop(double now, bool last)
+    {
+        CommandList list = GraphicsContext.CommandList;
+        if (cropRing == null)
+        {
+            Texture back = GraphicsDevice.Presenter.BackBuffer;
+            cropRing = new Texture[8];
+            for (int i = 0; i < cropRing.Length; i++)
+                cropRing[i] = Texture.New2D(GraphicsDevice, shotCrop[2], shotCrop[3], back.Format, TextureFlags.None, 1, GraphicsResourceUsage.Staging);
+            cropData = new byte[shotCrop[2] * shotCrop[3] * 4];
+            video = File.Create(shotPath + ".rgba");
+            cropTimes = new StreamWriter(shotPath + ".times");
+            Console.WriteLine($"[video] {shotPath}.rgba {shotCrop[2]}x{shotCrop[3]} {back.Format} every frame");
+        }
+        // Done copies first, oldest on; a full ring waits for its oldest.
+        while (cropPending.Count > 0)
+        {
+            (int slot, double time) = cropPending.Peek();
+            bool wait = last || cropPending.Count == cropRing.Length;
+            if (!cropRing[slot].GetData(list, cropRing[slot], cropData.AsSpan(), 0, 0, !wait))
+                break;
+            cropPending.Dequeue();
+            video.Write(cropData);
+            cropTimes.WriteLine(time.ToString("F5", CultureInfo.InvariantCulture));
+        }
+        if (last || now < shotSeconds - shotVideo)
+            return;
+        int free = cropNext++ % cropRing.Length;
+        var region = new ResourceRegion(shotCrop[0], shotCrop[1], 0, shotCrop[0] + shotCrop[2], shotCrop[1] + shotCrop[3], 1);
+        list.CopyRegion(GraphicsDevice.Presenter.BackBuffer, 0, region, cropRing[free], 0);
+        cropPending.Enqueue((free, now));
     }
 
     void RecordVideo(double now)

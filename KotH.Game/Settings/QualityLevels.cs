@@ -10,8 +10,10 @@ namespace KotH.Client.Settings
     {
         static PlayerSettings S => ClientSettings.Applied;
 
-        /// <summary>Edge of the sheet the moving casters' shadow tiles share.</summary>
-        public static int ShadowSheet(int asset) => S.Shadows switch { Quality.Low => asset / 2, Quality.Ultra => asset * 2, _ => asset };
+        /// <summary>Edge of the sheet the moving casters' shadow tiles share. High and Ultra take the whole atlas
+        /// (Stride's is 4096): with High's texels a near figure needs 1024, so a crowd overflowed the half sheet and
+        /// its tiles flipped between texel classes every frame (flickering shadows).</summary>
+        public static int ShadowSheet(int asset) => S.Shadows switch { Quality.Low => asset / 2, Quality.Medium => asset, _ => asset * 2 };
 
         /// <summary>The tiles' texels as a multiple of the asset's (High: about one per pixel).</summary>
         public static float ShadowTexel => S.Shadows switch { Quality.Low => 4f, Quality.Medium => 2f, Quality.Ultra => 0.5f, _ => 1f };
