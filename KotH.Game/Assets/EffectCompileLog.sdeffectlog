@@ -146,18 +146,6 @@ EffectName: DlssSharpen
 UsedParameters: {}
 ---
 !EffectCompileRequest
-EffectName: FigureShadowBlur
-UsedParameters: {}
----
-!EffectCompileRequest
-EffectName: FigureShadowMask
-UsedParameters: {}
----
-!EffectCompileRequest
-EffectName: FigureShadowPyramid
-UsedParameters: {}
----
-!EffectCompileRequest
 EffectName: FxaaResolveEffect
 UsedParameters: {}
 ---
