@@ -13,14 +13,16 @@ namespace KotH.Client.Hud
     /// a changed control redraws its part, an equal one nothing.</summary>
     public partial class HudView : UserControl
     {
-        /// <summary>Rows of the best list, and their height in units of a screen 1080 high.</summary>
-        public const int Rows = 4;
-        public const double RowHeight = 40;
+        /// <summary>Rows of the best list (the best four and the own one), of the full list (every slot),
+        /// and their height in units of a screen 1080 high; the own row sits OwnGap apart.</summary>
+        public const int Rows = 5, FullRows = KotH.Shared.Net.NetWorld.MaxPlayers;
+        public const double RowHeight = 40, OwnGap = 8;
 
         static readonly IBrush White = Brushes.White;
 
-        readonly Border[] backs = new Border[Rows];
+        readonly Border[] backs = new Border[Rows], fullBacks = new Border[FullRows];
         readonly TextBlock[] ranks = new TextBlock[Rows], names = new TextBlock[Rows], scores = new TextBlock[Rows];
+        readonly TextBlock[] fullRanks = new TextBlock[FullRows], fullNames = new TextBlock[FullRows], fullScores = new TextBlock[FullRows];
         IBrush own = Brushes.White, ownBack = Brushes.Transparent, zone = Brushes.White;
         Color zoneColor = Colors.White;
 
@@ -28,17 +30,22 @@ namespace KotH.Client.Hud
         {
             InitializeComponent();
             for (int i = 0; i < Rows; i++)
-            {
-                ranks[i] = new TextBlock { Classes = { "Hud", "Soft" }, FontSize = 22, Width = 30, Margin = new(0, 0, 0, 2) };
-                names[i] = new TextBlock { Classes = { "Hud" }, FontSize = 24, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new(0, 0, 10, 3) };
-                scores[i] = new TextBlock { Classes = { "Hud" }, FontSize = 24, Margin = new(0, 0, 0, 3) };
-                Grid.SetColumn(names[i], 1);
-                Grid.SetColumn(scores[i], 2);
-                var row = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), Children = { ranks[i], names[i], scores[i] } };
-                backs[i] = new Border { Height = RowHeight, CornerRadius = new(9), Padding = new(12, 0), Child = row };
-                RankList.Children.Add(backs[i]);
-            }
+                RankList.Children.Add(backs[i] = Row(out ranks[i], out names[i], out scores[i]));
+            for (int i = 0; i < FullRows; i++)
+                FullList.Children.Add(fullBacks[i] = Row(out fullRanks[i], out fullNames[i], out fullScores[i]));
             ApplyLanguage();
+        }
+
+        // One row of a list: rank, name (cut short with an ellipsis) and points or role.
+        static Border Row(out TextBlock rank, out TextBlock name, out TextBlock score)
+        {
+            rank = new TextBlock { Classes = { "Hud", "Soft" }, FontSize = 22, Width = 36, Margin = new(0, 0, 0, 2) };
+            name = new TextBlock { Classes = { "Hud" }, FontSize = 24, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new(0, 0, 10, 3) };
+            score = new TextBlock { Classes = { "Hud" }, FontSize = 24, Margin = new(0, 0, 0, 3) };
+            Grid.SetColumn(name, 1);
+            Grid.SetColumn(score, 2);
+            var row = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), Children = { rank, name, score } };
+            return new Border { Height = RowHeight, CornerRadius = new(9), Padding = new(12, 0), Child = row };
         }
 
         /// <summary>Updates static HUD chip labels for the active language.</summary>
@@ -83,26 +90,51 @@ namespace KotH.Client.Hud
 
         /// <summary>Row i of the best list.</summary>
         public void Rank(int i, string rank, string name, string score, bool isOwn)
+            => FillRow(backs[i], ranks[i], names[i], scores[i], rank, name, score, isOwn);
+
+        /// <summary>Row i of the full list.</summary>
+        public void FullRank(int i, string rank, string name, string score, bool isOwn)
+            => FillRow(fullBacks[i], fullRanks[i], fullNames[i], fullScores[i], rank, name, score, isOwn);
+
+        void FillRow(Border back, TextBlock rankBlock, TextBlock nameBlock, TextBlock scoreBlock, string rank, string name, string score, bool isOwn)
         {
-            Set(ranks[i], rank);
-            Set(names[i], name);
-            Set(scores[i], score);
-            IBrush text = isOwn ? own : White, back = isOwn ? ownBack : null;
-            if (names[i].Foreground != text)
-                names[i].Foreground = scores[i].Foreground = text;
-            if (backs[i].Background != back)
-                backs[i].Background = back;
+            Set(rankBlock, rank);
+            Set(nameBlock, name);
+            Set(scoreBlock, score);
+            IBrush text = isOwn ? own : White, fill = isOwn ? ownBack : null;
+            if (nameBlock.Foreground != text)
+                nameBlock.Foreground = scoreBlock.Foreground = text;
+            if (back.Background != fill)
+                back.Background = fill;
         }
 
-        /// <summary>How many rows of the best list show; its glass fits them (8 of padding, 1.5 of rim).</summary>
-        public void Ranked(int count)
+        /// <summary>How many rows of the best list show, the last one apart (the own row below the best);
+        /// its glass fits them (8 of padding, 1.5 of rim).</summary>
+        public void Ranked(int count, bool lastApart)
         {
-            double height = count * RowHeight + 19;
+            double gap = lastApart ? OwnGap : 0;
+            double height = count * RowHeight + gap + 19;
             if (BoardGlass.Height != height)
                 BoardGlass.Height = height;
             for (int i = 0; i < Rows; i++)
+            {
                 if (backs[i].IsVisible != i < count)
                     backs[i].IsVisible = i < count;
+                Thickness margin = new(0, i == count - 1 ? gap : 0, 0, 0);
+                if (backs[i].Margin != margin)
+                    backs[i].Margin = margin;
+            }
+        }
+
+        /// <summary>How many rows of the full list show; its glass fits them.</summary>
+        public void FullRanked(int count)
+        {
+            double height = count * RowHeight + 19;
+            if (FullGlass.Height != height)
+                FullGlass.Height = height;
+            for (int i = 0; i < FullRows; i++)
+                if (fullBacks[i].IsVisible != i < count)
+                    fullBacks[i].IsVisible = i < count;
         }
 
         public void Hurt(string percent) => Set(Damage, percent);

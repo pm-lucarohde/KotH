@@ -4,6 +4,7 @@ using KotH.Client.Localization;
 using KotH.Client.Menu;
 using KotH.Client.Net;
 using KotH.Client.Player;
+using KotH.Client.Settings;
 using KotH.Shared.Combat;
 using KotH.Shared.Match;
 using KotH.Shared.Net;
@@ -30,7 +31,7 @@ namespace KotH.Client.Hud
         /// <userdoc>An enemy stands alone in the zone and is capturing it, so scores no points yet.</userdoc>
         [Display("Enemy capturing", "Colours")] public Color EnemyTakingColor = new Color(255, 140, 30);
 
-        /// <userdoc>How many bodies the leaderboard top right shows (at most 4)</userdoc>
+        /// <userdoc>How many of the best the leaderboard top right shows (at most 4); the own row joins below them</userdoc>
         [Display("Leaderboard", "Display")] public int Leaders = 4;
 
         [DataMemberIgnore] public HillMatch Match { get; set; }
@@ -48,8 +49,14 @@ namespace KotH.Client.Hud
         /// <summary>Networked: what to say while there is no game, such as connecting.</summary>
         [DataMemberIgnore] public Func<string> Notice { get; set; }
 
+        /// <summary>Whether a menu or the chat has the keys: then the scoreboard key shows nothing.</summary>
+        [DataMemberIgnore] public Func<bool> Blocked { get; set; }
+
         // Test aid for shots: KOTH_SHOT_HUD=banner shows the winner banner with a sample.
         static readonly bool PretendBanner = Environment.GetEnvironmentVariable("KOTH_SHOT_HUD") == "banner" || XpCard.Pretend;
+
+        // Test aid for shots: KOTH_SHOT_HUD=board holds the scoreboard key.
+        static readonly bool PretendHeld = Environment.GetEnvironmentVariable("KOTH_SHOT_HUD") == "board";
 
         // The whole HUD this much smaller than laid out in HudView (Luca).
         const float Size = 0.9f;
@@ -59,7 +66,7 @@ namespace KotH.Client.Hud
 
         HudView view;
         HudRenderer hud;
-        MenuOverlay top, points, status, track, fill, board, ranks, hurt, ammo, dashChip, banner, countdown, notice;
+        MenuOverlay top, points, status, track, fill, board, ranks, full, hurt, ammo, dashChip, banner, countdown, notice;
         MenuOverlay role, call, watch, wheel, pointer, wheelCaption;
         MenuOverlay[] overlays;
         XpCard xpCard;
@@ -75,6 +82,8 @@ namespace KotH.Client.Hud
         NumberText countText, clockText, winText;
         FormatText statusFmt, bannerFmt, waitFmt, startFmt, needsFmt, callFmt;
         readonly NumberText[] rankText = new NumberText[HudView.Rows], scoreText = new NumberText[HudView.Rows];
+        readonly NumberText[] fullRankText = new NumberText[HudView.FullRows], fullScoreText = new NumberText[HudView.FullRows];
+        bool fullHeld;   // the scoreboard key is held: everyone in the middle
         Comparison<SimulationBody> scoreOrder;
 
         // The own blaster's shots and progress as last shown.
@@ -108,6 +117,8 @@ namespace KotH.Client.Hud
             fill = new MenuOverlay(view.FillPart, Corner.TopCenter, 0f, 152f, Size);
             board = new MenuOverlay(view.BoardPart, Corner.TopRight, 8f, 8f, Size);
             ranks = new MenuOverlay(view.RanksPart, Corner.TopRight, 8f, 8f, Size);
+            // Everyone in the best list's place, while the scoreboard key is held.
+            full = new MenuOverlay(view.FullPart, Corner.TopRight, 8f, 8f, Size);
             hurt = new MenuOverlay(view.DamagePart, Corner.BottomCenter, 0f, 16f, Size);
             // The dash in the corner, the blaster's spores beside it while it is up.
             dashChip = new MenuOverlay(view.DashPart, Corner.BottomRight, 8f, 12f, Size);
@@ -125,7 +136,7 @@ namespace KotH.Client.Hud
             pointer = new MenuOverlay(view.PointerPart, Corner.TopCenter, 0f, 162f, Size);
             wheelCaption = new MenuOverlay(view.WheelCaptionPart, Corner.TopCenter, 0f, 652f, Size);
             xpCard = new XpCard(Size);
-            overlays = new[] { top, points, status, track, fill, board, ranks, hurt, ammo, dashChip, banner, countdown, notice,
+            overlays = new[] { top, points, status, track, fill, board, ranks, full, hurt, ammo, dashChip, banner, countdown, notice,
                                role, call, watch, wheel, pointer, wheelCaption };
             overlays = [.. overlays, .. xpCard.Overlays];
             foreach (MenuOverlay overlay in overlays)
@@ -224,10 +235,15 @@ namespace KotH.Client.Hud
             if (says != null)
                 view.Say(says);
             bool round = Simulation != null && Match != null;
+            bool held = round && says == null && Blocked?.Invoke() != true && ScoreboardHeld();
+            if (held != fullHeld)
+                (fullHeld, builtTick) = (held, -1);   // the full list fills at once
             if (round)
                 Rebuild();
 
-            top.Visible = points.Visible = board.Visible = ranks.Visible = round;
+            top.Visible = points.Visible = round;
+            board.Visible = ranks.Visible = round && !held;
+            full.Visible = held;
             status.Visible = round && statusText.Length > 0;
             track.Visible = fill.Visible = round && warmup > 0f;
             fill.Reveal = warmup;
@@ -235,9 +251,9 @@ namespace KotH.Client.Hud
             hurt.Visible = round && inRound && ShowDamage();
             ammo.Visible = round && inRound && ShowShots();
             dashChip.Visible = round && inRound && ShowDash();
-            ShowFree(round && says == null);
+            ShowFree(round && says == null && !held);
 
-            bool won = round && bannerText.Length > 0 && says == null;
+            bool won = round && bannerText.Length > 0 && says == null && !held;
             banner.Visible = countdown.Visible = won;
             popped = won ? popped < 0f ? 0f : popped + seconds : -1f;
             if (won)
@@ -328,13 +344,42 @@ namespace KotH.Client.Hud
                 if (HillMatch.LeadOf(bodies[i], bodies) == bodies[i])
                     ranking.Add(bodies[i]);
             ranking.Sort(scoreOrder ??= ByScore);
-
-            int ranked = Math.Min(Math.Min(Leaders, HudView.Rows), ranking.Count);
-            view.Ranked(ranked);
-            for (int i = 0; i < ranked; i++)
-                view.Rank(i, rankText[i].Of("{0}", i + 1, ltr: true), TeamName(ranking[i]),
-                          scoreText[i].Of("{0}", HillMatch.Points(ranking[i].ScoreTicks), ltr: true), HillMatch.SameTeam(ranking[i], Self));
+            ShowRanking(free: false);
         }
+
+        bool ScoreboardHeld()
+        {
+            PlayerSettings s = ClientSettings.Applied;
+            return PretendHeld || Input.IsKeyDown(s.Key(Binding.Scoreboard)) || Gamepad.Pad.Down(s.Button(PadAction.Scoreboard));
+        }
+
+        // The ranking to the lists: the best top right and the own row (its team's) apart below them when it is
+        // not among them, with its real place; while the key is held every row there instead.
+        void ShowRanking(bool free)
+        {
+            int best = Math.Min(Math.Min(Leaders, HudView.Rows - 1), ranking.Count), own = -1;
+            for (int i = 0; i < ranking.Count && own < 0; i++)
+                own = IsOwnRow(ranking[i], free) ? i : -1;
+            bool apart = own >= best;
+            view.Ranked(best + (apart ? 1 : 0), apart);
+            for (int i = 0; i < best; i++)
+                view.Rank(i, rankText[i].Of("{0}", i + 1, ltr: true), RowName(ranking[i], free), RowScore(ref scoreText[i], ranking[i], free), IsOwnRow(ranking[i], free));
+            if (apart)
+                view.Rank(best, rankText[best].Of("{0}", own + 1, ltr: true), RowName(ranking[own], free), RowScore(ref scoreText[best], ranking[own], free), true);
+            if (!fullHeld)
+                return;
+            int all = Math.Min(HudView.FullRows, ranking.Count);
+            view.FullRanked(all);
+            for (int i = 0; i < all; i++)
+                view.FullRank(i, fullRankText[i].Of("{0}", i + 1, ltr: true), RowName(ranking[i], free),
+                              RowScore(ref fullScoreText[i], ranking[i], free), IsOwnRow(ranking[i], free));
+        }
+
+        // A row's player and its text: by team and points, in 1, 2, 3, Free by player and role.
+        bool IsOwnRow(SimulationBody b, bool free) => free ? b == Self : HillMatch.SameTeam(b, Self);
+        string RowName(SimulationBody b, bool free) => free ? NameOf(b) : TeamName(b);
+        string RowScore(ref NumberText text, SimulationBody b, bool free)
+            => free ? StatusOf(b) : text.Of("{0}", HillMatch.Points(b.ScoreTicks), ltr: true);
 
         // Ties keep the body list's order, so the list does not flicker.
         int ByScore(SimulationBody a, SimulationBody b)

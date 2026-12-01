@@ -335,6 +335,7 @@ namespace KotH.Client.Menu
             new KeyRow(Loc.T("settings.input.blaster"), Binding.Blaster),
             new KeyRow(Loc.T("settings.input.chat"), Binding.Chat, Loc.T("settings.input.chat.note")),
             new KeyRow(Loc.T("settings.input.ptt"), Binding.PushToTalk, Loc.T("settings.input.ptt.note")),
+            new KeyRow(Loc.T("settings.input.scoreboard"), Binding.Scoreboard, Loc.T("settings.input.scoreboard.note")),
         };
 
         static List<SettingRow> GamepadRows() => new List<SettingRow>
@@ -356,6 +357,7 @@ namespace KotH.Client.Menu
             new PadRow(Loc.T("settings.pad.weapon"), PadAction.Weapon),
             new PadRow(Loc.T("settings.pad.camera"), PadAction.View, Loc.T("settings.pad.camera.note")),
             new PadRow(Loc.T("settings.input.ptt"), PadAction.PushToTalk, Loc.T("settings.input.ptt.note")),
+            new PadRow(Loc.T("settings.input.scoreboard"), PadAction.Scoreboard, Loc.T("settings.input.scoreboard.note")),
         };
     }
 }

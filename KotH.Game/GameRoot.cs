@@ -179,6 +179,9 @@ namespace KotH.Client
             var pause = new PauseMenu { Driver = Entity.Get<SimulationDriver>(), ToMainMenu = ReturnToMenu, Library = builder.Library, Progress = Keeper() };
             Entity.Scene.Entities.Add(new Entity("PauseMenu") { pause });
             Entity.Scene.Entities.Add(new Entity("Chat") { new ChatBox { Driver = pause.Driver, Pause = pause } });
+            foreach (Entity e in Entity.Scene.Entities)
+                if (e.Get<HillBoard>() is { } hud)
+                    hud.Blocked = () => pause.Open || pause.Driver?.InMenu != false || ChatBox.Busy;
             Entity.Scene.Entities.Add(new Entity("Voice") { new VoiceChat { Driver = pause.Driver } });
             Entity.Scene.Entities.Add(new Entity("Chains")
             {

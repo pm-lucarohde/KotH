@@ -119,19 +119,13 @@ namespace KotH.Client.Hud
             else
                 bannerText = "";
 
-            // Catchers first, then who still runs (furthest count first), the free, the caught; the own row stays.
+            // Catchers first, then who still runs (furthest count first), the free, the caught; the own row joins below.
             ranking.Clear();
             for (int i = 0; i < bodies.Count; i++)
                 if (bodies[i].NetId >= NetWorld.FirstPlayerId)
                     ranking.Add(bodies[i]);
             ranking.Sort(roleOrder ??= ByRole);
-            int ranked = Math.Min(Math.Min(Leaders, HudView.Rows), ranking.Count);
-            int own = Self != null ? ranking.IndexOf(Self) : -1;
-            if (own >= ranked && ranked > 0)
-                (ranking[ranked - 1], ranking[own]) = (ranking[own], ranking[ranked - 1]);
-            view.Ranked(ranked);
-            for (int i = 0; i < ranked; i++)
-                view.Rank(i, rankText[i].Of("{0}", i + 1, ltr: true), NameOf(ranking[i]), StatusOf(ranking[i]), ranking[i] == Self);
+            ShowRanking(free: true);
         }
 
         string StatusOf(SimulationBody b) => Shown(b) switch

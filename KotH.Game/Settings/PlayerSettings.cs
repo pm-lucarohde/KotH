@@ -13,11 +13,11 @@ namespace KotH.Client.Settings
 
     /// <summary>The keys the player may move to another key (keyboard only; the arrows,
     /// the left button, the wheel, Escape, F3 and F11 stay where they are).</summary>
-    public enum Binding { Forward, Back, Left, Right, Jump, Sprint, Crouch, Cane, Blaster, PushToTalk, Chat }
+    public enum Binding { Forward, Back, Left, Right, Jump, Sprint, Crouch, Cane, Blaster, PushToTalk, Chat, Scoreboard }
 
     /// <summary>The gamepad buttons the player may move (the sticks walk and look, Start pauses; in the
     /// menus left stick selects, A clicks, B goes back, right stick scrolls, LB/RB switch tabs).</summary>
-    public enum PadAction { Jump, Sprint, Crouch, Attack, Weapon, View, PushToTalk }
+    public enum PadAction { Jump, Sprint, Crouch, Attack, Weapon, View, PushToTalk, Scoreboard }
 
     /// <summary>Everything the Settings page offers. The defaults are the game as it was before
     /// the page: 80 % is today's loudness, High today's look, FOV 85, no cap, no V-Sync, FXAA.</summary>
@@ -105,7 +105,7 @@ namespace KotH.Client.Settings
         {
             Stride.Input.Keys.W, Stride.Input.Keys.S, Stride.Input.Keys.A, Stride.Input.Keys.D, Stride.Input.Keys.Space,
             Stride.Input.Keys.LeftShift, Stride.Input.Keys.LeftCtrl, Stride.Input.Keys.D1, Stride.Input.Keys.D2, Stride.Input.Keys.V,
-            Stride.Input.Keys.T,
+            Stride.Input.Keys.T, Stride.Input.Keys.Tab,
         };
 
         public Keys Key(Binding binding) => Keys[(int)binding];
@@ -113,7 +113,7 @@ namespace KotH.Client.Settings
         public static PadButton[] DefaultPad() => new[]
         {
             PadButton.A, PadButton.LeftStick, PadButton.B, PadButton.RightTrigger, PadButton.Y, PadButton.RightStick,
-            PadButton.LeftShoulder,
+            PadButton.LeftShoulder, PadButton.Back,
         };
 
         public PadButton Button(PadAction action) => PadButtons[(int)action];

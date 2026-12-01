@@ -46,11 +46,18 @@
             <Border Name="Fill" CornerRadius="3" Background="White" />
         </Grid>
 
-        <Grid Name="BoardPart" Width="380" Height="228">
+        <!-- The best four and, apart below them, the own row when it is not among them -->
+        <Grid Name="BoardPart" Width="380" Height="276">
             <Border Name="BoardGlass" Classes="Glass" Margin="24" CornerRadius="16" Height="179" VerticalAlignment="Top" />
         </Grid>
-        <Grid Name="RanksPart" Width="380" Height="228">
+        <Grid Name="RanksPart" Width="380" Height="276">
             <StackPanel Name="RankList" Margin="33.5,33.5,33.5,0" VerticalAlignment="Top" />
+        </Grid>
+
+        <!-- Everyone in the best list's place, while the scoreboard key is held: rarely shown, so glass and words in one part -->
+        <Grid Name="FullPart" Width="380" Height="707">
+            <Border Name="FullGlass" Classes="Glass" Margin="24" CornerRadius="16" Height="659" VerticalAlignment="Top" />
+            <StackPanel Name="FullList" Margin="33.5,33.5,33.5,0" VerticalAlignment="Top" />
         </Grid>
 
         <Grid Name="DamagePart" Width="360" Height="92">
