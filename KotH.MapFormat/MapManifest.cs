@@ -104,7 +104,7 @@ namespace KotH.MapFormat
             TomlTable t = TomlTable.Parse(text);
             if (t.String("game") != Game)
                 throw new FormatException("not a KotH map (game = \"KotH\" missing)");
-            int format = (int)t.Number("format", 0);
+            int format = (int)Num(t, "format", 0);
             if (format != Format && format != FormatObjects)
                 throw new FormatException($"map format {format}, this game reads {Format} and {FormatObjects}: update the game or the kit");
             var m = new MapManifest
@@ -123,27 +123,27 @@ namespace KotH.MapFormat
                 throw new FormatException($"visibility \"{m.Visibility}\": public, friends, unlisted or private");
 
             TomlTable z = t.Table("zone") ?? throw new FormatException("[zone] missing");
-            double[] at = z.Numbers("position", 3) ?? throw new FormatException("zone position = [x, y, z] missing");
-            double[] size = z.Numbers("size", 3) ?? new double[] { 12, 3.5, 12 };
+            double[] at = Nums(z, "position", 3) ?? throw new FormatException("zone position = [x, y, z] missing");
+            double[] size = Nums(z, "size", 3) ?? new double[] { 12, 3.5, 12 };
             m.Zone = new MapZone
             {
                 X = (float)at[0], Y = (float)at[1], Z = (float)at[2],
                 SizeX = (float)size[0], SizeY = (float)size[1], SizeZ = (float)size[2],
-                CaptureSeconds = (float)z.Number("capture_seconds", 3),
-                WinPoints = (int)z.Number("win_points", 100),
-                TimeLimitMinutes = (float)z.Number("time_limit_minutes", 20),
-                WinPauseSeconds = (float)z.Number("win_pause_seconds", 15),
-                CountdownSeconds = (float)z.Number("countdown_seconds", 60),
-                JoinSeconds = (float)z.Number("join_seconds", 60),
-                RespawnBelow = (float)z.Number("respawn_below", -5),
-                RingInner = (float)z.Number("ring_inner", 0),
-                RingOuter = (float)z.Number("ring_outer", 0),
-                RingSpacing = (float)z.Number("ring_spacing", 6),
+                CaptureSeconds = (float)Num(z, "capture_seconds", 3),
+                WinPoints = (int)Num(z, "win_points", 100),
+                TimeLimitMinutes = (float)Num(z, "time_limit_minutes", 20),
+                WinPauseSeconds = (float)Num(z, "win_pause_seconds", 15),
+                CountdownSeconds = (float)Num(z, "countdown_seconds", 60),
+                JoinSeconds = (float)Num(z, "join_seconds", 60),
+                RespawnBelow = (float)Num(z, "respawn_below", -5),
+                RingInner = (float)Num(z, "ring_inner", 0),
+                RingOuter = (float)Num(z, "ring_outer", 0),
+                RingSpacing = (float)Num(z, "ring_spacing", 6),
                 Shape = z.String("shape", "box"),
             };
             if (Array.IndexOf(Shapes, m.Zone.Shape) < 0)
                 throw new FormatException($"zone shape \"{m.Zone.Shape}\": box, cylinder or polygon");
-            double[] corners = z.Numbers("corners") ?? Array.Empty<double>();
+            double[] corners = Nums(z, "corners") ?? Array.Empty<double>();
             if (m.Zone.Shape == "polygon" && (corners.Length < 6 || corners.Length % 2 != 0))
                 throw new FormatException("zone corners = [x1, z1, x2, z2, x3, z3, ...]: at least 3 pairs");
             m.Zone.Corners = Array.ConvertAll(corners, c => (float)c);
@@ -155,32 +155,32 @@ namespace KotH.MapFormat
                 m.Dummies = Spawn(d, "dummies");
             foreach (TomlTable l in t.Array("ladder"))
             {
-                double[] p = l.Numbers("position", 3) ?? throw new FormatException("ladder position = [x, y, z] missing");
+                double[] p = Nums(l, "position", 3) ?? throw new FormatException("ladder position = [x, y, z] missing");
                 m.Ladders.Add(new MapLadder
                 {
-                    X = (float)p[0], Y = (float)p[1], Z = (float)p[2], Yaw = (float)l.Number("yaw", 0),
-                    Width = (float)l.Number("width", 1), Height = (float)l.Number("height", 3), Model = l.Bool("model", true),
+                    X = (float)p[0], Y = (float)p[1], Z = (float)p[2], Yaw = (float)Num(l, "yaw", 0),
+                    Width = (float)Num(l, "width", 1), Height = (float)Num(l, "height", 3), Model = l.Bool("model", true),
                 });
             }
             foreach (TomlTable a in t.Array("trampoline"))
             {
-                double[] p = a.Numbers("position", 3) ?? throw new FormatException("trampoline position = [x, y, z] missing");
+                double[] p = Nums(a, "position", 3) ?? throw new FormatException("trampoline position = [x, y, z] missing");
                 m.Trampolines.Add(new MapTrampoline
                 {
-                    X = (float)p[0], Y = (float)p[1], Z = (float)p[2], Diameter = (float)a.Number("diameter", 1.2),
-                    Height = (float)a.Number("height", 0.6), Bounce = (float)a.Number("bounce", 0.9), Model = a.Bool("model", true),
+                    X = (float)p[0], Y = (float)p[1], Z = (float)p[2], Diameter = (float)Num(a, "diameter", 1.2),
+                    Height = (float)Num(a, "height", 0.6), Bounce = (float)Num(a, "bounce", 0.9), Model = a.Bool("model", true),
                 });
             }
             foreach (TomlTable v in t.Array("lava"))
             {
-                double[] p = v.Numbers("position", 3) ?? throw new FormatException("lava position = [x, y, z] missing");
-                double[] extent = v.Numbers("size", 3) ?? new double[] { 4, 1, 4 };
+                double[] p = Nums(v, "position", 3) ?? throw new FormatException("lava position = [x, y, z] missing");
+                double[] extent = Nums(v, "size", 3) ?? new double[] { 4, 1, 4 };
                 var lava = new MapLava
                 {
-                    X = (float)p[0], Y = (float)p[1], Z = (float)p[2], Yaw = (float)v.Number("yaw", 0),
+                    X = (float)p[0], Y = (float)p[1], Z = (float)p[2], Yaw = (float)Num(v, "yaw", 0),
                     SizeX = (float)extent[0], SizeY = (float)extent[1], SizeZ = (float)extent[2], Shape = v.String("shape", "box"),
-                    DamagePerWave = (float)v.Number("damage_per_wave", 10), WaveSeconds = (float)v.Number("wave_seconds", 1),
-                    RespawnAbove = (float)v.Number("respawn_above", 100),
+                    DamagePerWave = (float)Num(v, "damage_per_wave", 10), WaveSeconds = (float)Num(v, "wave_seconds", 1),
+                    RespawnAbove = (float)Num(v, "respawn_above", 100),
                 };
                 if (lava.Shape != "box" && lava.Shape != "cylinder")
                     throw new FormatException($"lava shape \"{lava.Shape}\": box or cylinder");
@@ -189,14 +189,45 @@ namespace KotH.MapFormat
             if (t.Table("bots") is TomlTable b)
                 foreach (KeyValuePair<string, object> kv in b.Values)
                     if (kv.Value is double v)
-                        m.Bots[kv.Key] = v;
+                        m.Bots[kv.Key] = Finite(v, "bots." + kv.Key);
+            m.Check();
             return m;
         }
 
         static MapSpawn Spawn(TomlTable s, string what)
         {
-            double[] p = s.Numbers("position", 3) ?? throw new FormatException($"{what} position = [x, y, z] missing");
-            return new MapSpawn { X = (float)p[0], Y = (float)p[1], Z = (float)p[2], Yaw = s.Has("yaw") ? (float)s.Number("yaw", 0) : (float?)null };
+            double[] p = Nums(s, "position", 3) ?? throw new FormatException($"{what} position = [x, y, z] missing");
+            return new MapSpawn { X = (float)p[0], Y = (float)p[1], Z = (float)p[2], Yaw = s.Has("yaw") ? (float)Num(s, "yaw", 0) : (float?)null };
+        }
+
+        // Every number a map gives is finite and within Far: NaN or a huge value would poison the physics.
+        const double Far = 100_000;
+
+        static double Finite(double v, string key)
+            => double.IsFinite(v) && Math.Abs(v) <= Far ? v : throw new FormatException($"{key} = {v}: a number within ±{Far}");
+
+        static double Num(TomlTable t, string key, double fallback) => Finite(t.Number(key, fallback), key);
+
+        static double[] Nums(TomlTable t, string key, int length = -1)
+        {
+            double[] a = length < 0 ? t.Numbers(key) : t.Numbers(key, length);
+            if (a != null)
+                foreach (double v in a)
+                    Finite(v, key);
+            return a;
+        }
+
+        // How much a map may list and say: far above any real map, far below what hurts a guest.
+        void Check()
+        {
+            if (Spawns.Count > 256 || Ladders.Count > 1024 || Trampolines.Count > 1024 || Lava.Count > 256 || Bots.Count > 64)
+                throw new FormatException("at most 256 spawns, 1024 ladders, 1024 trampolines, 256 lava areas and 64 bot settings");
+            if (Zone.Corners.Length > 512)
+                throw new FormatException("zone corners: at most 256 pairs");
+            if (Title.Length > 128 || Author.Length > 128 || Description.Length > 4000)
+                throw new FormatException("title and author at most 128 characters, description at most 4000");
+            if (Zone.WinPoints < 1 || Zone.CaptureSeconds < 0 || Zone.TimeLimitMinutes < 0)
+                throw new FormatException("zone: win_points at least 1, capture_seconds and time_limit_minutes not negative");
         }
 
         public static bool ValidName(string name)

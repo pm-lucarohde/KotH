@@ -14,6 +14,10 @@ namespace KotH.Client.Steam
         const int DownloadResultId = 3406;
         const int ItemInstalled = 4, ItemNeedsUpdate = 8;
         const int ResultOk = 1;
+        // What a host can make a guest fetch: items of at most MaxItemBytes (a package's own limits in all),
+        // MaxItems different ones a session, and ahead of time (the next map) only while nothing else loads.
+        const ulong MaxItemBytes = 600UL << 20;
+        const int MaxItems = 8;
 
         static nint ugc;
         static readonly Dictionary<ulong, Download> downloads = new Dictionary<ulong, Download>();
@@ -22,6 +26,7 @@ namespace KotH.Client.Steam
         {
             public double Started;
             public int Result;   // 0 while running, else EResult
+            public bool TooBig;
         }
 
         public enum Fetched { Installed, Downloading, Failed }
@@ -82,18 +87,21 @@ namespace KotH.Client.Steam
             byte* folder = stackalloc byte[1024];
             ulong size;
             uint stamp;
-            return SteamAPI_ISteamUGC_GetItemInstallInfo(ugc, item, &size, folder, 1024, &stamp) != 0 ? Text(folder) : null;
+            return SteamAPI_ISteamUGC_GetItemInstallInfo(ugc, item, &size, folder, 1024, &stamp) != 0 && size <= MaxItemBytes ? Text(folder) : null;
         }
 
         /// <summary>Gets an item onto this machine (subscribed or not): Downloading with its share done
-        /// until Steam reports the result; Failed without Steam, on an error or after two minutes.</summary>
-        public static Fetched Fetch(ulong item, double now, out float progress)
+        /// until Steam reports the result; Failed without Steam, on an error, after two minutes, past the
+        /// size or item limits, or ahead of time while another download runs.</summary>
+        public static Fetched Fetch(ulong item, double now, out float progress, bool ahead = false)
         {
             progress = 0f;
             if (!Ready || item == 0)
                 return Fetched.Failed;
             if (!downloads.TryGetValue(item, out Download d))
             {
+                if (downloads.Count >= MaxItems || ahead && Running())
+                    return Fetched.Failed;
                 // High priority; Steam also checks for a newer version of an installed item.
                 if (SteamAPI_ISteamUGC_DownloadItem(ugc, item, 1) == 0)
                     return Fetched.Failed;
@@ -102,12 +110,24 @@ namespace KotH.Client.Steam
             if (d.Result == ResultOk)
                 return (SteamAPI_ISteamUGC_GetItemState(ugc, item) & (ItemInstalled | ItemNeedsUpdate)) == ItemInstalled
                     ? Fetched.Installed : Fetched.Downloading;
-            if (d.Result != 0 || now - d.Started > 120.0)
+            if (d.Result != 0 || d.TooBig || now - d.Started > 120.0)
                 return Fetched.Failed;
             ulong done, total;
             if (SteamAPI_ISteamUGC_GetItemDownloadInfo(ugc, item, &done, &total) != 0 && total > 0)
+            {
                 progress = (float)done / total;
+                if (d.TooBig = total > MaxItemBytes)
+                    return Fetched.Failed;
+            }
             return Fetched.Downloading;
+        }
+
+        static bool Running()
+        {
+            foreach (Download d in downloads.Values)
+                if (d.Result == 0 && !d.TooBig)
+                    return true;
+            return false;
         }
     }
 }

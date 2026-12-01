@@ -190,7 +190,7 @@ namespace KotH.Client
                 {
                     options.Map = builder.Library.AddFolder(options.MapFile).Id;
                 }
-                catch (Exception e) when (e is IOException || e is FormatException)
+                catch (Exception e) when (e is IOException || e is InvalidDataException || e is FormatException || e is UnauthorizedAccessException)
                 {
                     Log.Error($"Map package {options.MapFile}: {e.Message}");
                 }
@@ -598,9 +598,9 @@ namespace KotH.Client
             {
                 ChangeMap = RestartOn,
                 MapReady = () => cover.IsLoaded,
-                FetchMap = FetchMap,
+                FetchMap = lobby != null ? FetchMap : null,   // workshop downloads only for a Steam lobby's host, never over direct IP
                 TitleOf = MapTitle,
-                PrefetchMap = map => SteamUgc.Fetch(MapPackage.WorkshopOf(map), StartLog.Now / 1000.0, out _),
+                PrefetchMap = lobby != null ? (Action<string>)(map => SteamUgc.Fetch(MapPackage.WorkshopOf(map), StartLog.Now / 1000.0, out _, ahead: true)) : null,
                 MapUnavailable = map =>
                 {
                     // Not inside the client's own update: the next frame takes the game down.

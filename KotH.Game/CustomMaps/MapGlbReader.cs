@@ -13,25 +13,37 @@ namespace KotH.Client.CustomMaps
     /// reflection for AOT; anything malformed is an InvalidDataException naming what.</summary>
     public static class MapGlbReader
     {
+        // Textures in all: 64 images, 3 × 4096² pixels (~200 MB decoded), far above a real map.
+        const int MaxImages = 64;
+        const long MaxPixels = 3L * 4096 * 4096;
+
         public static MapModel Read(string path)
         {
-            byte[] file = File.ReadAllBytes(path);
+            byte[] file = File.ReadAllBytes(path);   // MapPackage.Open bounds its size
             if (file.Length < 20 || BinaryPrimitives.ReadUInt32LittleEndian(file) != 0x46546C67)
                 throw new InvalidDataException($"{path}: not a glb");
             int jsonLength = BinaryPrimitives.ReadInt32LittleEndian(file.AsSpan(12));
-            if (jsonLength <= 0 || 20 + jsonLength > file.Length)
+            if (jsonLength <= 0 || 20L + jsonLength > file.Length)
                 throw new InvalidDataException($"{path}: broken JSON chunk");
             int at = 20 + jsonLength;
             ReadOnlyMemory<byte> bin = ReadOnlyMemory<byte>.Empty;
-            if (at + 8 <= file.Length)
+            if (at + 8L <= file.Length)
             {
                 int binLength = BinaryPrimitives.ReadInt32LittleEndian(file.AsSpan(at));
-                if (binLength < 0 || at + 8 + binLength > file.Length)
+                if (binLength < 0 || at + 8L + binLength > file.Length)
                     throw new InvalidDataException($"{path}: broken binary chunk");
                 bin = file.AsMemory(at + 8, binLength);
             }
-            using JsonDocument doc = JsonDocument.Parse(file.AsMemory(20, jsonLength));
-            return Parse(doc.RootElement, bin);
+            try
+            {
+                using JsonDocument doc = JsonDocument.Parse(file.AsMemory(20, jsonLength));
+                return Parse(doc.RootElement, bin);
+            }
+            catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException
+                                      or IndexOutOfRangeException or FormatException or ArgumentException)
+            {
+                throw new InvalidDataException($"{path}: {e.Message}", e);   // a wrong kind, index or number in the JSON
+            }
         }
 
         static MapModel Parse(JsonElement root, ReadOnlyMemory<byte> bin)
@@ -44,14 +56,23 @@ namespace KotH.Client.CustomMaps
                 JsonElement v = views[index];
                 int offset = v.TryGetProperty("byteOffset", out JsonElement o) ? o.GetInt32() : 0;
                 int length = v.GetProperty("byteLength").GetInt32();
-                if (offset < 0 || length < 0 || offset + length > bin.Length)
+                if (offset < 0 || length < 0 || (long)offset + length > bin.Length)
                     throw new InvalidDataException("buffer view out of range");
                 return bin.Span.Slice(offset, length);
             }
 
+            long pixels = 0;
             if (root.TryGetProperty("images", out JsonElement images))
                 foreach (JsonElement image in images.EnumerateArray())
-                    model.Textures.Add(View(image.GetProperty("bufferView").GetInt32()).ToArray());
+                {
+                    ReadOnlySpan<byte> png = View(image.GetProperty("bufferView").GetInt32());
+                    // IHDR's width and height (bytes 16 to 24); MapTextures checks the rest when it decodes.
+                    if (png.Length >= 24)
+                        pixels += (long)BinaryPrimitives.ReadUInt32BigEndian(png[16..]) * BinaryPrimitives.ReadUInt32BigEndian(png[20..]);
+                    if (model.Textures.Count >= MaxImages || pixels > MaxPixels)
+                        throw new InvalidDataException($"textures: at most {MaxImages} images and {MaxPixels >> 20} M pixels in all");
+                    model.Textures.Add(png.ToArray());
+                }
             var textureImage = new List<int>();
             if (root.TryGetProperty("textures", out JsonElement textures))
                 foreach (JsonElement t in textures.EnumerateArray())
@@ -89,7 +110,7 @@ namespace KotH.Client.CustomMaps
                     throw new InvalidDataException("attribute not float");
                 int count = a.GetProperty("count").GetInt32();
                 ReadOnlySpan<byte> bytes = View(a.GetProperty("bufferView").GetInt32());
-                if (bytes.Length < count * width * 4)
+                if (count < 0 || bytes.Length < (long)count * width * 4)
                     throw new InvalidDataException("attribute shorter than its count");
                 return MemoryMarshal.Cast<byte, float>(bytes[..(count * width * 4)]).ToArray();
             }
@@ -112,12 +133,16 @@ namespace KotH.Client.CustomMaps
                     m.Uv0 = Floats(uv0.GetInt32(), 2);
                 if (attributes.TryGetProperty("TEXCOORD_1", out JsonElement uv1))
                     m.Uv1 = Floats(uv1.GetInt32(), 2);
+                int vertices = m.VertexCount;
+                if (m.Normals != null && m.Normals.Length != vertices * 3 || m.Uv0 != null && m.Uv0.Length != vertices * 2
+                    || m.Uv1 != null && m.Uv1.Length != vertices * 2)
+                    throw new InvalidDataException($"{m.Name}: attributes of different lengths");
                 JsonElement ia = accessors[prim.GetProperty("indices").GetInt32()];
                 if (ia.GetProperty("componentType").GetInt32() != 5125)
                     throw new InvalidDataException("indices not uint32");
                 int count = ia.GetProperty("count").GetInt32();
                 ReadOnlySpan<byte> ib = View(ia.GetProperty("bufferView").GetInt32());
-                if (ib.Length < count * 4)
+                if (count < 0 || ib.Length < (long)count * 4)
                     throw new InvalidDataException("indices shorter than their count");
                 m.Indices = MemoryMarshal.Cast<byte, int>(ib[..(count * 4)]).ToArray();
                 foreach (int i in m.Indices)

@@ -592,20 +592,63 @@ namespace KotH.Probes.Probes
 
             Try("M3 collision file without a memory budget", () =>
             {
-                const int Vertices = 4_000_000;
-                byte[] raw = new byte[12 + Vertices * 12 + 4];
-                BinaryPrimitives.WriteUInt32LittleEndian(raw, MapCollision.Magic);
-                BinaryPrimitives.WriteUInt32LittleEndian(raw.AsSpan(4), 1);
-                BinaryPrimitives.WriteUInt32LittleEndian(raw.AsSpan(8), Vertices);
-                var file = new MemoryStream();
-                Zlib.Write(file, raw, raw.Length);
-                byte[] packed = file.ToArray();
-                File.WriteAllBytes(Path.Combine(fuzz, "collision.bin"), packed);
-                long before = GC.GetAllocatedBytesForCurrentThread();
-                MapCollision.Read(new MemoryStream(packed));
-                long mb = (GC.GetAllocatedBytesForCurrentThread() - before) >> 20;
-                long ratio = (mb << 20) / packed.Length;
-                return (ratio > 100, $"{packed.Length / 1024} KB file -> {mb} MB ({ratio}x); limits allow 600 MB of vertices plus chunks without end");
+                // Three small files that ask for much: vertices, chunks, triangles over many chunks.
+                long most = 0;
+                int refused = 0;
+                foreach ((uint vertices, uint chunks, uint trisEach) in new (uint, uint, uint)[]
+                         { (50_000_000, 0, 0), (3, 1_000_000, 0), (3, 1000, 100_000) })
+                {
+                    var raw = new MemoryStream();
+                    var w = new BinaryWriter(raw);
+                    w.Write(MapCollision.Magic);
+                    w.Write(1u);
+                    w.Write(vertices);
+                    for (int i = 0; i < Math.Min(vertices, 3u) * 3; i++)
+                        w.Write(0f);
+                    w.Write(chunks);
+                    for (int c = 0; c < Math.Min(chunks, 1000u); c++)
+                    {
+                        w.Write(c);
+                        w.Write(0);
+                        w.Write(trisEach);
+                        for (int i = 0; i < Math.Min(trisEach, 4000u) * 3; i++)
+                            w.Write(0u);
+                    }
+                    var file = new MemoryStream();
+                    Zlib.Write(file, raw.GetBuffer(), (int)raw.Length);
+                    byte[] packed = file.ToArray();
+                    File.WriteAllBytes(Path.Combine(fuzz, "collision.bin"), packed);
+                    long before = GC.GetAllocatedBytesForCurrentThread();
+                    try
+                    {
+                        MapCollision.Read(new MemoryStream(packed));
+                    }
+                    catch (Exception e) when (e is InvalidDataException or IOException)
+                    {
+                        refused++;   // over a limit, or the end of a short file
+                    }
+                    most = Math.Max(most, GC.GetAllocatedBytesForCurrentThread() - before);
+                }
+                return (most > 100L << 20, $"{refused} of 3 refused, at most {most >> 20} MB allocated " +
+                        $"(limits: {MapCollision.MaxVertices} vertices, {MapCollision.MaxTriangles} triangles, {MapCollision.MaxChunks} chunks)");
+            });
+
+            Try("M3 package with a broken collision", () =>
+            {
+                string folder = Path.Combine(fuzz, "broken_package");
+                Directory.CreateDirectory(folder);
+                File.WriteAllText(Path.Combine(folder, MapPackage.ManifestFile),
+                                  "game = \"KotH\"\nformat = 1\nname = \"broken\"\n\n[zone]\nposition = [0, 0, 0]\n\n[[spawn]]\nposition = [0, 1, 0]\n");
+                File.WriteAllBytes(Path.Combine(folder, MapPackage.CollisionFile), new byte[] { 0x78, 0xDA, 1, 2, 3 });
+                try
+                {
+                    MapPackage.Open(folder);
+                    return (true, "opened: a round on it would throw while loading");
+                }
+                catch (Exception e) when (e is InvalidDataException or IOException)
+                {
+                    return (false, "refused when opened: " + e.Message[(e.Message.LastIndexOf(':') + 1)..].Trim());
+                }
             });
 
             Try("M3 map.toml with NaN and Infinity", () =>

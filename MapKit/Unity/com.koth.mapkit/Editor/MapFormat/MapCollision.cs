@@ -107,7 +107,11 @@ namespace KotH.MapFormat
             Zlib.Write(stream, raw.GetBuffer(), (int)raw.Length);
         }
 
-        /// <summary>Reads a KTRN stream; every index is checked, a broken file is an error.</summary>
+        // What a map may hold in all, about ten times the largest built-in one (Volcano: 171k vertices,
+        // 269k triangles, 2912 chunks): at most ~72 MB however small the packed file.
+        public const int MaxVertices = 2_000_000, MaxTriangles = 4_000_000, MaxChunks = 65_536;
+
+        /// <summary>Reads a KTRN stream; every index is checked, a broken or too big file is an error.</summary>
         public static MapCollision Read(Stream stream)
         {
             using (var reader = new BinaryReader(Zlib.Open(stream)))
@@ -115,17 +119,20 @@ namespace KotH.MapFormat
                 if (reader.ReadUInt32() != Magic || reader.ReadUInt32() != 1)
                     throw new InvalidDataException("collision: unknown format");
                 uint count = reader.ReadUInt32();
-                if (count > 50_000_000)
+                if (count > MaxVertices)
                     throw new InvalidDataException("collision: too many vertices");
                 var m = new MapCollision { Vertices = new float[count * 3] };
                 for (int i = 0; i < m.Vertices.Length; i++)
                     m.Vertices[i] = reader.ReadSingle();
                 uint chunks = reader.ReadUInt32();
+                if (chunks > MaxChunks)
+                    throw new InvalidDataException("collision: too many chunks");
+                long left = MaxTriangles;
                 for (uint c = 0; c < chunks; c++)
                 {
                     var chunk = new Chunk { X = reader.ReadInt32(), Z = reader.ReadInt32() };
                     uint tris = reader.ReadUInt32();
-                    if (tris > 10_000_000)
+                    if ((left -= tris) < 0)
                         throw new InvalidDataException("collision: too many triangles");
                     chunk.Triangles = new int[tris * 3];
                     for (int i = 0; i < chunk.Triangles.Length; i++)

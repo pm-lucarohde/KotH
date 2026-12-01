@@ -42,6 +42,12 @@ namespace KotH.MapFormat
                 throw new FileNotFoundException($"{folder}: no {ManifestFile}");
             if (!File.Exists(Path.Combine(folder, CollisionFile)))
                 throw new FileNotFoundException($"{folder}: no {CollisionFile}");
+            foreach ((string name, long most) in Limits)
+                if (new FileInfo(Path.Combine(folder, name)) is { Exists: true } file && file.Length > most)
+                    throw new InvalidDataException($"{folder}: {name} has {file.Length >> 20} MB, at most {most >> 20} MB");
+            // A broken or too big collision makes the package unreadable here, never a crash when a round loads it.
+            using (FileStream collision = File.OpenRead(Path.Combine(folder, CollisionFile)))
+                MapCollision.Read(collision);
             MapManifest m;
             try
             {
@@ -63,6 +69,12 @@ namespace KotH.MapFormat
                 Id = (item != 0 ? "ws:" + item : "local:" + m.Name) + "@" + hash,
             };
         }
+
+        // The most each file may weigh: map.toml is text, the others ten times the largest made yet.
+        static readonly (string, long)[] Limits =
+        {
+            (ManifestFile, 1L << 20), (CollisionFile, 64L << 20), (ModelFile, 512L << 20), (PreviewFile, 8L << 20),
+        };
 
         public static string HashOf(string folder)
         {
