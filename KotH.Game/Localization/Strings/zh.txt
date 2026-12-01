@@ -229,7 +229,6 @@ settings.input.chat.note = Steam 对局
 settings.input.ptt = 按键说话
 settings.input.ptt.note = 语音聊天
 settings.input.scoreboard = 计分板
-settings.input.scoreboard.note = 按住：所有玩家
 settings.pad.look_sens = 视角灵敏度
 settings.pad.dead_zone = 摇杆死区
 settings.pad.invert = 反转视角

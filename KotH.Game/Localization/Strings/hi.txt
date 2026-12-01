@@ -229,7 +229,6 @@ settings.input.chat.note = Steam राउंड
 settings.input.ptt = पुश टू टॉक
 settings.input.ptt.note = वॉइस चैट
 settings.input.scoreboard = स्कोरबोर्ड
-settings.input.scoreboard.note = दबाए रखें: सभी खिलाड़ी
 settings.pad.look_sens = कैमरा संवेदनशीलता
 settings.pad.dead_zone = स्टिक डेड ज़ोन
 settings.pad.invert = कैमरा उलटें

@@ -229,7 +229,6 @@ settings.input.chat.note = Steamラウンド
 settings.input.ptt = プッシュトゥトーク
 settings.input.ptt.note = ボイスチャット
 settings.input.scoreboard = スコアボード
-settings.input.scoreboard.note = 長押し：全プレイヤー
 settings.pad.look_sens = 視点感度
 settings.pad.dead_zone = スティックデッドゾーン
 settings.pad.invert = 視点反転

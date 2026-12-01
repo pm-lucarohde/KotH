@@ -229,7 +229,6 @@ settings.input.chat.note = Steam rounds
 settings.input.ptt = Push to talk
 settings.input.ptt.note = voice chat
 settings.input.scoreboard = Scoreboard
-settings.input.scoreboard.note = hold: every player
 settings.pad.look_sens = Look sensitivity
 settings.pad.dead_zone = Stick dead zone
 settings.pad.invert = Invert look

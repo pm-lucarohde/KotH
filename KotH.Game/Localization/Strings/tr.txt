@@ -229,7 +229,6 @@ settings.input.chat.note = Steam turları
 settings.input.ptt = Bas-konuş
 settings.input.ptt.note = sesli sohbet
 settings.input.scoreboard = Skor tablosu
-settings.input.scoreboard.note = basılı tut: tüm oyuncular
 settings.pad.look_sens = Bakış hassasiyeti
 settings.pad.dead_zone = Çubuk ölü bölgesi
 settings.pad.invert = Bakışı ters çevir

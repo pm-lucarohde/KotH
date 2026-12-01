@@ -229,7 +229,6 @@ settings.input.chat.note = раунды Steam
 settings.input.ptt = Нажать для речи
 settings.input.ptt.note = голосовой чат
 settings.input.scoreboard = Таблица очков
-settings.input.scoreboard.note = удерживать: все игроки
 settings.pad.look_sens = Чувствительность обзора
 settings.pad.dead_zone = Мёртвая зона стика
 settings.pad.invert = Инверсия обзора
