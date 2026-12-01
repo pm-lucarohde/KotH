@@ -30,7 +30,8 @@ namespace KotH.Shared.Net
         public static string DefaultPath
             => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "KotH", "host_key.pem");
 
-        /// <summary>The key from the file, or a new one written there (readable by the user only).</summary>
+        /// <summary>The key from the file, or a new one written there: created readable by the user only and
+        /// moved into place whole. An unreadable file is set aside (host_key.pem.unreadable), never overwritten.</summary>
         public static HostKey LoadOrCreate(string path = null)
         {
             path ??= DefaultPath;
@@ -45,13 +46,18 @@ namespace KotH.Shared.Net
             }
             catch (Exception e) when (e is IOException or CryptographicException or ArgumentException)
             {
-                Console.WriteLine($"[net] host key unreadable, a new one replaces it: {e.Message}");
+                Console.WriteLine($"[net] host key unreadable, set aside as {Path.GetFileName(path)}.unreadable: {e.Message}");
+                File.Move(path, path + ".unreadable", overwrite: true);
                 key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
             }
             Directory.CreateDirectory(Path.GetDirectoryName(path));
-            File.WriteAllText(path, key.ExportPkcs8PrivateKeyPem());
+            string temp = path + ".new";
+            var options = new FileStreamOptions { Mode = FileMode.Create, Access = FileAccess.Write };
             if (!OperatingSystem.IsWindows())
-                File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+                options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+            using (var file = new StreamWriter(temp, Encoding.ASCII, options))
+                file.Write(key.ExportPkcs8PrivateKeyPem());
+            File.Move(temp, path, overwrite: true);
             return new HostKey(key);
         }
 

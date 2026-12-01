@@ -485,17 +485,43 @@ namespace KotH.Probes.Probes
             public void Dispose() => world.Dispose();
         }
 
-        // ---- The encrypted link (M7, M4) ----
+        // ---- The encrypted link (M7, M4) and local files (L1), text (L5) ----
 
         void Links()
         {
+            Try("L1 host key file", () =>
+            {
+                Directory.CreateDirectory(fuzz);
+                string path = Path.Combine(fuzz, "host_key.pem");
+                File.WriteAllText(path, "not a key");
+                using HostKey made = HostKey.LoadOrCreate(path);
+                bool aside = File.Exists(path + ".unreadable") && File.ReadAllText(path + ".unreadable") == "not a key";
+                bool owner = OperatingSystem.IsWindows() || (File.GetUnixFileMode(path) & (UnixFileMode)0b111_111) == 0;
+                using HostKey again = HostKey.LoadOrCreate(path);
+                bool kept = again.Fingerprint == made.Fingerprint;
+                File.Delete(path + ".unreadable");
+                return (!aside || !owner || !kept, $"unreadable file {(aside ? "set aside" : "overwritten")}, " +
+                        $"new one {(owner ? "readable by the user only" : "readable by others")}, {(kept ? "loaded again" : "lost")}");
+            });
+            Try("L5 invisible characters in names", () =>
+            {
+                string forged = "\u202Eadmin\u200B\u2066Luca\uFEFF\u00AD\U000E0041";
+                string name = HostSession.CleanName(forged);
+                var w = new System.Buffers.ArrayBufferWriter<byte>();
+                var writer = new Writer(w);
+                NetProtocol.WriteEvent(ref writer, new NetEvent { Join = true, NetId = NetWorld.FirstPlayerId, Name = forged, Look = FigureLook.Default });
+                var r = new Reader(w.WrittenSpan);
+                string read = NetProtocol.ReadEvent(ref r).Name;
+                bool clean = name == "adminLuca" && read == "adminLuca";
+                return (!clean, $"cleaned \"{Escaped(name)}\", as a peer reads it \"{Escaped(read)}\"");
+            });
             Try("M7 one replay window for reliable and unreliable", () =>
             {
                 using HostKey key = HostKey.Fresh();
                 SecureLink peer = SecureLink.Peer(out byte[] hello);
                 SecureLink hostLink = SecureLink.Host(key, hello, out byte[] reply);
                 peer.TakeReply(reply, key.Fingerprint, out _);
-                byte[] reliable = Sealed(peer, "welcome"u8);
+                byte[] reliable = Sealed(peer, "welcome"u8, reliable: true);
                 for (int i = 0; i < 70; i++)
                     Opened(hostLink, Sealed(peer, "input"u8));
                 bool lost = Opened(hostLink, reliable) == null;
@@ -506,20 +532,49 @@ namespace KotH.Probes.Probes
 
             Try("M4 join without a pinned key", () =>
             {
-                using HostKey stranger = HostKey.Fresh();
-                SecureLink peer = SecureLink.Peer(out byte[] hello);
-                SecureLink hostLink = SecureLink.Host(stranger, hello, out byte[] reply);
-                bool took = peer.TakeReply(reply, null, out _) && peer.Ready;
-                peer.Dispose();
-                hostLink.Dispose();
-                return (took, took ? "--join IP without key= takes any host key: a man in the middle reads everything" : "refused");
+                string address = Invites.LocalAddress();
+                if (!KnownHosts.Applies(address))
+                    return (false, "no network address besides loopback: skipped");
+                Directory.CreateDirectory(fuzz);
+                KnownHosts.Path = Path.Combine(fuzz, "known_hosts.toml");
+                File.Delete(KnownHosts.Path);
+                using HostKey first = HostKey.Fresh(), other = HostKey.Fresh();
+                (bool firstJoined, _) = Connect(first, address);
+                (bool otherJoined, SecureLinkFailure why) = Connect(other, address);
+                return (!firstJoined || otherJoined, $"first host key: {(firstJoined ? "taken and kept" : "refused")}; " +
+                        $"another key at {NetLog.Id(address)} later: {(otherJoined ? "taken (a man in the middle passes)" : why.ToString())}");
             });
         }
 
-        static byte[] Sealed(SecureLink link, ReadOnlySpan<byte> text)
+        static string Escaped(string text)
+        {
+            var s = new System.Text.StringBuilder();
+            foreach (char c in text ?? "")
+                s.Append(c is >= ' ' and <= '~' ? c.ToString() : $"\\u{(int)c:X4}");
+            return s.ToString();
+        }
+
+        // A host with this key on the address, a guest without an invite key: whether the handshake held, and why not.
+        static (bool, SecureLinkFailure) Connect(HostKey key, string address)
+        {
+            const int Port = 47793;
+            using LiteNetTransport hostLine = LiteNetTransport.Host(Port, key);
+            using LiteNetTransport guestLine = LiteNetTransport.Join(address, Port);
+            guestLine.Send(0, "hello"u8, reliable: true);
+            var wall = Stopwatch.StartNew();
+            while (wall.ElapsedMilliseconds < 3000 && guestLine.HostFingerprint == null && guestLine.KeyFailure == SecureLinkFailure.None)
+            {
+                while (hostLine.Poll(out _)) { }
+                while (guestLine.Poll(out _)) { }
+                System.Threading.Thread.Sleep(2);
+            }
+            return (guestLine.HostFingerprint == key.Fingerprint, guestLine.KeyFailure);
+        }
+
+        static byte[] Sealed(SecureLink link, ReadOnlySpan<byte> text, bool reliable = false)
         {
             byte[] into = new byte[text.Length + SecureLink.Overhead];
-            link.Seal(text, into);
+            link.Seal(text, into, reliable);
             return into;
         }
 

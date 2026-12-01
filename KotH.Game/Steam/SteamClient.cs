@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using KotH.Client.Localization;
+using KotH.Shared.Net;
 using static KotH.Client.Steam.SteamApi;
 
 namespace KotH.Client.Steam
@@ -242,7 +243,7 @@ namespace KotH.Client.Steam
 
         /// <summary>A Steam user's name as Steam knows it (friends, lobby members), "?" when it does not.</summary>
         public static string NameOf(ulong id)
-            => Ready && Text(SteamAPI_ISteamFriends_GetFriendPersonaName(Friends, id)) is { Length: > 0 } name ? name : "?";
+            => Ready && Text(SteamAPI_ISteamFriends_GetFriendPersonaName(Friends, id)) is { Length: > 0 } name ? HostSession.CleanName(name) : "?";
 
         /// <summary>Whether a Steam user is a real friend of this account (k_EFriendFlagImmediate).</summary>
         public static bool IsFriend(ulong id) => Ready && id != 0 && SteamAPI_ISteamFriends_HasFriend(Friends, id, 4) != 0;
@@ -259,7 +260,7 @@ namespace KotH.Client.Steam
             {
                 ulong id = SteamAPI_ISteamFriends_GetFriendByIndex(Friends, i, Immediate);
                 if (SteamAPI_ISteamFriends_GetFriendPersonaState(Friends, id) != 0)
-                    list.Add((id, Text(SteamAPI_ISteamFriends_GetFriendPersonaName(Friends, id))));
+                    list.Add((id, HostSession.CleanName(Text(SteamAPI_ISteamFriends_GetFriendPersonaName(Friends, id)))));
             }
             list.Sort((a, b) => string.Compare(a.Item2, b.Item2, StringComparison.OrdinalIgnoreCase));
             return list;

@@ -240,7 +240,7 @@ namespace KotH.Shared.Net
             if (e.Join)
             {
                 e.Slot = r.Byte();
-                e.Name = r.Text();
+                e.Name = HostSession.CleanName(r.Text());   // the host cleans it too; a hostile one does not
                 e.Look = FigureLook.Read(ref r);
                 e.Wish = r.Int();
                 e.Odds = r.Byte();

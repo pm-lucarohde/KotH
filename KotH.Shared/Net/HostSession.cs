@@ -800,7 +800,12 @@ namespace KotH.Shared.Net
         /// <summary>Maximum Steam persona name length in Unicode scalar values.</summary>
         public const int MaxPlayerNameRunes = 32;
 
-        /// <summary>Strips control and BiDi override characters and clamps safely to 32 Unicode scalars.</summary>
+        /// <summary>Characters a name or chat line never shows: controls and invisible format characters
+        /// (BiDi overrides and marks, zero-width spaces and joiners, tags), which could reorder or hide text.</summary>
+        public static bool Hidden(System.Text.Rune r)
+            => System.Text.Rune.IsControl(r) || System.Text.Rune.GetUnicodeCategory(r) == System.Globalization.UnicodeCategory.Format;
+
+        /// <summary>Strips control and invisible format characters and clamps safely to 32 Unicode scalars.</summary>
         public static string CleanName(string raw)
         {
             if (string.IsNullOrWhiteSpace(raw))
@@ -809,8 +814,7 @@ namespace KotH.Shared.Net
             int runes = 0;
             foreach (System.Text.Rune r in raw.EnumerateRunes())
             {
-                int v = r.Value;
-                if (System.Text.Rune.IsControl(r) || v is (>= 0x202A and <= 0x202E) or (>= 0x2066 and <= 0x2069) or 0x200E or 0x200F)
+                if (Hidden(r))
                     continue;
                 if (runes == 0 && System.Text.Rune.IsWhiteSpace(r))
                     continue;

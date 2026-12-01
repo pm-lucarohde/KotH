@@ -26,6 +26,9 @@ namespace KotH.Client.Audio
         public const float FullUpTo = 4f, SilentFrom = 30f, SendWithin = 33f;
         const double TailMs = 200.0, SpeakingMs = 300.0, ForgetMs = 30000.0;
         const int FramesPerPacket = 2, MaxFrameBytes = 250, Bitrate = 24000;
+        // A speaker gets at most twice the real rate decoded (50 frames/s), with a short burst: a forged packet
+        // stream (many empty frames, gaps to conceal) cannot make the decoder eat the frame.
+        const double DecodesPerMs = 2 * 50 / 1000.0, MaxDecodes = 20;
         const byte Talk = 1, End = 2;
         const ulong Loopback = 1;   // no Steam ID is this small
 
@@ -50,6 +53,7 @@ namespace KotH.Client.Audio
             public ushort Next;
             public bool Started;
             public double LastPacket;
+            public double Budget = MaxDecodes, BudgetAt;   // decodes left (twice the real rate, refilled per ms)
         }
 
         readonly VoiceCapture capture = new VoiceCapture();
@@ -197,12 +201,16 @@ namespace KotH.Client.Audio
                 s.Started = false;
                 return;
             }
+            if (data[3] > FramesPerPacket)
+                return;
+            s.Budget = Math.Min(MaxDecodes, s.Budget + (now - s.BudgetAt) * DecodesPerMs);
+            s.BudgetAt = now;
             ushort first = (ushort)(data[1] | data[2] << 8);
             int at = 4;
             for (int i = 0; i < data[3] && at < data.Length; i++)
             {
                 int length = data[at];
-                if (at + 1 + length > data.Length)
+                if (length == 0 || at + 1 + length > data.Length)
                     return;
                 var frame = data.Slice(at + 1, length);
                 at += 1 + length;
@@ -210,7 +218,11 @@ namespace KotH.Client.Audio
                 int ahead = (ushort)(seq - s.Next);
                 if (s.Started && ahead >= 0x8000)
                     continue;   // late: its place was already guessed
-                for (int lost = s.Started ? Math.Min(ahead, 3) : 0; lost > 0; lost--)
+                int lost = s.Started ? Math.Min(ahead, 3) : 0;
+                if (s.Budget < lost + 1)
+                    return;
+                s.Budget -= lost + 1;
+                for (; lost > 0; lost--)
                     Decode(s, ReadOnlySpan<byte>.Empty);
                 Decode(s, frame);
                 s.Next = (ushort)(seq + 1);

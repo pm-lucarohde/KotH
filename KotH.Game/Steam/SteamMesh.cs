@@ -110,21 +110,22 @@ namespace KotH.Client.Steam
             return ok;
         }
 
-        /// <summary>A line as the chat shows it: no control characters, trimmed, at most MaxChatChars.</summary>
+        /// <summary>A line as the chat shows it: no control or invisible format characters, trimmed, at most
+        /// MaxChatChars.</summary>
         public static string Clean(string text)
         {
             if (string.IsNullOrEmpty(text))
                 return "";
             var s = new StringBuilder(Math.Min(text.Length, MaxChatChars));
-            foreach (char c in text)
-                if (!char.IsControl(c) && s.Length < MaxChatChars)
-                    s.Append(c);
+            foreach (Rune r in text.EnumerateRunes())
+                if (!HostSession.Hidden(r) && s.Length + r.Utf16SequenceLength <= MaxChatChars)
+                    s.Append(r.ToString());
             return s.ToString().Trim();
         }
 
         /// <summary>A member's Steam name, for a sender the world has no player of.</summary>
         public static string PersonaOf(ulong member)
-            => Text(SteamAPI_ISteamFriends_GetFriendPersonaName(SteamClient.Friends, member)) ?? "?";
+            => Text(SteamAPI_ISteamFriends_GetFriendPersonaName(SteamClient.Friends, member)) is { } name ? HostSession.CleanName(name) : "?";
 
         void Send(ulong member, ReadOnlySpan<byte> data, int flags, int channel)
         {
