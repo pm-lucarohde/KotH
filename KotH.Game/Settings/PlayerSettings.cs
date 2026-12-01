@@ -98,8 +98,8 @@ namespace KotH.Client.Settings
         public const float MinStickSensitivity = 0.2f, MaxStickSensitivity = 3f;
         public const float MinDeadZone = 0f, MaxDeadZone = 0.4f;
 
-        /// <summary>The frame caps offered, 0 for none.</summary>
-        public static readonly int[] FpsLimits = { 0, 30, 60, 90, 120, 144, 165, 240 };
+        /// <summary>The frame cap's range on its slider, any whole rate between; 0 for none.</summary>
+        public const int MinFpsLimit = 30, MaxFpsLimit = 250;
 
         public static Keys[] DefaultKeys() => new[]
         {

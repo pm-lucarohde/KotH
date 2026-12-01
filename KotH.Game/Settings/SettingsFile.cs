@@ -159,7 +159,7 @@ namespace KotH.Client.Settings
                 case ("graphics", "window"): s.Window = Enum.TryParse(v, true, out WindowMode w) ? w : s.Window; break;
                 case ("graphics", "width"): s.Width = Math.Max(0, Int(v, s.Width)); break;
                 case ("graphics", "height"): s.Height = Math.Max(0, Int(v, s.Height)); break;
-                case ("graphics", "fps_limit"): s.FpsLimit = Math.Clamp(Int(v, s.FpsLimit), 0, 1000); break;
+                case ("graphics", "fps_limit"): s.FpsLimit = FpsLimit(Int(v, s.FpsLimit)); break;
                 case ("graphics", "vsync"): s.VSync = Bool(v, s.VSync); break;
                 case ("graphics", "fov"): s.Fov = Math.Clamp(Float(v, s.Fov), PlayerSettings.MinFov, PlayerSettings.MaxFov); break;
                 case ("graphics", "dlss"): s.Dlss = Bool(v, s.Dlss); break;
@@ -211,6 +211,9 @@ namespace KotH.Client.Settings
             => float.TryParse(v, NumberStyles.Float, Invariant, out float f) && float.IsFinite(f) ? f : fallback;
 
         static float Unit(string v, float fallback) => Math.Clamp(Float(v, fallback), 0f, 1f);
+
+        // A saved cap onto the slider: 0 stays none, anything else within its range.
+        static int FpsLimit(int fps) => fps <= 0 ? 0 : Math.Clamp(fps, PlayerSettings.MinFpsLimit, PlayerSettings.MaxFpsLimit);
 
         static int Int(string v, int fallback) => int.TryParse(v, NumberStyles.Integer, Invariant, out int i) ? i : fallback;
 

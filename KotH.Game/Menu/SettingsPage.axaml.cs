@@ -289,8 +289,11 @@ namespace KotH.Client.Menu
         {
             new ChoiceRow<WindowMode>(Loc.T("settings.gfx.window"), _ => Windows, s => s.Window, (s, v) => s.Window = v, w => Loc.T(WindowKeys[(int)w])),
             new ChoiceRow<Int2>(Loc.T("settings.gfx.resolution"), Resolutions, s => new Int2(s.Width, s.Height), (s, v) => (s.Width, s.Height) = (v.X, v.Y), Resolution),
-            new ChoiceRow<int>(Loc.T("settings.gfx.fps_limit"), _ => PlayerSettings.FpsLimits, s => s.FpsLimit, (s, v) => s.FpsLimit = v,
-                               n => n == 0 ? Loc.T("common.off") : Loc.F("common.fps_n", Loc.Number(n))),
+            // One past the top is no cap (0): the slider's right end runs free.
+            new SliderRow(Loc.T("settings.gfx.fps_limit"), PlayerSettings.MinFpsLimit, PlayerSettings.MaxFpsLimit + 1, 1,
+                          s => s.FpsLimit == 0 ? PlayerSettings.MaxFpsLimit + 1 : s.FpsLimit,
+                          (s, v) => s.FpsLimit = v > PlayerSettings.MaxFpsLimit ? 0 : (int)v,
+                          v => v > PlayerSettings.MaxFpsLimit ? Loc.T("common.off") : Loc.F("common.fps_n", Loc.Number((int)v))) { PadStep = 5 },
             new ToggleRow(Loc.T("settings.gfx.vsync"), s => s.VSync, (s, v) => s.VSync = v),
             new SliderRow(Loc.T("settings.gfx.fov"), PlayerSettings.MinFov, PlayerSettings.MaxFov, 1, s => s.Fov, (s, v) => s.Fov = (float)v,
                           v => Loc.F("common.degrees", Loc.Decimal(v, "0"))),
