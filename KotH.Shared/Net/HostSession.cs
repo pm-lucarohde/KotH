@@ -149,6 +149,16 @@ namespace KotH.Shared.Net
         /// <summary>Whether a peer may enter a private round without the password (a friend the host invited).</summary>
         public Func<int, bool> Invited { get; set; }
 
+        /// <summary>Whether welcomes carry the password's key, so a later host can check passwords: Steam lobbies
+        /// only (a host change needs it); Direct IP never hands it out.</summary>
+        public bool PasswordToGuests { get; set; }
+
+        // Wrong proofs per peer (a Steam id stays one peer) and their times in the last minute: past
+        // either limit no new challenge goes out, so nobody can guess the password online for long.
+        readonly Dictionary<int, int> wrongProofs = new Dictionary<int, int>();
+        readonly Queue<double> recentWrong = new Queue<double>();
+        const int WrongPerPeer = 5, WrongPerMinute = 20;
+
         // The nonce each asking peer got with the map, for its Hello's proof.
         readonly Dictionary<int, byte[]> nonces = new Dictionary<int, byte[]>();
 
@@ -572,6 +582,11 @@ namespace KotH.Shared.Net
 
         void AnswerAsk(int peer)
         {
+            if (Password != null && !(Invited?.Invoke(peer) ?? false) && Guessing(peer))
+            {
+                Reject(peer, RejectReason.Password);
+                return;
+            }
             outgoing.Clear();
             var w = new Writer(outgoing);
             w.Byte((byte)MsgType.Map);
@@ -615,7 +630,21 @@ namespace KotH.Shared.Net
         {
             if (Password == null || peer == LocalPeer || (Invited?.Invoke(peer) ?? false))
                 return true;
-            return nonces.Remove(peer, out byte[] nonce) && Password.Check(nonce, proof);
+            if (!nonces.Remove(peer, out byte[] nonce))
+                return false;
+            if (Password.Check(nonce, proof))
+                return true;
+            wrongProofs[peer] = wrongProofs.GetValueOrDefault(peer) + 1;
+            recentWrong.Enqueue(now);
+            return false;
+        }
+
+        // Too many wrong proofs from this peer, or from everyone in the last minute.
+        bool Guessing(int peer)
+        {
+            while (recentWrong.Count > 0 && now - recentWrong.Peek() > 60000.0)
+                recentWrong.Dequeue();
+            return recentWrong.Count >= WrongPerMinute || wrongProofs.GetValueOrDefault(peer) >= WrongPerPeer;
         }
 
         void Hello(int peer, ref Reader r)
@@ -915,8 +944,9 @@ namespace KotH.Shared.Net
                 w.Byte((byte)Stage);
                 w.Text(nextMap ?? "");
                 // A private round's key, so whoever hosts after a host change can check passwords.
-                w.Byte(Password != null ? (byte)1 : (byte)0);
-                if (Password != null)
+                bool handKey = Password != null && PasswordToGuests;
+                w.Byte(handKey ? (byte)1 : (byte)0);
+                if (handKey)
                 {
                     w.Bytes(Password.Salt);
                     w.Bytes(Password.Key);

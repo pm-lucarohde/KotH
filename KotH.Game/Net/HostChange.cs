@@ -31,6 +31,7 @@ namespace KotH.Client.Net
             {
                 Invited = peer => Steam?.Invited(peer) ?? false,
                 Claims = Claims,
+                PasswordToGuests = Steam != null,
             };
             host.Began += Founded;
             // A host change keeps the room the lobby says (the old host's choice), else the mode's most.

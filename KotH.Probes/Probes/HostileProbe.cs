@@ -218,50 +218,33 @@ namespace KotH.Probes.Probes
             PasswordKey key = PasswordKey.Make(Secret);
             Start(key);
 
-            Try("H1 password key in the welcome", () =>
-            {
-                host.Invited = peer => true;
-                byte[] welcome = null;
-                var end = net.CreateEndpoint();
-                net.Connect(hostEnd, end, 20.0, 0.0, 0.0);
-                Send(end, MsgType.Ask, (ref Writer w) => w.Bytes(NetProtocol.BuildId));
-                Pump(100.0, end);
-                Hello(end, Array.Empty<byte>());
-                Pump(1500.0, end, data =>
-                {
-                    if ((MsgType)data[0] == MsgType.Welcome)
-                        welcome ??= data;
-                });
-                host.Invited = null;
-                if (welcome == null)
-                    return (false, "the invited guest was not welcomed");
-                int at = welcome.AsSpan().IndexOf(key.Key);
-                if (at < 0)
-                    return (false, "the welcome holds no key");
-                byte[] salt = welcome.AsSpan(at - PasswordKey.SaltSize, PasswordKey.SaltSize).ToArray();
-                string found = null;
-                foreach (string guess in new[] { "password", "1234", "summit", "mushroom", Secret })
-                    if (PasswordKey.Derive(guess, salt).AsSpan().SequenceEqual(key.Key))
-                        found = guess;
-                return (true, $"an invited guest without the password got salt + key; a 5-word list found \"{found}\" offline");
-            });
+            Try("H1 password key over Direct IP", () => KeyInWelcome(key, Secret, steam: false));
+            Try("H1 password key over Steam (every guest until the heir-only change)", () => KeyInWelcome(key, Secret, steam: true));
 
-            Try("H1 password guessing", () =>
+            Try("H1 password guessing on one connection", () =>
             {
                 var end = net.CreateEndpoint();
                 net.Connect(hostEnd, end, 20.0, 0.0, 0.0);
-                int rejects = 0, cuts = 0;
+                (int checks, int cuts) = Guess(end, 20);
+                return (checks > 10, $"20 wrong guesses on one connection: {checks} checked by the host, {cuts} disconnects");
+            });
+            Stop();
+            Start(key);
+
+            Try("H1 password guessing over new connections", () =>
+            {
+                int checks = 0;
                 for (int i = 0; i < 50; i++)
                 {
-                    (byte[] salt, byte[] nonce)? challenge = null;
-                    Send(end, MsgType.Ask, (ref Writer w) => w.Bytes(NetProtocol.BuildId));
-                    Pump(60.0, end, data => challenge ??= Challenge(data), () => cuts++);
-                    byte[] proof = challenge != null ? PasswordKey.Proof(new byte[PasswordKey.KeySize], challenge.Value.nonce) : new byte[PasswordKey.ProofSize];
-                    Hello(end, proof);
-                    Pump(60.0, end, data => rejects += (MsgType)data[0] == MsgType.Reject ? 1 : 0, () => cuts++);
+                    var end = net.CreateEndpoint();
+                    net.Connect(hostEnd, end, 20.0, 0.0, 0.0);
+                    checks += Guess(end, 1).Checks;
                 }
-                return (rejects >= 50 && cuts == 0, $"50 wrong guesses on one connection in {50 * 0.12:F0} s: {rejects} rejects, {cuts} disconnects");
+                return (checks > 25, $"50 wrong guesses, each on a new connection, within {50 * 0.12:F0} s: {checks} checked by the host");
             });
+
+            Stop();
+            Start(key);
 
             Try("M1 nonces of gone askers", () =>
             {
@@ -281,6 +264,54 @@ namespace KotH.Probes.Probes
             Stop();
         }
 
+        // An invited guest without the password: whether its welcome holds the key, and a tiny offline attack on it.
+        (bool, string) KeyInWelcome(PasswordKey key, string secret, bool steam)
+        {
+            host.PasswordToGuests = steam;
+            host.Invited = peer => true;
+            byte[] welcome = null;
+            var end = net.CreateEndpoint();
+            net.Connect(hostEnd, end, 20.0, 0.0, 0.0);
+            Send(end, MsgType.Ask, (ref Writer w) => w.Bytes(NetProtocol.BuildId));
+            Pump(100.0, end);
+            Hello(end, Array.Empty<byte>());
+            Pump(1500.0, end, data =>
+            {
+                if ((MsgType)data[0] == MsgType.Welcome)
+                    welcome ??= data;
+            });
+            host.Invited = null;
+            host.PasswordToGuests = false;
+            if (welcome == null)
+                return (false, "the invited guest was not welcomed");
+            int at = welcome.AsSpan().IndexOf(key.Key);
+            if (at < 0)
+                return (false, "an invited guest's welcome holds no key");
+            byte[] salt = welcome.AsSpan(at - PasswordKey.SaltSize, PasswordKey.SaltSize).ToArray();
+            string found = null;
+            foreach (string guess in new[] { "password", "1234", "summit", "mushroom", secret })
+                if (PasswordKey.Derive(guess, salt).AsSpan().SequenceEqual(key.Key))
+                    found = guess;
+            return (true, $"an invited guest without the password got salt + key; a 5-word list found \"{found}\" offline");
+        }
+
+        // Wrong guesses on one connection: how many the host checked (a challenge went out), and disconnects.
+        (int Checks, int Cuts) Guess(MemoryNetwork.Endpoint end, int tries)
+        {
+            int checks = 0, cuts = 0;
+            for (int i = 0; i < tries; i++)
+            {
+                (byte[] salt, byte[] nonce)? challenge = null;
+                Send(end, MsgType.Ask, (ref Writer w) => w.Bytes(NetProtocol.BuildId));
+                Pump(60.0, end, data => challenge ??= Challenge(data), () => cuts++);
+                checks += challenge != null ? 1 : 0;
+                byte[] proof = challenge != null ? PasswordKey.Proof(new byte[PasswordKey.KeySize], challenge.Value.nonce) : new byte[PasswordKey.ProofSize];
+                Hello(end, proof);
+                Pump(60.0, end, null, () => cuts++);
+            }
+            return (checks, cuts);
+        }
+
         // ---- A hostile host against a guest (M2) ----
 
         void HostileHost()
@@ -297,7 +328,7 @@ namespace KotH.Probes.Probes
                 });
                 long mb = (GC.GetAllocatedBytesForCurrentThread() - before) >> 20;
                 return (mb > 16 || crash != null, $"a 9-byte repair with count {count:N0}: the guest allocated {mb} MB" +
-                        (crash != null ? $", then {crash.GetType().Name}" : "") + "; int.MaxValue runs out of memory");
+                        (crash != null ? $", then {crash.GetType().Name}" : "") + (mb > 16 ? "; int.MaxValue runs out of memory" : ""));
             });
 
             Try("M2 roster slot out of range", () =>
