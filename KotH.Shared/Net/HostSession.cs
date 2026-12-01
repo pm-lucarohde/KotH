@@ -21,6 +21,9 @@ namespace KotH.Shared.Net
         const int SpareRecords = 8;     // newest plus spares per datagram, against loss
         const int KeepRecords = 600;
         const int LeadSamples = 20;
+        const int InputWindow = 128;          // ticks ahead of the next final one a peer's input may be for
+        const int KeptHashes = 50;            // the founder's checksums kept for comparing
+        const double RepairEveryMs = 1000.0;  // least time between two repairs of one peer
         public const int LocalPeer = -1;
 
         enum Phase { Waiting, Playing, Left }
@@ -48,6 +51,7 @@ namespace KotH.Shared.Net
             public double LastSent = double.MinValue;
             public int SentThrough = -1;
             public double LastResend;
+            public double LastRepair = double.MinValue;
 
             // Round trip as the host sees it: from a tick going final to its
             // acknowledgement, the least of the recent ones.
@@ -463,7 +467,7 @@ namespace KotH.Shared.Net
             founder.Checksum += (tick, hash) =>
             {
                 hostHashes[tick] = hash;
-                hostHashes.Remove(tick - 50 * PeerSession.ChecksumEvery);
+                hostHashes.Remove(tick - KeptHashes * PeerSession.ChecksumEvery);
             };
         }
 
@@ -497,10 +501,22 @@ namespace KotH.Shared.Net
                 case TransportEventKind.Disconnected:
                     if (clients.TryGetValue(e.Peer, out Client gone))
                         Leave(gone);
+                    nonces.Remove(e.Peer);
+                    asked.Remove(e.Peer);
                     break;
-                case TransportEventKind.Data:
-                    if (e.Length > 0)
+                case TransportEventKind.Data when e.Length > 0:
+                    try
+                    {
                         Receive(e.Peer, e.Bytes);
+                    }
+                    catch (Exception x) when (e.Peer != LocalPeer)
+                    {
+                        // A message this build cannot take (a broken or hostile peer): it goes, the game goes on.
+                        Console.WriteLine($"[net] broken message from a peer ({x.GetType().Name}), disconnecting it");
+                        if (clients.TryGetValue(e.Peer, out Client broken))
+                            Leave(broken);
+                        transport.Disconnect(e.Peer);
+                    }
                     break;
             }
         }
@@ -532,7 +548,9 @@ namespace KotH.Shared.Net
             {
                 int tick = r.Int();
                 ulong hash = r.ULong();
-                if (!r.Failed)
+                // Only final ticks the founder's hashes still cover; anything else is never compared.
+                if (!r.Failed && tick < nextConfirm && tick >= nextConfirm - KeptHashes * PeerSession.ChecksumEvery &&
+                    tick % PeerSession.ChecksumEvery == 0)
                     peerHashes[(peer, tick)] = hash;
             }
         }
@@ -544,7 +562,10 @@ namespace KotH.Shared.Net
             if (r.Failed || clients.ContainsKey(peer) || Refused(peer, build))
                 return;
             if (Restarting)
-                asked.Add(peer);   // the map is about to change
+            {
+                if (!asked.Contains(peer))
+                    asked.Add(peer);   // the map is about to change
+            }
             else
                 AnswerAsk(peer);
         }
@@ -687,13 +708,16 @@ namespace KotH.Shared.Net
             }
             c.AckConfirmed = Math.Max(c.AckConfirmed, ack);
 
+            // Inputs further ahead than any clock runs are no peer's: a hostile one would fill the host.
+            if (first > nextConfirm + InputWindow)
+                return;
             for (int i = 0; i < count; i++)
             {
                 MoveInput input = NetProtocol.ReadInput(ref r);
                 int tick = first + i;
                 if (r.Failed)
                     return;
-                if (tick >= nextConfirm && tick >= c.JoinTick)
+                if (tick >= nextConfirm && tick >= c.JoinTick && tick <= nextConfirm + InputWindow)
                 {
                     MoveInput clean = NetProtocol.Sanitize(input);
                     if (!NetProtocol.Same(clean, input))
@@ -937,7 +961,7 @@ namespace KotH.Shared.Net
             {
                 if (!hostHashes.TryGetValue(p.Key.Tick, out ulong mine))
                 {
-                    if (p.Key.Tick < nextConfirm - 50 * PeerSession.ChecksumEvery)
+                    if (p.Key.Tick < nextConfirm - KeptHashes * PeerSession.ChecksumEvery)
                         done.Add(p.Key);
                     continue;
                 }
@@ -946,6 +970,10 @@ namespace KotH.Shared.Net
                     continue;
 
                 Desyncs++;
+                // A full state per second at most: a wrong checksum costs 14 bytes, a repair the whole world.
+                if (now - c.LastRepair < RepairEveryMs)
+                    continue;
+                c.LastRepair = now;
                 state.Clear();
                 if (founder == null || !founder.TryEncodeFinal(0, state, out int tick))
                     continue;

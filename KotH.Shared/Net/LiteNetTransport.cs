@@ -12,6 +12,8 @@ namespace KotH.Shared.Net
     {
         public const int DefaultPort = 7777;
         const string Key = "KotH";
+        // Connections a host takes at all and from one address (a household behind one router).
+        const int MaxConnections = 2 * NetWorld.MaxPlayers, MaxPerAddress = 8;
 
         readonly EventBasedLiteNetListener listener = new EventBasedLiteNetListener();
         readonly LiteNetManager manager;
@@ -38,11 +40,12 @@ namespace KotH.Shared.Net
                 AutoRecycle = true,
                 DisconnectTimeout = 5000,
                 UpdateTime = 5,
+                MaxFragmentsCount = 256,   // ~350 KB per message, far above a full state; reassembly stays bounded
             };
 
             listener.ConnectionRequestEvent += request =>
             {
-                if (this.hosting)
+                if (this.hosting && peers.Count < MaxConnections && FromAddress(request.RemoteEndPoint.Address) < MaxPerAddress)
                     request.AcceptIfKey(Key);
                 else
                     request.Reject();
@@ -104,6 +107,14 @@ namespace KotH.Shared.Net
         public int RoundTripMs(int peer) => peers.TryGetValue(peer, out LiteNetPeer p) ? p.RoundTripTime : -1;
 
         int IdOf(LiteNetPeer peer) => hosting ? peer.Id + 1 : 0;
+
+        int FromAddress(System.Net.IPAddress address)
+        {
+            int n = 0;
+            foreach (LiteNetPeer p in peers.Values)
+                n += p.Address.Equals(address) ? 1 : 0;
+            return n;
+        }
 
         bool closed;
 
