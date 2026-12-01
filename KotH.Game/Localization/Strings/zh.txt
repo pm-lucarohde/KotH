@@ -84,7 +84,7 @@ find.password = 密码
 find.password.placeholder = 输入密码，按 Enter 加入
 find.join = 加入
 find.invite = 邀请码
-find.invite.placeholder = 房主的 koth://join?… 链接，按 Ctrl+V 粘贴
+find.invite.placeholder = 主机地址，然后 koth://join?…（Ctrl+V 粘贴）
 find.filter.any_access = 任意权限
 find.filter.private = 私密
 find.filter.public = 公开
@@ -109,7 +109,7 @@ find.rounds.few = {0} 局
 find.rounds.many = {0} 局
 find.rounds.two = {0} 局
 find.rounds.other = {0} 局
-find.bad_invite = 无效的邀请码：koth://join?ip=…&port=…&key=…
+find.bad_invite = 这不是邀请：主机地址，然后 koth://join?port=…&key=…
 find.joining = 正在加入 {0}…
 
 # Social / Party / Leaderboard

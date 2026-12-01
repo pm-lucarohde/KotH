@@ -184,11 +184,27 @@ namespace KotH.Client.Menu
                     : rows.Count == 0 ? "" : Loc.Plural("find.rounds", rows.Count);
         }
 
+        // The guest types the host's address now (invites name none): an IP, or a name that resolves,
+        // else the join would fail deep in the connection after the menu is gone.
+        static bool Reachable(string address)
+        {
+            if (System.Net.IPAddress.TryParse(address, out _))
+                return true;
+            try
+            {
+                return System.Net.Dns.GetHostAddresses(address).Length > 0;
+            }
+            catch (Exception e) when (e is System.Net.Sockets.SocketException or ArgumentException)
+            {
+                return false;
+            }
+        }
+
         void JoinInvited()
         {
             if (busy && invite.Text.Length == 0)
                 return;
-            if (!Invites.TryParse(invite.Text, out _, out _, out _))
+            if (!Invites.TryParse(invite.Text, out string address, out _, out _) || !Reachable(address))
             {
                 Status.Text = Loc.T("find.bad_invite");
                 saysWhy = true;

@@ -84,7 +84,7 @@ find.password = 비밀번호
 find.password.placeholder = 입력 후 Enter로 참가
 find.join = 참가
 find.invite = 초대 코드
-find.invite.placeholder = 호스트의 koth://join?…, Ctrl+V로 붙여넣기
+find.invite.placeholder = 호스트 주소, 그다음 koth://join?… (Ctrl+V 붙여넣기)
 find.filter.any_access = 모든 공개 범위
 find.filter.private = 비공개
 find.filter.public = 공개
@@ -109,7 +109,7 @@ find.rounds.few = {0}라운드
 find.rounds.many = {0}라운드
 find.rounds.two = {0}라운드
 find.rounds.other = {0}라운드
-find.bad_invite = 올바른 초대 코드가 아닙니다: koth://join?ip=…&port=…&key=…
+find.bad_invite = 초대가 아닙니다: 호스트 주소, 그다음 koth://join?port=…&key=…
 find.joining = {0} 참가 중 …
 
 # Social / Party / Leaderboard

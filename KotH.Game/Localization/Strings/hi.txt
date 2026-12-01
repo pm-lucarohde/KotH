@@ -84,7 +84,7 @@ find.password = पासवर्ड
 find.password.placeholder = टाइप करें, Enter से जुड़ें
 find.join = जुड़ें
 find.invite = इनवाइट
-find.invite.placeholder = होस्ट का koth://join?… कोड, Ctrl+V से पेस्ट करें
+find.invite.placeholder = होस्ट का पता, फिर koth://join?… (Ctrl+V पेस्ट करता है)
 find.filter.any_access = कोई भी एक्सेस
 find.filter.private = प्राइवेट
 find.filter.public = पब्लिक
@@ -109,7 +109,7 @@ find.rounds.few = {0} राउंड
 find.rounds.many = {0} राउंड
 find.rounds.two = {0} राउंड
 find.rounds.other = {0} राउंड
-find.bad_invite = यह इनवाइट कोड नहीं है: koth://join?ip=…&port=…&key=…
+find.bad_invite = यह निमंत्रण नहीं है: होस्ट का पता, फिर koth://join?port=…&key=…
 find.joining = {0} से जुड़ रहे हैं…
 
 # Social / Party / Leaderboard

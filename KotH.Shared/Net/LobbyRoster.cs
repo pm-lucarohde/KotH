@@ -1,6 +1,8 @@
 using System;
+using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Security.Cryptography;
 using System.Text;
 
 namespace KotH.Shared.Net
@@ -8,31 +10,47 @@ namespace KotH.Shared.Net
     /// <summary>Who plays in a Steam round, as its host writes it into the lobby data (only the lobby's owner
     /// can, and the host owns it): member, NetId, and whether it proved the password. Chat, voice, a host
     /// change's claims and the election read only this, never what a member writes about itself.
-    /// Text: "member:netid:proven" joined by commas; anything else reads as empty.</summary>
+    /// Text: "tag:netid:proven" joined by commas, tag = Tag(member); anything else reads as empty.</summary>
     public sealed class LobbyRoster
     {
         public const string Key = "roster";
         public const int MaxSeats = 4 * NetWorld.MaxPlayers;
 
-        public readonly record struct Seat(ulong Member, int NetId, bool Proven);
+        /// <summary>A seat by its member's tag (never the SteamID itself, see Tag).</summary>
+        public readonly record struct Seat(ulong Tag, int NetId, bool Proven);
 
         readonly Dictionary<ulong, Seat> seats = new Dictionary<ulong, Seat>();
+
+        /// <summary>The lobby the tags are made for; set before Set or Read.</summary>
+        public ulong Lobby { get; set; }
 
         /// <summary>The text last read or made; unchanged text needs no new parse.</summary>
         public string Text { get; private set; } = "";
 
         public int Count => seats.Count;
-        public bool Has(ulong member) => member != 0 && seats.ContainsKey(member);
-        public int NetIdOf(ulong member) => seats.TryGetValue(member, out Seat s) ? s.NetId : 0;
-        public bool Proven(ulong member) => seats.TryGetValue(member, out Seat s) && s.Proven;
-        public Dictionary<ulong, Seat>.ValueCollection Seats => seats.Values;
+        public bool Has(ulong member) => member != 0 && seats.ContainsKey(Tag(member));
+        public int NetIdOf(ulong member) => member != 0 && seats.TryGetValue(Tag(member), out Seat s) ? s.NetId : 0;
+        public bool Proven(ulong member) => member != 0 && seats.TryGetValue(Tag(member), out Seat s) && s.Proven;
+        public bool ProvenTag(ulong tag) => seats.TryGetValue(tag, out Seat s) && s.Proven;
 
-        /// <summary>The member seated as this NetId, 0 for none.</summary>
-        public ulong MemberOf(int netId)
+        /// <summary>A member's mark in this lobby's roster: SHA-256 of lobby and SteamID, 64 bits. Members see each
+        /// other's SteamIDs and can match it; a stranger browsing the public lobby list learns no player from it.</summary>
+        public ulong Tag(ulong member)
+        {
+            Span<byte> both = stackalloc byte[16];
+            Span<byte> hash = stackalloc byte[32];
+            BinaryPrimitives.WriteUInt64LittleEndian(both, Lobby);
+            BinaryPrimitives.WriteUInt64LittleEndian(both[8..], member);
+            SHA256.HashData(both, hash);
+            return Math.Max(1UL, BinaryPrimitives.ReadUInt64LittleEndian(hash));
+        }
+
+        /// <summary>The tag seated as this NetId, 0 for none.</summary>
+        public ulong TagOf(int netId)
         {
             foreach (Seat s in seats.Values)
                 if (s.NetId == netId)
-                    return s.Member;
+                    return s.Tag;
             return 0;
         }
 
@@ -42,8 +60,8 @@ namespace KotH.Shared.Net
             seats.Clear();
             var text = new StringBuilder();
             foreach (Seat s in now)
-                if (s.Member != 0 && s.NetId >= NetWorld.FirstPlayerId && seats.Count < MaxSeats && seats.TryAdd(s.Member, s))
-                    text.Append(text.Length > 0 ? "," : "").Append(s.Member.ToString(CultureInfo.InvariantCulture))
+                if (s.Tag != 0 && s.NetId >= NetWorld.FirstPlayerId && seats.Count < MaxSeats && seats.TryAdd(s.Tag, s))
+                    text.Append(text.Length > 0 ? "," : "").Append(s.Tag.ToString("x16", CultureInfo.InvariantCulture))
                         .Append(':').Append(s.NetId.ToString(CultureInfo.InvariantCulture)).Append(s.Proven ? ":1" : ":0");
             string made = text.ToString();
             bool changed = made != Text;
@@ -67,9 +85,9 @@ namespace KotH.Shared.Net
             foreach (string part in parts)
             {
                 string[] f = part.Split(':');
-                if (f.Length != 3 || !ulong.TryParse(f[0], NumberStyles.None, CultureInfo.InvariantCulture, out ulong member) || member == 0 ||
-                    !int.TryParse(f[1], NumberStyles.None, CultureInfo.InvariantCulture, out int netId) || netId < NetWorld.FirstPlayerId ||
-                    f[2] is not ("0" or "1") || !seats.TryAdd(member, new Seat(member, netId, f[2] == "1")))
+                if (f.Length != 3 || f[0].Length != 16 || !ulong.TryParse(f[0], NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out ulong tag) ||
+                    tag == 0 || !int.TryParse(f[1], NumberStyles.None, CultureInfo.InvariantCulture, out int netId) || netId < NetWorld.FirstPlayerId ||
+                    f[2] is not ("0" or "1") || !seats.TryAdd(tag, new Seat(tag, netId, f[2] == "1")))
                     return Fail();
             }
             return true;

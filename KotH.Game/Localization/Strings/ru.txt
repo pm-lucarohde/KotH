@@ -84,7 +84,7 @@ find.password = Пароль
 find.password.placeholder = Введите, Enter — войти
 find.join = Войти
 find.invite = Приглашение
-find.invite.placeholder = koth://join?… от хоста, Ctrl+V — вставить
+find.invite.placeholder = Адрес хоста, затем koth://join?… (Ctrl+V вставляет)
 find.filter.any_access = Любой доступ
 find.filter.private = Закрытый
 find.filter.public = Открытый
@@ -109,7 +109,7 @@ find.rounds.few = {0} раунда
 find.rounds.many = {0} раундов
 find.rounds.two = {0} раунда
 find.rounds.other = {0} раундов
-find.bad_invite = Это не код приглашения: koth://join?ip=…&port=…&key=…
+find.bad_invite = Это не приглашение: адрес хоста, затем koth://join?port=…&key=…
 find.joining = Подключение к {0} …
 
 # Social / Party / Leaderboard

@@ -84,7 +84,7 @@ find.password = Contraseña
 find.password.placeholder = Escríbela, Enter para entrar
 find.join = Unirse
 find.invite = Invitación
-find.invite.placeholder = koth://join?… del anfitrión, Ctrl+V pega
+find.invite.placeholder = Dirección del anfitrión, luego koth://join?… (Ctrl+V pega)
 find.filter.any_access = Cualquier acceso
 find.filter.private = Privado
 find.filter.public = Público
@@ -109,7 +109,7 @@ find.rounds.few = {0} partidas
 find.rounds.many = {0} partidas
 find.rounds.two = {0} partidas
 find.rounds.other = {0} partidas
-find.bad_invite = No es un código válido: koth://join?ip=…&port=…&key=…
+find.bad_invite = Eso no es una invitación: la dirección del anfitrión, luego koth://join?port=…&key=…
 find.joining = Uniéndose a {0} …
 
 # Social / Party / Leaderboard

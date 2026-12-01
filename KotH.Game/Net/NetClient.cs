@@ -46,7 +46,7 @@ namespace KotH.Client.Net
                     // Direct IP: the lasting key signs every handshake; the invite carries its fingerprint.
                     HostKey key = HostKey.LoadOrCreate();
                     transport = LiteNetTransport.Host(options.Port, key);
-                    Invite = key.Invite(Invites.LocalAddress(), options.Port);
+                    Invite = key.Invite(options.Port);
                     if (NetLog.Full)
                         Console.WriteLine($"[net] invite: {Invite}");
                 }

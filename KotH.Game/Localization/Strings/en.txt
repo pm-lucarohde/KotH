@@ -84,7 +84,7 @@ find.password = Password
 find.password.placeholder = Type it, Enter joins
 find.join = Join
 find.invite = Invite
-find.invite.placeholder = koth://join?… from the host, Ctrl+V pastes
+find.invite.placeholder = Host's address, then koth://join?… (Ctrl+V pastes)
 find.filter.any_access = Any access
 find.filter.private = Private
 find.filter.public = Public
@@ -109,7 +109,7 @@ find.rounds.few = {0} rounds
 find.rounds.many = {0} rounds
 find.rounds.two = {0} rounds
 find.rounds.other = {0} rounds
-find.bad_invite = That is no invite code: koth://join?ip=…&port=…&key=…
+find.bad_invite = That is no invite: the host's address, then koth://join?port=…&key=…
 find.joining = Joining {0} …
 
 # Social / Party / Leaderboard

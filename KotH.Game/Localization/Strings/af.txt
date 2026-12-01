@@ -84,7 +84,7 @@ find.password = Wagwoord
 find.password.placeholder = Tik dit in, Enter sluit aan
 find.join = Sluit aan
 find.invite = Uitnodiging
-find.invite.placeholder = koth://join?… van die gasheer, Ctrl+V plak
+find.invite.placeholder = Gasheer se adres, dan koth://join?… (Ctrl+V plak)
 find.filter.any_access = Enige toegang
 find.filter.private = Privaat
 find.filter.public = Publiek
@@ -109,7 +109,7 @@ find.rounds.few = {0} rondtes
 find.rounds.many = {0} rondtes
 find.rounds.two = {0} rondtes
 find.rounds.other = {0} rondtes
-find.bad_invite = Dit is geen uitnodigingskode nie: koth://join?ip=…&port=…&key=…
+find.bad_invite = Dit is geen uitnodiging nie: die gasheer se adres, dan koth://join?port=…&key=…
 find.joining = Sluit aan by {0} …
 
 # Social / Party / Leaderboard

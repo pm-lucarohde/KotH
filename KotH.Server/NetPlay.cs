@@ -62,7 +62,7 @@ namespace KotH.Server
             {
                 var key = HostKey.LoadOrCreate();
                 transport = LiteNetTransport.Host(port, key);
-                Console.WriteLine($"[net] invite: {key.Invite(Invites.LocalAddress(), port)}");
+                Console.WriteLine($"[net] invite: {key.Invite(port)}");
                 host = new HostSession(transport, Now());
                 session = new PeerSession(new HeadlessNetWorld(world), host.LocalTransport, sample, name, founder: true, Now());
                 host.AttachFounder(session);

@@ -117,20 +117,22 @@ namespace KotH.Client.Net
             HandTo(lobby, heir, now);
         }
 
-        // The host's players into the lobby, once a second when they changed: Steam id, NetId, password proven.
-        // An awaited player keeps the member the old roster gave its NetId.
+        // The host's players into the lobby, once a second when they changed: member tag, NetId, password proven.
+        // An awaited player keeps the tag the old roster gave its NetId.
         void WriteRoster(SteamLobby lobby, ulong me, double now)
         {
             if (now - rosterAt < 1000.0)
                 return;
             rosterAt = now;
+            Roster.Lobby = lobby.Id;
             Host.Seats(seats);
             seated.Clear();
             foreach ((int peer, int netId, bool proven, bool awaiting) in seats)
             {
-                ulong member = peer == HostSession.LocalPeer ? me : awaiting ? Roster.MemberOf(netId) : Steam.SteamIdOf(peer);
-                if (member != 0)
-                    seated.Add(new LobbyRoster.Seat(member, netId, proven || Roster.Proven(member)));
+                ulong member = peer == HostSession.LocalPeer ? me : awaiting ? 0 : Steam.SteamIdOf(peer);
+                ulong tag = member != 0 ? Roster.Tag(member) : awaiting ? Roster.TagOf(netId) : 0;
+                if (tag != 0)
+                    seated.Add(new LobbyRoster.Seat(tag, netId, proven || Roster.ProvenTag(tag)));
             }
             if (Roster.Set(seated))
                 lobby.SetData(LobbyRoster.Key, Roster.Text);
@@ -171,6 +173,7 @@ namespace KotH.Client.Net
             if (host != 0 && owner == host && now - rosterAt >= 1000.0)
             {
                 rosterAt = now;
+                Roster.Lobby = lobby.Id;
                 Roster.Read(lobby.Data(LobbyRoster.Key));
                 trustedNext = Id(lobby.Data("next"));
             }

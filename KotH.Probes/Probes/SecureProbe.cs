@@ -116,7 +116,7 @@ namespace KotH.Probes.Probes
             var founder = new PeerSession(new HeadlessNetWorld(hostWorld), host.LocalTransport, () => default, "Host", founder: true, Now());
             host.AttachFounder(founder);
 
-            Invites.TryParse(key.Invite("127.0.0.1", Port), out string address, out int port, out string pin);
+            Invites.TryParse("127.0.0.1 " + key.Invite(Port), out string address, out int port, out string pin);
             using var guestWorld = new HeadlessWorld();
             guestWorld.Simulation.Deactivate();
             using LiteNetTransport guestLine = LiteNetTransport.Join(address, port, pin);

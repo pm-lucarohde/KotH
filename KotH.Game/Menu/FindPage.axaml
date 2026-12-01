@@ -38,7 +38,7 @@
             </StackPanel>
             <Button Name="JoinPrivate" Grid.Column="3" Classes="Menu Small" Content="Join" Width="190" Margin="18,0,0,0" IsVisible="False" />
         </Grid>
-        <!-- Direct IP: a host's invite code (koth://join?ip=…&port=…&key=…), pasted with Ctrl+V -->
+        <!-- Direct IP: the host's address, then its invite code (koth://join?port=…&key=…), pasted with Ctrl+V -->
         <Grid Grid.Row="3" Margin="0,16,0,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" SharedSizeGroup="FindLabel" />

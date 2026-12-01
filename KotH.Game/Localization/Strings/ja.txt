@@ -84,7 +84,7 @@ find.password = パスワード
 find.password.placeholder = 入力後Enterで参加
 find.join = 参加
 find.invite = 招待
-find.invite.placeholder = ホストからの koth://join?…（Ctrl+Vで貼付）
+find.invite.placeholder = ホストのアドレス、次に koth://join?…（Ctrl+V で貼り付け）
 find.filter.any_access = 公開設定すべて
 find.filter.private = 非公開
 find.filter.public = 公開
@@ -109,7 +109,7 @@ find.rounds.few = {0}ラウンド
 find.rounds.many = {0}ラウンド
 find.rounds.two = {0}ラウンド
 find.rounds.other = {0}ラウンド
-find.bad_invite = 無効な招待コードです：koth://join?ip=…&port=…&key=…
+find.bad_invite = 招待ではありません：ホストのアドレス、次に koth://join?port=…&key=…
 find.joining = {0} に参加中 …
 
 # Social / Party / Leaderboard

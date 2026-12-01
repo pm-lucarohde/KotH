@@ -84,7 +84,7 @@ find.password = Şifre
 find.password.placeholder = Yaz ve Enter ile katıl
 find.join = Katıl
 find.invite = Davet
-find.invite.placeholder = Kurucudan koth://join?…, Ctrl+V yapıştırır
+find.invite.placeholder = Sunucunun adresi, sonra koth://join?… (Ctrl+V yapıştırır)
 find.filter.any_access = Tüm erişimler
 find.filter.private = Özel
 find.filter.public = Herkese açık
@@ -109,7 +109,7 @@ find.rounds.few = {0} tur
 find.rounds.many = {0} tur
 find.rounds.two = {0} tur
 find.rounds.other = {0} tur
-find.bad_invite = Geçersiz davet kodu: koth://join?ip=…&port=…&key=…
+find.bad_invite = Bu bir davet değil: sunucunun adresi, sonra koth://join?port=…&key=…
 find.joining = {0} sunucusuna katılınıyor …
 
 # Social / Party / Leaderboard

@@ -320,20 +320,34 @@ namespace KotH.Probes.Probes
         void Roster()
         {
             const ulong A = 76561198000000001, B = 76561198000000002, C = 76561198000000003, Stranger = 76561198000000099;
-            var roster = new LobbyRoster();
-            roster.Set(new List<LobbyRoster.Seat> { new(A, 4, true), new(B, 5, false), new(C, 6, false) });
+            const ulong Lobby = 109775241000000042;
+            var roster = new LobbyRoster { Lobby = Lobby };
+            roster.Set(new List<LobbyRoster.Seat> { new(roster.Tag(A), 4, true), new(roster.Tag(B), 5, false), new(roster.Tag(C), 6, false) });
 
             Try("H3 roster from the host's text", () =>
             {
-                var read = new LobbyRoster();
+                var read = new LobbyRoster { Lobby = Lobby };
                 bool ok = read.Read(roster.Text) && read.Count == 3 && read.NetIdOf(B) == 5 && read.Proven(A) && !read.Proven(B);
                 return (!ok, $"\"{roster.Text}\" reads back as {read.Count} seats");
             });
 
+            Try("L8 roster names no SteamID", () =>
+            {
+                bool named = false;
+                foreach (ulong id in new[] { A, B, C })
+                    named |= roster.Text.Contains(id.ToString()) || roster.Text.Contains(id.ToString("x"));
+                var elsewhere = new LobbyRoster { Lobby = Lobby + 1 };
+                elsewhere.Read(roster.Text);
+                return (named || elsewhere.Has(A), $"{(named ? "SteamIDs readable in the public lobby data" : "tags only")}; " +
+                        $"read for another lobby: {(elsewhere.Has(A) ? "the same players" : "nobody")}");
+            });
+
             Try("H3 roster with forged or broken seats", () =>
             {
-                var read = new LobbyRoster();
-                string[] bad = { "1:2:1", "x:4:1", $"{A}:4:1,{A}:5:0", $"{A}:4", $"{A}:4:yes", string.Join(",", new string[LobbyRoster.MaxSeats + 1]) };
+                var read = new LobbyRoster { Lobby = Lobby };
+                string t = roster.Tag(A).ToString("x16");
+                string[] bad = { "1:2:1", "x:4:1", $"{t}:4:1,{t}:5:0", $"{t}:4", $"{t}:4:yes", $"{t}:2:1", $"{A}:4:1",
+                                 string.Join(",", new string[LobbyRoster.MaxSeats + 1]) };
                 int taken = 0;
                 foreach (string text in bad)
                     taken += read.Read(text) || read.Count > 0 ? 1 : 0;

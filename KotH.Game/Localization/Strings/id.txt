@@ -84,7 +84,7 @@ find.password = Kata sandi
 find.password.placeholder = Ketik, Enter untuk gabung
 find.join = Gabung
 find.invite = Undangan
-find.invite.placeholder = koth://join?… dari host, Ctrl+V tempel
+find.invite.placeholder = Alamat host, lalu koth://join?… (Ctrl+V menempel)
 find.filter.any_access = Semua akses
 find.filter.private = Privat
 find.filter.public = Publik
@@ -109,7 +109,7 @@ find.rounds.few = {0} ronde
 find.rounds.many = {0} ronde
 find.rounds.two = {0} ronde
 find.rounds.other = {0} ronde
-find.bad_invite = Bukan kode undangan yang valid: koth://join?ip=…&port=…&key=…
+find.bad_invite = Itu bukan undangan: alamat host, lalu koth://join?port=…&key=…
 find.joining = Bergabung ke {0} …
 
 # Social / Party / Leaderboard

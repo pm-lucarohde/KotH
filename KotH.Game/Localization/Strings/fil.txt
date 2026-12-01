@@ -84,7 +84,7 @@ find.password = Password
 find.password.placeholder = I-type, Enter para sumali
 find.join = Sumali
 find.invite = Imbitasyon
-find.invite.placeholder = koth://join?… mula sa host, Ctrl+V para i-paste
+find.invite.placeholder = Address ng host, saka koth://join?… (Ctrl+V para i-paste)
 find.filter.any_access = Kahit anong access
 find.filter.private = Pribado
 find.filter.public = Pampubliko
@@ -109,7 +109,7 @@ find.rounds.few = {0} round
 find.rounds.many = {0} round
 find.rounds.two = {0} round
 find.rounds.other = {0} round
-find.bad_invite = Hindi iyan invite code: koth://join?ip=…&port=…&key=…
+find.bad_invite = Hindi iyan imbitasyon: address ng host, saka koth://join?port=…&key=…
 find.joining = Sumasali sa {0} …
 
 # Social / Party / Leaderboard

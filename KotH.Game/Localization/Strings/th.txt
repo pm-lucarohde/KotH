@@ -84,7 +84,7 @@ find.password = รหัสผ่าน
 find.password.placeholder = พิมพ์แล้วกด Enter เพื่อเข้าร่วม
 find.join = เข้าร่วม
 find.invite = คำเชิญ
-find.invite.placeholder = koth://join?… จากโฮสต์ กด Ctrl+V เพื่อวาง
+find.invite.placeholder = ที่อยู่ของโฮสต์ แล้วตามด้วย koth://join?… (Ctrl+V เพื่อวาง)
 find.filter.any_access = ทุกการเข้าถึง
 find.filter.private = ส่วนตัว
 find.filter.public = สาธารณะ
@@ -109,7 +109,7 @@ find.rounds.few = {0} รอบ
 find.rounds.many = {0} รอบ
 find.rounds.two = {0} รอบ
 find.rounds.other = {0} รอบ
-find.bad_invite = โค้ดเชิญไม่ถูกต้อง: koth://join?ip=…&port=…&key=…
+find.bad_invite = นี่ไม่ใช่คำเชิญ: ที่อยู่ของโฮสต์ แล้วตามด้วย koth://join?port=…&key=…
 find.joining = กำลังเข้าร่วม {0}…
 
 # Social / Party / Leaderboard

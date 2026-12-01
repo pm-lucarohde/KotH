@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
@@ -88,24 +89,33 @@ namespace KotH.Shared.Net
         }
 
         /// <summary>The invite code for this host: koth://join?ip=…&amp;port=…&amp;key=….</summary>
-        public string Invite(string address, int port) => Invites.Make(address, port, Fingerprint);
+        /// <summary>The invite code for this key on a port; it names no address (the host says it separately).</summary>
+        public string Invite(int port) => Invites.Make(port, Fingerprint);
 
         public void Dispose() => Key.Dispose();
     }
 
-    /// <summary>Invite codes for direct IP: koth://join?ip=1.2.3.4&amp;port=7777&amp;key=FINGERPRINT.</summary>
+    /// <summary>Invite codes for direct IP: koth://join?port=7777&amp;key=FINGERPRINT, without the host's
+    /// address (no LAN address leaks with a shared code); the guest puts it in front: "1.2.3.4 koth://…".
+    /// Older codes with ip=… still read.</summary>
     public static class Invites
     {
-        public static string Make(string address, int port, string key)
-            => $"koth://join?ip={address}&port={port}&key={key}";
+        public static string Make(int port, string key) => $"koth://join?port={port}&key={key}";
 
-        /// <summary>Address, port and key of a code; false when it is none.</summary>
+        /// <summary>Address, port and key of a code ("ADDRESS koth://…", or a code with ip=); false when it is none.</summary>
         public static bool TryParse(string code, out string address, out int port, out string key)
         {
             address = key = null;
             port = LiteNetTransport.DefaultPort;
             code = code?.Trim();
             const string Head = "koth://join?";
+            string given = null;
+            int at = code?.IndexOf(Head, StringComparison.OrdinalIgnoreCase) ?? -1;
+            if (at > 0)
+            {
+                given = code[..at].Trim().Trim('[', ']');
+                code = code[at..];
+            }
             if (code == null || !code.StartsWith(Head, StringComparison.OrdinalIgnoreCase))
                 return false;
             foreach (string part in code[Head.Length..].Split('&'))
@@ -121,10 +131,12 @@ namespace KotH.Shared.Net
                     case "key": key = value.ToLowerInvariant(); break;
                 }
             }
+            if (!string.IsNullOrEmpty(given))
+                address = given.Any(char.IsWhiteSpace) ? null : given;
             return !string.IsNullOrEmpty(address) && !string.IsNullOrEmpty(key);
         }
 
-        /// <summary>The first IPv4 address of a running network card, for the code; others may need the public one.</summary>
+        /// <summary>The first IPv4 address of a running network card (probes); invite codes name no address.</summary>
         public static string LocalAddress()
         {
             try

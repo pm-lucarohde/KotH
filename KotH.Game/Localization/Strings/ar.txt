@@ -84,7 +84,7 @@ find.password = كلمة المرور
 find.password.placeholder = اكتبها واضغط Enter للانضمام
 find.join = انضمام
 find.invite = دعوة
-find.invite.placeholder = koth://join?… من المضيف، Ctrl+V للصق
+find.invite.placeholder = عنوان المضيف، ثم koth://join?… (Ctrl+V للصق)
 find.filter.any_access = أي وصول
 find.filter.private = خاص
 find.filter.public = عام
@@ -109,7 +109,7 @@ find.rounds.few = {0} جولات
 find.rounds.many = {0} جولة
 find.rounds.two = جولتان ({0})
 find.rounds.other = {0} جولة
-find.bad_invite = رمز الدعوة غير صالح: koth://join?ip=…&port=…&key=…
+find.bad_invite = هذه ليست دعوة: عنوان المضيف، ثم koth://join?port=…&key=…
 find.joining = جارٍ الانضمام إلى {0}…
 
 # Social / Party / Leaderboard
