@@ -190,7 +190,6 @@ settings.gfx.fps_limit = FPS sınırı
 settings.gfx.vsync = V-Sync
 settings.gfx.show_fps = FPS göster
 settings.gfx.fps_details = Ayrıntılı FPS
-settings.gfx.fps_details.note = kare süresi, %1 düşük
 settings.gfx.fov = Görüş alanı
 settings.gfx.upscaling = Ölçekleme
 settings.gfx.dlss = NVIDIA DLSS

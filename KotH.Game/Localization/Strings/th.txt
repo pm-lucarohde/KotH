@@ -190,7 +190,6 @@ settings.gfx.fps_limit = จำกัดเฟรมเรต
 settings.gfx.vsync = V-Sync
 settings.gfx.show_fps = แสดง FPS
 settings.gfx.fps_details = FPS แบบละเอียด
-settings.gfx.fps_details.note = เวลาต่อเฟรม, 1% ต่ำสุด
 settings.gfx.fov = มุมมองภาพ
 settings.gfx.upscaling = อัปสเกลภาพ
 settings.gfx.dlss = NVIDIA DLSS

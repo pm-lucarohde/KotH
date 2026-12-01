@@ -190,7 +190,6 @@ settings.gfx.fps_limit = حد الإطارات
 settings.gfx.vsync = V-Sync
 settings.gfx.show_fps = إظهار FPS
 settings.gfx.fps_details = تفاصيل FPS
-settings.gfx.fps_details.note = زمن الإطار، أدنى 1%
 settings.gfx.fov = مجال الرؤية
 settings.gfx.upscaling = رفع الدقة
 settings.gfx.dlss = NVIDIA DLSS

@@ -190,7 +190,6 @@ settings.gfx.fps_limit = FPS-Limit
 settings.gfx.vsync = V-Sync
 settings.gfx.show_fps = FPS anzeigen
 settings.gfx.fps_details = FPS-Details
-settings.gfx.fps_details.note = Frametime, 1%-Low
 settings.gfx.fov = Sichtfeld
 settings.gfx.upscaling = Upscaling
 settings.gfx.dlss = NVIDIA DLSS

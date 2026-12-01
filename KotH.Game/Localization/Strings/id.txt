@@ -190,7 +190,6 @@ settings.gfx.fps_limit = Batas FPS
 settings.gfx.vsync = V-Sync
 settings.gfx.show_fps = Tampilkan FPS
 settings.gfx.fps_details = FPS terperinci
-settings.gfx.fps_details.note = waktu frame, 1% terendah
 settings.gfx.fov = Bidang pandang
 settings.gfx.upscaling = Upscaling
 settings.gfx.dlss = NVIDIA DLSS
