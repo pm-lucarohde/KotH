@@ -333,7 +333,20 @@ namespace KotH.Shared.Net
             while (transport.Poll(out TransportEvent e))
             {
                 if (e.Kind == TransportEventKind.Data && e.Length > 0)
-                    Receive(e.Bytes, now);
+                {
+                    try
+                    {
+                        Receive(e.Bytes, now);
+                    }
+                    catch (Exception x)
+                    {
+                        // A message this build cannot take (a broken or hostile host): leave, never crash.
+                        Console.WriteLine($"[net] broken message from the host ({x.GetType().Name}), leaving");
+                        HostLost = true;
+                        transport.Disconnect(0);
+                        return;
+                    }
+                }
                 else if (e.Kind == TransportEventKind.Disconnected)
                     HostLost = true;
             }
@@ -529,6 +542,9 @@ namespace KotH.Shared.Net
                 Repairs++;
         }
 
+        // More players than any game holds, with room for leavers still in the host's roster.
+        const int MaxRoster = 4 * NetWorld.MaxPlayers;
+
         /// <summary>Builds the world a transfer describes: spawns every player of the
         /// roster this peer lacks, in NetId order like everyone else did, and restores.
         /// Confirmed history before the state no longer matters.</summary>
@@ -536,8 +552,10 @@ namespace KotH.Shared.Net
         {
             ReadOnlySpan<byte> state = r.Bytes(length);
             int count = r.Int();
-            var players = new List<NetEvent>();
-            for (int i = 0; i < count; i++)
+            if (count < 0 || count > MaxRoster)
+                return false;
+            var players = new List<NetEvent>(count);
+            for (int i = 0; i < count && !r.Failed; i++)
                 players.Add(NetProtocol.ReadEvent(ref r));
             if (r.Failed)
                 return false;

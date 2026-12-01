@@ -244,6 +244,9 @@ namespace KotH.Shared.Net
                 e.Wish = r.Int();
                 e.Odds = r.Byte();
             }
+            // Players only, at a slot every map has; anything else is a broken or hostile message.
+            if (e.NetId < NetWorld.FirstPlayerId || e.Slot >= NetWorld.MaxPlayers)
+                r.Fail();
             return e;
         }
     }
@@ -324,6 +327,13 @@ namespace KotH.Shared.Net
 
         public bool Failed { get; private set; }
         public int Left => data.Length - pos;
+
+        /// <summary>Marks the message broken (a value no game sends): every later read gives zero.</summary>
+        public void Fail()
+        {
+            Failed = true;
+            pos = data.Length;
+        }
 
         bool Take(int n)
         {

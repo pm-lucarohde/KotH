@@ -54,8 +54,9 @@ namespace KotH.Shared.Net
         }
 
         /// <summary>Fills a snapshot from bytes, finding each body by its NetId, and
-        /// hands the spawn states over. False for bytes of another build or a body this
-        /// peer does not have. SimulationSystem.Restore applies it.</summary>
+        /// hands the spawn states over. False for bytes of another build, a body this peer
+        /// does not have, or values no game makes (a negative tick, an unknown phase or mode,
+        /// a position, velocity or damage that is not finite). SimulationSystem.Restore applies it.</summary>
         public static bool Read(ReadOnlySpan<byte> data, Func<int, SimulationBody> bodyOf, WorldSnapshot into)
         {
             into.Clear();
@@ -70,7 +71,8 @@ namespace KotH.Shared.Net
             data = data[(HeadBytes + MatchBytes)..];
 
             int size = 5 + 2 * BodyStateSize;
-            if (count < 0 || data.Length != count * size)
+            if (into.Tick < 0 || count < 0 || data.Length % size != 0 || data.Length / size != count ||
+                matchBytes[4] > (byte)MatchPhase.Countdown || matchBytes[26] > (byte)MatchMode.Free)
                 return false;
 
             for (int i = 0; i < count; i++)
@@ -81,14 +83,22 @@ namespace KotH.Shared.Net
                     return false;
 
                 BodyState state = MemoryMarshal.Read<BodyState>(rec[5..]);
+                BodyState spawn = MemoryMarshal.Read<BodyState>(rec[(5 + BodyStateSize)..]);
+                if (!Finite(state) || rec[4] != 0 && !Finite(spawn))
+                    return false;
                 if (rec[4] != 0)
-                    body.SetSpawn(MemoryMarshal.Read<BodyState>(rec[(5 + BodyStateSize)..]));
+                    body.SetSpawn(spawn);
                 into.Add(body, state);
             }
 
             into.Match = ReadMatch(matchBytes, bodyOf);
             return true;
         }
+
+        static bool Finite(in BodyState s)
+            => Finite(s.Motor.Position) && Finite(s.Motor.Velocity) && Finite(s.Motor.Knock) && float.IsFinite(s.DamagePercent);
+
+        static bool Finite(Stride.Core.Mathematics.Vector3 v) => float.IsFinite(v.X) && float.IsFinite(v.Y) && float.IsFinite(v.Z);
 
         /// <summary>FNV-1a over bytes: the checksum peers compare.</summary>
         public static ulong Hash(ReadOnlySpan<byte> data)
