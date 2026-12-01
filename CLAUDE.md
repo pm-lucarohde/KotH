@@ -30,11 +30,11 @@ Tools/publish_aot.sh [linux|server|probes]   # NativeAOT -> Bin/{Linux,Server,Pr
   pipelines `KOTH_PIPELINE_SALT=n` (all cold, as a new build), `KOTH_PIPELINEWARM=0`; Windows `KOTH_MAILBOX=1`, `.work/perf/round.ps1` (`-Present`).
 
 ## Tests: probes and regression
-No unit tests; probes against the frozen Unity reference, exit 0 = passed (known fails: `netstate` since 5c95973, `rotation` ≤ 3 ULP).
+No unit tests; probes against the frozen Unity reference, exit 0 = passed (known fails: `netstate` since 5c95973, `rotation` ≤ 3 ULP, `hostile` = security audit `.work/security/AUDIT.md` until fixed).
 
 ```bash
 Bin/Probes/aot/KotH.Probes <worldquery|rotation|slopejump|crest|impact|jumpheight|slide|sprint|melee|blaster|dash|step|
-  determinism|clock|stairrun|rampfoot|crouchedge|edgeslip|ladder|knockback|thirdperson|wallknock|capture|chain|netstate|netplay|custommap|progress|bots>
+  determinism|clock|stairrun|rampfoot|crouchedge|edgeslip|ladder|knockback|thirdperson|wallknock|capture|chain|netstate|netplay|hostile|custommap|progress|bots>
 Bin/Probes/aot/KotH.Probes determinism hashes   # hash chain 28366336E685DE48
 Bin/Probes/aot/KotH.Probes bots climb 12        # MountDestiny, mean ≤ 140 s; also bots stats 12, bots jumplab, bots duel 600 (fixed holder)
 .work/tools/climb_many.sh DIR 8 13 && dotnet run .work/tools/climb_many.cs -- DIR   # 104 seeds, each bot

@@ -44,6 +44,7 @@ Probe probe = name switch
     "password" => new PasswordProbe(),
     "migrate" => new MigrateProbe(),
     "secure" => new SecureProbe(),
+    "hostile" => new HostileProbe(repo),
     "custommap" => new CustomMapProbe(repo),
     "progress" => new ProgressProbe(),
     "alloc" => new AllocProbe(),
@@ -62,7 +63,7 @@ Probe probe = name switch
 
 if (probe == null)
 {
-    Console.Error.WriteLine("Usage: KotH.Probes <worldquery|rotation|slopejump|crest|impact|jumpheight|slide|sprint|melee|blaster|dash|step|determinism|clock|stairrun|rampfoot|crouchedge|edgeslip|ladder|knockback|thirdperson|wallknock|capture|chain|netstate|netplay|password|migrate|secure|custommap|progress|alloc|modes|bots>");
+    Console.Error.WriteLine("Usage: KotH.Probes <worldquery|rotation|slopejump|crest|impact|jumpheight|slide|sprint|melee|blaster|dash|step|determinism|clock|stairrun|rampfoot|crouchedge|edgeslip|ladder|knockback|thirdperson|wallknock|capture|chain|netstate|netplay|password|migrate|secure|hostile|custommap|progress|alloc|modes|bots>");
     return 64;
 }
 
