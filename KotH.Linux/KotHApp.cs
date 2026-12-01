@@ -643,8 +643,9 @@ sealed class KotHGame : Game
         if (shotPath == null)
             return;
 
+        // Shots show the detailed readout, unless the settings show one themselves (then as they ask).
         if (Find<PerformanceOverlay>() is { } overlay)
-            overlay.Visible = true;
+            overlay.Visible = !ClientSettings.Applied.ShowFps;
         double now = TestSeconds(gameTime);
         while (shotApplies.Count > 0 && now >= shotApplies.Peek().At)
         {

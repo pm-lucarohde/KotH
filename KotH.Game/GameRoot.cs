@@ -915,7 +915,7 @@ namespace KotH.Client
                 if (e.Get<PerformanceOverlay>() is { } overlay && net != null)
                 {
                     NetClient client = net;
-                    overlay.Network = () => client.Readout;
+                    overlay.Network = client.Readout;
                 }
         }
 

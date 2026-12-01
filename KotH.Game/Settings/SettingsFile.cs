@@ -70,6 +70,7 @@ namespace KotH.Client.Settings
             Text(t, "window", s.Window.ToString().ToLowerInvariant());
             Number(t, "width", s.Width); Number(t, "height", s.Height); Number(t, "fps_limit", s.FpsLimit);
             Flag(t, "vsync", s.VSync); Number(t, "fov", s.Fov);
+            Flag(t, "show_fps", s.ShowFps); Flag(t, "fps_details", s.FpsDetails);
             Flag(t, "dlss", s.Dlss); Text(t, "dlss_mode", s.DlssMode.ToString().ToLowerInvariant()); Number(t, "dlss_sharpness", s.DlssSharpness);
             Flag(t, "fxaa", s.Fxaa);
             Text(t, "shadows", Name(s.Shadows)); Text(t, "textures", Name(s.Textures)); Text(t, "lighting", Name(s.Lighting));
@@ -161,6 +162,8 @@ namespace KotH.Client.Settings
                 case ("graphics", "height"): s.Height = Math.Max(0, Int(v, s.Height)); break;
                 case ("graphics", "fps_limit"): s.FpsLimit = FpsLimit(Int(v, s.FpsLimit)); break;
                 case ("graphics", "vsync"): s.VSync = Bool(v, s.VSync); break;
+                case ("graphics", "show_fps"): s.ShowFps = Bool(v, s.ShowFps); break;
+                case ("graphics", "fps_details"): s.FpsDetails = Bool(v, s.FpsDetails); break;
                 case ("graphics", "fov"): s.Fov = Math.Clamp(Float(v, s.Fov), PlayerSettings.MinFov, PlayerSettings.MaxFov); break;
                 case ("graphics", "dlss"): s.Dlss = Bool(v, s.Dlss); break;
                 case ("graphics", "dlss_mode"): s.DlssMode = Rendering.Dlss.Dlss.ParseMode(v) is var m && m != DlssMode.Off ? m : s.DlssMode; break;

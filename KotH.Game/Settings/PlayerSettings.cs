@@ -35,6 +35,7 @@ namespace KotH.Client.Settings
         public int Width, Height;
         public int FpsLimit;
         public bool VSync;
+        public bool ShowFps, FpsDetails;   // the readout top left; details: frame time, 1 % low
         public float Fov = DefaultFov;
         public bool Dlss;
         public DlssMode DlssMode = DlssMode.Quality;
@@ -155,6 +156,7 @@ namespace KotH.Client.Settings
         {
             var d = new PlayerSettings();
             (Window, Width, Height, FpsLimit, VSync, Fov) = (d.Window, d.Width, d.Height, d.FpsLimit, d.VSync, d.Fov);
+            (ShowFps, FpsDetails) = (d.ShowFps, d.FpsDetails);
             (Dlss, DlssMode, DlssSharpness, Fxaa) = (d.Dlss, d.DlssMode, d.DlssSharpness, d.Fxaa);
             (Shadows, Textures, Lighting, EffectsQuality, Volumetrics) = (d.Shadows, d.Textures, d.Lighting, d.EffectsQuality, d.Volumetrics);
         }

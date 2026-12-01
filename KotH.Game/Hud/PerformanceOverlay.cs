@@ -1,5 +1,7 @@
 using System;
+using System.Text;
 using KotH.Client.Player;
+using KotH.Client.Settings;
 using Stride.Core;
 using Stride.Core.Mathematics;
 using Stride.Engine;
@@ -8,9 +10,9 @@ using Stride.Input;
 
 namespace KotH.Client.Hud
 {
-    /// <summary>Frame rate readout, toggled with F3 in development builds only (DevSwitches). Presentation
-    /// only: it reads the clock and never touches the simulation. Collecting runs even while hidden, so
-    /// the ten second window already holds valid numbers the moment it is switched on.</summary>
+    /// <summary>Frame rate readout top left, as the settings ask (Show FPS; details: frame time, 1 % low); F3
+    /// adds scaling and network in development builds (DevSwitches). Presentation only: it reads the clock,
+    /// never the simulation. Collecting runs even while hidden, so the window is valid the moment it shows.</summary>
     [DataContract("KotH.PerformanceOverlay")]
     public sealed class PerformanceOverlay : SyncScript, IHudElement
     {
@@ -59,8 +61,8 @@ namespace KotH.Client.Hud
         static readonly Color4 Band = Color4.PremultiplyAlpha(new Color(0, 0, 0, 0xA0).ToColor4());
 
         HudRenderer hud;
-        string text = "", network;
-        bool visible;
+        readonly StringBuilder text = new StringBuilder(96), network = new StringBuilder(96);
+        bool visible, shown, detailed, hasNetwork;
         float sinceRefresh;
         float sinceLowRefresh;
         float cachedLowFps;
@@ -76,10 +78,10 @@ namespace KotH.Client.Hud
         [DataMemberIgnore] public float OnePercentLowFps => count > 0 ? 1000f / WorstPercentMs() : 0f;
         [DataMemberIgnore] public int SampleCount => count;
 
-        /// <summary>Networked: a second line with ping and rollbacks.</summary>
-        [DataMemberIgnore] public Func<string> Network { get; set; }
+        /// <summary>Networked: writes the details' second line, ping and rollbacks.</summary>
+        [DataMemberIgnore] public Action<StringBuilder> Network { get; set; }
 
-        /// <summary>Whether the readout is drawn; collecting never stops.</summary>
+        /// <summary>The development readout (F3, shots): details, scaling and network whatever the settings say.</summary>
         [DataMemberIgnore]
         public bool Visible
         {
@@ -121,7 +123,11 @@ namespace KotH.Client.Hud
             if (DevSwitches.On && KeyPresses.Pressed(Input, ToggleKey))
                 Visible = !Visible;
 
-            if (!Visible)
+            PlayerSettings s = ClientSettings.Applied;
+            bool show = visible || s.ShowFps, details = visible || s.FpsDetails;
+            if (show != shown || details != detailed)
+                (shown, detailed, sinceRefresh) = (show, details, RefreshInterval);   // the new look at once
+            if (!shown)
                 return;
 
             sinceLowRefresh += delta;
@@ -144,19 +150,32 @@ namespace KotH.Client.Hud
             if (count == 0)
                 return;
 
-            text = string.Format(HudRenderer.Numbers, "{0:F0} FPS | {1:F1} ms | 1% {2:F0} FPS",
-                                 Fps, FrameTimeMs, cachedLowFps);
-            string scaling = Services.GetService<Rendering.Dlss.DlssRenderer>()?.Status
-                             ?? Services.GetService<Rendering.ResolutionScaler>()?.Status;
-            if (scaling != null)
-                text += " | " + scaling;
+            // Into builders, not strings: a player may keep it on all round, which allocates nothing.
+            text.Clear();
+            network.Clear();
+            if (!detailed)
+            {
+                text.Append(HudRenderer.Numbers, $"{Fps:F0} FPS");
+                hasNetwork = false;
+                return;
+            }
+            text.Append(HudRenderer.Numbers, $"{Fps:F0} FPS | {FrameTimeMs:F1} ms | 1% {cachedLowFps:F0} FPS");
+            hasNetwork = false;
+            if (!visible)
+                return;   // players' details end here; scaling and network are for development
+            int before = text.Length;
+            text.Append(" | ");
+            if (Services.GetService<Rendering.Dlss.DlssRenderer>()?.Status(text) != true
+                && Services.GetService<Rendering.ResolutionScaler>()?.Status(text) != true)
+                text.Length = before;
             // Here, not in Draw: while the frame draws, the simulation thread steps the session.
-            network = Network?.Invoke();
+            Network?.Invoke(network);
+            hasNetwork = network.Length > 0;
         }
 
         public void Draw(SpriteBatch batch, Vector2 screen)
         {
-            if (!visible || Font == null || text.Length == 0)
+            if (!shown || Font == null || text.Length == 0)
                 return;
 
             var at = new Vector2(Margin, Margin);
@@ -164,12 +183,12 @@ namespace KotH.Client.Hud
             batch.Draw(hud.White, new RectangleF(at.X, at.Y, size.X, size.Y), Band);
             batch.DrawString(Font, text, FontSize, at, Color4.White);
 
-            if (network is { } line)
+            if (hasNetwork)
             {
                 at.Y += size.Y;
-                size = Font.MeasureString(line, FontSize);
+                size = Font.MeasureString(network, FontSize);
                 batch.Draw(hud.White, new RectangleF(at.X, at.Y, size.X, size.Y), Band);
-                batch.DrawString(Font, line, FontSize, at, Color4.White);
+                batch.DrawString(Font, network, FontSize, at, Color4.White);
             }
         }
 

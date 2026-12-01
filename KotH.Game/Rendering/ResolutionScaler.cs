@@ -1,4 +1,6 @@
 using System;
+using System.Globalization;
+using System.Text;
 using KotH.Client.Settings;
 using Stride.Core.Mathematics;
 using Stride.Graphics;
@@ -22,8 +24,14 @@ namespace KotH.Client.Rendering
         /// <summary>Whether borderless scaling is active right now.</summary>
         public bool Active => active;
 
-        /// <summary>For the F3 overlay when scaled without DLSS: "Scaled 1920x1080" or null.</summary>
-        public string Status => active ? $"Scaled {targetWidth}x{targetHeight}" : null;
+        /// <summary>For the detailed frame readout when scaled without DLSS: appends "Scaled 1920x1080",
+        /// false when not scaled.</summary>
+        public bool Status(StringBuilder into)
+        {
+            if (active)
+                into.Append(CultureInfo.InvariantCulture, $"Scaled {targetWidth}x{targetHeight}");
+            return active;
+        }
 
         /// <summary>The effective game resolution: in borderless fullscreen the chosen Resolution
         /// (clamped to the back buffer), otherwise the back buffer's own size.</summary>

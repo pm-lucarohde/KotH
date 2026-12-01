@@ -18,7 +18,7 @@ the mountain; percent and points stay. Multiplayer waits for 4 players (bots cou
 | Left Ctrl | crouch; tap while sprinting or land holding it = slide |
 | Left click | swing |
 | Mouse wheel | third person / back to first person |
-| F3 / F11 | performance and network overlay / fullscreen or window |
+| F3 / F11 | detailed frame readout (development builds; players: Settings → Graphics) / fullscreen or window |
 | Escape | menu: resume, settings, to desktop, main menu (the game runs on) |
 
 ## Build and run

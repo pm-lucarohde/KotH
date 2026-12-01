@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Text;
 using KotH.Client.Localization;
 using KotH.Client.Steam;
 using KotH.Shared.Bots;
@@ -329,12 +330,10 @@ namespace KotH.Client.Net
         public string KeyRefused
             => transport is LiteNetTransport { KeyFailure: var fail } && fail != SecureLinkFailure.None ? Loc.SecureFailure(fail) : null;
 
-        /// <summary>The F3 line: ping, lead, rollbacks, waits.</summary>
-        public string Readout
-            => string.Format(Hud.HudRenderer.Numbers,
-                             "{0} | Ping {1:F0} ms | Lead {2:F1} | Rollback {3} (max {4}) | Stalls {5}",
-                             Host != null ? "Host" : "Guest", Session.RoundTripMs, Session.Lead,
-                             Session.LastRollback, Session.DeepestRollback, Session.Stalls);
+        /// <summary>The detailed frame readout's line: ping, lead, rollbacks, waits.</summary>
+        public void Readout(StringBuilder into)
+            => into.Append(Hud.HudRenderer.Numbers,
+                           $"{(Host != null ? "Host" : "Guest")} | Ping {Session.RoundTripMs:F0} ms | Lead {Session.Lead:F1} | Rollback {Session.LastRollback} (max {Session.DeepestRollback}) | Stalls {Session.Stalls}");
 
         public void Dispose()
         {

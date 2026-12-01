@@ -295,6 +295,11 @@ namespace KotH.Client.Menu
                           (s, v) => s.FpsLimit = v > PlayerSettings.MaxFpsLimit ? 0 : (int)v,
                           v => v > PlayerSettings.MaxFpsLimit ? Loc.T("common.off") : Loc.F("common.fps_n", Loc.Number((int)v))) { PadStep = 5 },
             new ToggleRow(Loc.T("settings.gfx.vsync"), s => s.VSync, (s, v) => s.VSync = v),
+            new ToggleRow(Loc.T("settings.gfx.show_fps"), s => s.ShowFps, (s, v) => s.ShowFps = v),
+            new ToggleRow(Loc.T("settings.gfx.fps_details"), s => s.FpsDetails, (s, v) => s.FpsDetails = v, Loc.T("settings.gfx.fps_details.note"))
+            {
+                Locked = s => s.ShowFps ? null : "",   // greyed out while the readout is off
+            },
             new SliderRow(Loc.T("settings.gfx.fov"), PlayerSettings.MinFov, PlayerSettings.MaxFov, 1, s => s.Fov, (s, v) => s.Fov = (float)v,
                           v => Loc.F("common.degrees", Loc.Decimal(v, "0"))),
             new HeadingRow(Loc.T("settings.gfx.upscaling")),

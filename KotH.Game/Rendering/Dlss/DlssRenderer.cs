@@ -1,4 +1,6 @@
 using System;
+using System.Globalization;
+using System.Text;
 using KotH.Client.Settings;
 using Stride.Core.Mathematics;
 using Stride.Graphics;
@@ -54,8 +56,14 @@ namespace KotH.Client.Rendering.Dlss
         internal bool Reset => reset;
         internal bool Evaluated { get; set; }
 
-        /// <summary>For the F3 overlay: "DLSS Quality 1920x1080 -> 2560x1440" or null.</summary>
-        public string Status => active ? $"DLSS {Dlss.Mode} {renderWidth}x{renderHeight} -> {outputWidth}x{outputHeight}" : null;
+        /// <summary>For the detailed frame readout: appends "DLSS Quality 1920x1080 -> 2560x1440",
+        /// false when DLSS is off.</summary>
+        public bool Status(StringBuilder into)
+        {
+            if (active)
+                into.Append(CultureInfo.InvariantCulture, $"DLSS {Dlss.Mode} {renderWidth}x{renderHeight} -> {outputWidth}x{outputHeight}");
+            return active;
+        }
 
         /// <summary>Starts DLSS's history anew (a cut: map change, teleport, other camera).</summary>
         public void Restart()
