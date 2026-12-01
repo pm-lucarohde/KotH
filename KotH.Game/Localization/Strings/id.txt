@@ -417,6 +417,7 @@ net.wrong_password = Kata sandi salah
 net.downloading = Mengunduh {0}  {1} %
 net.host_handshake_broken = Handshake host terputus
 net.host_key_mismatch = Kunci host tidak cocok dengan undangan
+net.host_key_changed = Kunci host berubah sejak koneksi terakhirmu
 net.host_signature_wrong = Tanda tangan host salah
 steam.off = Steam mati
 steam.not_running = Steam tidak berjalan

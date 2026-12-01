@@ -417,6 +417,7 @@ net.wrong_password = รหัสผ่านไม่ถูกต้อง
 net.downloading = กำลังดาวน์โหลด {0}  {1}%
 net.host_handshake_broken = การเชื่อมต่อกับโฮสต์ขัดข้อง
 net.host_key_mismatch = คีย์ของโฮสต์ไม่ตรงกับคำเชิญ
+net.host_key_changed = คีย์ของโฮสต์เปลี่ยนไปตั้งแต่การเชื่อมต่อครั้งล่าสุดของคุณ
 net.host_signature_wrong = ลายเซ็นของโฮสต์ไม่ถูกต้อง
 steam.off = Steam ปิดอยู่
 steam.not_running = Steam ไม่ได้ทำงานอยู่

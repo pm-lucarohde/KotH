@@ -5,15 +5,15 @@ using System.Security.Cryptography;
 namespace KotH.Shared.Net
 {
     /// <summary>Structured handshake failure reason so clients can localize without parsing English text.</summary>
-    public enum SecureLinkFailure { None, HandshakeBroken, KeyMismatch, BadSignature }
+    public enum SecureLinkFailure { None, HandshakeBroken, KeyMismatch, BadSignature, KeyChanged }
 
     /// <summary>One direct-IP connection's encryption. The peer sends an ephemeral ECDH P-256 key (Hello),
     /// the host its lasting public key, an ephemeral one and its signature over both (Reply); the peer checks
-    /// the signature and, from an invite, the fingerprint. HKDF-SHA256 gives a key per direction; each packet
-    /// is AES-GCM sealed with a counter in its nonce, and a counter seen before (or too old) is dropped.</summary>
+    /// the signature and, from an invite, the fingerprint. HKDF-SHA256 gives a key per direction; AES-GCM seals
+    /// each packet with a per-channel counter (datagrams, reliable) in its nonce; a seen or too old one is dropped.</summary>
     public sealed class SecureLink : IDisposable
     {
-        public const byte HelloKind = 0xC1, ReplyKind = 0xC2, SealedKind = 0xC3;
+        public const byte HelloKind = 0xC1, ReplyKind = 0xC2, SealedKind = 0xC3, SealedReliableKind = 0xC4;
 
         /// <summary>Bytes a sealed packet adds: kind, counter, tag.</summary>
         public const int Overhead = 1 + 8 + TagSize;
@@ -26,7 +26,8 @@ namespace KotH.Shared.Net
         readonly bool hosting;
         readonly byte[] nonce = new byte[12];
         AesGcm sealer, opener;
-        ulong sent, newest, seen;   // seen: the window of counters below newest already opened
+        // Per channel (0 datagrams, 1 reliable): counters sent, the newest opened, and the window below it already opened.
+        readonly ulong[] sent = new ulong[2], newest = new ulong[2], seen = new ulong[2];
 
         SecureLink(bool hosting)
         {
@@ -174,20 +175,23 @@ namespace KotH.Shared.Net
             return point;
         }
 
-        // Direction in the first byte (who seals), the counter in the last eight.
-        void Nonce(bool fromHost, ulong counter)
+        // Direction in the first byte (who seals), the channel in the second, the counter in the last eight.
+        void Nonce(bool fromHost, int channel, ulong counter)
         {
             nonce[0] = fromHost ? (byte)1 : (byte)0;
+            nonce[1] = (byte)channel;
             BinaryPrimitives.WriteUInt64LittleEndian(nonce.AsSpan(4), counter);
         }
 
-        /// <summary>Seals a message into into (at least Overhead bytes longer); its length.</summary>
-        public int Seal(ReadOnlySpan<byte> plain, Span<byte> into)
+        /// <summary>Seals a message into into (at least Overhead bytes longer); its length. Reliable: it goes
+        /// the reliable way (its own counters, as a resend may come long after later datagrams).</summary>
+        public int Seal(ReadOnlySpan<byte> plain, Span<byte> into, bool reliable = false)
         {
-            ulong counter = ++sent;
-            into[0] = SealedKind;
+            int channel = reliable ? 1 : 0;
+            ulong counter = ++sent[channel];
+            into[0] = reliable ? SealedReliableKind : SealedKind;
             BinaryPrimitives.WriteUInt64LittleEndian(into[1..], counter);
-            Nonce(hosting, counter);
+            Nonce(hosting, channel, counter);
             sealer.Encrypt(nonce, plain, into.Slice(9, plain.Length), into.Slice(9 + plain.Length, TagSize), into[..9]);
             return plain.Length + Overhead;
         }
@@ -196,13 +200,14 @@ namespace KotH.Shared.Net
         /// length, or -1 when it is forged, damaged or seen before.</summary>
         public int Open(ReadOnlySpan<byte> packet, Span<byte> into)
         {
-            if (!Ready || packet.Length < Overhead || packet[0] != SealedKind)
+            if (!Ready || packet.Length < Overhead || packet[0] is not (SealedKind or SealedReliableKind))
                 return -1;
+            int c = packet[0] == SealedReliableKind ? 1 : 0;
             ulong counter = BinaryPrimitives.ReadUInt64LittleEndian(packet[1..]);
-            if (counter == 0 || counter <= newest && (newest - counter >= Window || (seen >> (int)(newest - counter) & 1) != 0))
+            if (counter == 0 || counter <= newest[c] && (newest[c] - counter >= Window || (seen[c] >> (int)(newest[c] - counter) & 1) != 0))
                 return -1;
             int length = packet.Length - Overhead;
-            Nonce(!hosting, counter);
+            Nonce(!hosting, c, counter);
             try
             {
                 opener.Decrypt(nonce, packet.Slice(9, length), packet.Slice(9 + length, TagSize), into[..length], packet[..9]);
@@ -211,14 +216,14 @@ namespace KotH.Shared.Net
             {
                 return -1;
             }
-            if (counter > newest)
+            if (counter > newest[c])
             {
-                ulong shift = counter - newest;
-                seen = shift >= Window ? 1UL : seen << (int)shift | 1UL;
-                newest = counter;
+                ulong shift = counter - newest[c];
+                seen[c] = shift >= Window ? 1UL : seen[c] << (int)shift | 1UL;
+                newest[c] = counter;
             }
             else
-                seen |= 1UL << (int)(newest - counter);
+                seen[c] |= 1UL << (int)(newest[c] - counter);
             return length;
         }
 

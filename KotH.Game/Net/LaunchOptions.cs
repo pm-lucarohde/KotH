@@ -103,7 +103,8 @@ namespace KotH.Client.Net
                     o.JoinAddress = join;
             }
 
-            if (Number(args, "--port") is { } p)
+            // An invite's port is the host's; --port only for hosting or a bare address.
+            if (Number(args, "--port") is { } p && o.JoinKey == null)
                 o.Port = p;
             o.JoinKey = Text(args, "--key") ?? o.JoinKey;
             if (Number(args, "--min-players") is { } min)

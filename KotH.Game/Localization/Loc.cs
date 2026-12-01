@@ -223,6 +223,7 @@ namespace KotH.Client.Localization
         public static string SecureFailure(SecureLinkFailure failure) => failure switch
         {
             SecureLinkFailure.KeyMismatch => T("net.host_key_mismatch"),
+            SecureLinkFailure.KeyChanged => T("net.host_key_changed"),
             SecureLinkFailure.BadSignature => T("net.host_signature_wrong"),
             _ => T("net.host_handshake_broken"),
         };

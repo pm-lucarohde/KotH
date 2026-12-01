@@ -417,6 +417,7 @@ net.wrong_password = Yanlış şifre
 net.downloading = {0} indiriliyor  %{1}
 net.host_handshake_broken = Kurucu el sıkışması bozuldu
 net.host_key_mismatch = Kurucu anahtarı davetle eşleşmiyor
+net.host_key_changed = Sunucunun anahtarı son bağlantından beri değişti
 net.host_signature_wrong = Kurucu imzası geçersiz
 steam.off = Steam kapalı
 steam.not_running = Steam çalışmıyor

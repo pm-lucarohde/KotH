@@ -417,6 +417,7 @@ net.wrong_password = パスワードが違います
 net.downloading = {0} をダウンロード中  {1} %
 net.host_handshake_broken = ホストとのハンドシェイクが破損しました
 net.host_key_mismatch = ホストの鍵が招待コードと一致しません
+net.host_key_changed = 前回の接続以降、ホストの鍵が変わりました
 net.host_signature_wrong = ホストの署名が不正です
 steam.off = Steamがオフです
 steam.not_running = Steamが起動していません

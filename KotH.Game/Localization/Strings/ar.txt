@@ -417,6 +417,7 @@ net.wrong_password = كلمة مرور خاطئة
 net.downloading = جارٍ تنزيل {0}  {1} %
 net.host_handshake_broken = فشلت مصافحة المضيف
 net.host_key_mismatch = مفتاح المضيف لا يطابق الدعوة
+net.host_key_changed = تغيّر مفتاح المضيف منذ اتصالك الأخير
 net.host_signature_wrong = توقيع المضيف غير صحيح
 steam.off = Steam متوقف
 steam.not_running = Steam لا يعمل

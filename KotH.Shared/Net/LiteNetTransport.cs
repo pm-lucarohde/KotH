@@ -24,6 +24,9 @@ namespace KotH.Shared.Net
         readonly bool hosting;
         readonly HostKey hostKey;
         readonly string pinned;
+        string firstUse;   // the address whose key to keep once seen (trust on first use), null otherwise
+        int firstUsePort;
+        bool known;        // pinned is the key kept from an earlier connection
 
         // A peer's reliable messages until the handshake is done.
         readonly List<byte[]> early = new List<byte[]>();
@@ -78,16 +81,25 @@ namespace KotH.Shared.Net
         }
 
         /// <summary>Connects to a host; sending may start at once, it waits for the handshake. With a
-        /// fingerprint (an invite's) the host must have that key, else the connection ends.</summary>
+        /// fingerprint (an invite's) the host must have that key, else the one kept for the address
+        /// (KnownHosts), else the key seen now is kept; another key ends the connection.</summary>
         public static LiteNetTransport Join(string address, int port, string fingerprint = null)
         {
-            var t = new LiteNetTransport(hosting: false, null, string.IsNullOrEmpty(fingerprint) ? null : fingerprint);
+            string pin = string.IsNullOrEmpty(fingerprint) ? null : fingerprint;
+            bool firstUse = pin == null && KnownHosts.Applies(address);
+            string kept = firstUse ? KnownHosts.Find(address, port) : null;
+            var t = new LiteNetTransport(hosting: false, null, pin ?? kept)
+            {
+                firstUse = firstUse && kept == null ? address : null, firstUsePort = port, known = kept != null,
+            };
             t.manager.Start();
             t.host = t.manager.Connect(address, port, Key);
             if (t.host == null)
                 throw new InvalidOperationException($"Cannot connect to {address}:{port}.");
-            if (t.pinned == null)
-                Console.WriteLine("[net] no key to check the host against: encrypted, but unverified host key");
+            if (pin == null)
+                Console.WriteLine(kept != null ? "[net] no invite key: the host must have the key it had here before"
+                                  : firstUse ? "[net] no invite key: the host's key is kept for next time (trust on first use)"
+                                  : "[net] no key to check the host against: encrypted, but unverified host key");
             return t;
         }
 
@@ -164,16 +176,20 @@ namespace KotH.Shared.Net
                 return;
             if (!link.TakeReply(data, pinned, out string why))
             {
+                KeyFailure = link.Failure;
+                if (known && KeyFailure == SecureLinkFailure.KeyMismatch)
+                    (KeyFailure, why) = (SecureLinkFailure.KeyChanged, "The host's key changed since the last connection");
                 Console.WriteLine($"[net] {why}: connection ended");
                 DisconnectReason = why;
-                KeyFailure = link.Failure;
                 host?.Disconnect();
                 if (!closed)
                     events.Enqueue(new TransportEvent { Kind = TransportEventKind.Disconnected, Peer = 0 });
                 closed = true;
                 return;
             }
-            Console.WriteLine($"[net] encrypted, host key {link.HostFingerprint}{(pinned != null ? " as the invite says" : " (unverified)")}");
+            Console.WriteLine($"[net] encrypted, host key {link.HostFingerprint}{(known ? " as kept" : pinned != null ? " as the invite says" : firstUse != null ? " (kept from now on)" : " (unverified)")}");
+            if (firstUse != null)
+                KnownHosts.Remember(firstUse, firstUsePort, link.HostFingerprint);
             foreach (byte[] message in early)
                 SendSealed(peer, link, message, DeliveryMethod.ReliableOrdered);
             early.Clear();
@@ -196,7 +212,7 @@ namespace KotH.Shared.Net
         {
             if (sealedBuffer.Length < data.Length + SecureLink.Overhead)
                 sealedBuffer = new byte[Math.Max(data.Length + SecureLink.Overhead, sealedBuffer.Length * 2)];
-            int length = link.Seal(data, sealedBuffer);
+            int length = link.Seal(data, sealedBuffer, reliable: method == DeliveryMethod.ReliableOrdered);
             p.Send(sealedBuffer.AsSpan(0, length), method);
         }
 

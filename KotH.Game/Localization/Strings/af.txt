@@ -417,6 +417,7 @@ net.wrong_password = Verkeerde wagwoord
 net.downloading = Laai {0} af  {1} %
 net.host_handshake_broken = Die gasheer se handdruk is gebreek
 net.host_key_mismatch = Die gasheer se sleutel pas nie by die uitnodiging nie
+net.host_key_changed = Die gasheer se sleutel het verander sedert jou vorige verbinding
 net.host_signature_wrong = Die gasheer se handtekening is verkeerd
 steam.off = Steam is af
 steam.not_running = Steam loop nie

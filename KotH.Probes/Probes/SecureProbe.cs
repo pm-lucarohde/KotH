@@ -51,6 +51,14 @@ namespace KotH.Probes.Probes
             for (int i = 0; i < 70; i++)
                 Opened(host, Sealed(peer, text));
             Check(Opened(host, old) == null, "older than the window (64) is dropped");
+            byte[] resend = Sealed(peer, text, reliable: true);
+            for (int i = 0; i < 70; i++)
+                Opened(host, Sealed(peer, text));
+            Check(Opened(host, resend) != null && Opened(host, resend) == null,
+                  "a reliable resend behind 70 datagrams still opens (its own window), once");
+            byte[] relabeled = Sealed(peer, text);
+            relabeled[0] = SecureLink.SealedReliableKind;
+            Check(Opened(host, relabeled) == null, "a datagram relabeled as reliable is dropped");
             peer.Dispose();
             host.Dispose();
 
@@ -76,10 +84,10 @@ namespace KotH.Probes.Probes
             return (peer, host, why);
         }
 
-        static byte[] Sealed(SecureLink link, byte[] text)
+        static byte[] Sealed(SecureLink link, byte[] text, bool reliable = false)
         {
             byte[] into = new byte[text.Length + SecureLink.Overhead];
-            link.Seal(text, into);
+            link.Seal(text, into, reliable);
             return into;
         }
 

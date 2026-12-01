@@ -417,6 +417,7 @@ net.wrong_password = 비밀번호가 틀렸습니다
 net.downloading = {0} 다운로드 중  {1} %
 net.host_handshake_broken = 호스트 핸드셰이크가 손상되었습니다
 net.host_key_mismatch = 호스트 키가 초대 코드와 일치하지 않습니다
+net.host_key_changed = 마지막 연결 이후 호스트의 키가 바뀌었습니다
 net.host_signature_wrong = 호스트 서명이 올바르지 않습니다
 steam.off = Steam이 꺼져 있습니다
 steam.not_running = Steam이 실행 중이 아닙니다

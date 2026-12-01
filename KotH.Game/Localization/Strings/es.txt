@@ -417,6 +417,7 @@ net.wrong_password = Contraseña incorrecta
 net.downloading = Descargando {0}  {1} %
 net.host_handshake_broken = Falló el saludo con el anfitrión
 net.host_key_mismatch = La clave del anfitrión no coincide con la invitación
+net.host_key_changed = La clave del anfitrión cambió desde tu última conexión
 net.host_signature_wrong = La firma del anfitrión es incorrecta
 steam.off = Steam está desactivado
 steam.not_running = Steam no se está ejecutando

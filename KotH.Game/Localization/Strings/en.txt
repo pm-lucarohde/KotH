@@ -417,6 +417,7 @@ net.wrong_password = Wrong password
 net.downloading = Downloading {0}  {1} %
 net.host_handshake_broken = The host's handshake was broken
 net.host_key_mismatch = The host's key does not match the invite
+net.host_key_changed = The host's key changed since your last connection
 net.host_signature_wrong = The host's signature is wrong
 steam.off = Steam is off
 steam.not_running = Steam is not running

@@ -417,6 +417,7 @@ net.wrong_password = गलत पासवर्ड
 net.downloading = डाउनलोड हो रहा है {0}  {1} %
 net.host_handshake_broken = होस्ट का हैंडशेक टूट गया
 net.host_key_mismatch = होस्ट की कुंजी इनवाइट से मेल नहीं खाती
+net.host_key_changed = आपके पिछले कनेक्शन के बाद होस्ट की कुंजी बदल गई है
 net.host_signature_wrong = होस्ट का हस्ताक्षर गलत है
 steam.off = Steam बंद है
 steam.not_running = Steam नहीं चल रहा है

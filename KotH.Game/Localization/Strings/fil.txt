@@ -417,6 +417,7 @@ net.wrong_password = Maling password
 net.downloading = Nagda-download ng {0}  {1} %
 net.host_handshake_broken = Sira ang handshake ng host
 net.host_key_mismatch = Hindi tugma ang key ng host sa imbitasyon
+net.host_key_changed = Nagbago ang key ng host mula sa huling koneksyon mo
 net.host_signature_wrong = Mali ang lagda ng host
 steam.off = Naka-off ang Steam
 steam.not_running = Hindi tumatakbo ang Steam
