@@ -92,14 +92,27 @@ namespace KotH.Client.Rendering
         static VkResult CreateGraphics(VkDevice d, VkPipelineCache c, uint count, VkGraphicsPipelineCreateInfo* infos, VkAllocationCallbacks* allocator, VkPipeline* pipelines)
         {
             Interlocked.Add(ref made, (int)count);
-            return graphics(d, c.Handle == 0 ? cache : c, count, infos, allocator, pipelines);
+            long at = StartLog.Now;
+            VkResult result = graphics(d, c.Handle == 0 ? cache : c, count, infos, allocator, pipelines);
+            NoteSlow("graphics", at);
+            return result;
         }
 
         [UnmanagedCallersOnly]
         static VkResult CreateCompute(VkDevice d, VkPipelineCache c, uint count, VkComputePipelineCreateInfo* infos, VkAllocationCallbacks* allocator, VkPipeline* pipelines)
         {
             Interlocked.Add(ref made, (int)count);
-            return compute(d, c.Handle == 0 ? cache : c, count, infos, allocator, pipelines);
+            long at = StartLog.Now;
+            VkResult result = compute(d, c.Handle == 0 ? cache : c, count, infos, allocator, pipelines);
+            NoteSlow("compute", at);
+            return result;
+        }
+
+        // A pipeline the cache missed: the driver compiled it on the spot (a hitch where a frame waits on it).
+        static void NoteSlow(string kind, long at)
+        {
+            if (StartLog.Now - at >= 2)
+                StartLog.Took($"{kind} pipeline compiled by the driver", at);
         }
 
         /// <summary>Writes the cache if pipelines were made since the last save: off the game thread (the driver

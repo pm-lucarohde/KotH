@@ -172,8 +172,27 @@ sealed class KotHGame : Game
     [System.Runtime.CompilerServices.InlineArray((int)KotH.Client.Rendering.VulkanTimes.Call.Count)] struct VkCount { int first; }
     struct VkRow { public VkMs Game, Other; public VkCount Count; }
     struct TimeSpec { public long Seconds, Nanos; }
+#if WINDOWS
+    // Windows counts a thread's CPU in cycles only: turned into ns by the rate a 20 ms spin measured.
+    [System.Runtime.InteropServices.DllImport("kernel32")] static extern int QueryThreadCycleTime(IntPtr thread, out ulong cycles);
+    [System.Runtime.InteropServices.DllImport("kernel32")] static extern IntPtr GetCurrentThread();
+    static double cyclesPerNano;
+    static long ThreadCpuNanos()
+    {
+        if (cyclesPerNano == 0)
+        {
+            QueryThreadCycleTime(GetCurrentThread(), out ulong c0);
+            long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+            while (System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds < 20) { }
+            QueryThreadCycleTime(GetCurrentThread(), out ulong c1);
+            cyclesPerNano = (c1 - c0) / System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalNanoseconds;
+        }
+        return QueryThreadCycleTime(GetCurrentThread(), out ulong c) != 0 ? (long)(c / cyclesPerNano) : 0;
+    }
+#else
     [System.Runtime.InteropServices.DllImport("libc", EntryPoint = "clock_gettime")] static extern int ClockGetTime(int clock, out TimeSpec time);
     static long ThreadCpuNanos() => ClockGetTime(3, out TimeSpec t) == 0 ? t.Seconds * 1_000_000_000 + t.Nanos : 0; // CLOCK_THREAD_CPUTIME_ID
+#endif
     long updateCpu, drawCpu, updateBytes, drawBytes;
     enum Shown : byte { Other, Lobby, Round, Covered }
 

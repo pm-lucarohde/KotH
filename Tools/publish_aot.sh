@@ -26,10 +26,13 @@ for t in $targets; do
   # and keys them by content, so a fresh build need not compile them all again.
   if [ -d "$out/cache" ]; then rm -rf "$out.cache"; mv "$out/cache" "$out.cache"; fi
   rm -rf "$out"
-  distrobox enter aot -- bash -c "export DOTNET_ROOT=\$HOME/.dotnet PATH=\$HOME/.dotnet:\$PATH DOTNET_CLI_TELEMETRY_OPTOUT=1
-    cd '$PWD' && dotnet build $proj -c Release -r $rid -p:PublishAot=true --no-incremental -v q -nologo \
-      && dotnet publish $proj -c Release -r $rid -p:PublishAot=true -o $out -v q -nologo" \
-    | grep -E 'error|warning (IL|AOT)|->' || true
+  build="cd '$PWD' && dotnet build $proj -c Release -r $rid -p:PublishAot=true --no-incremental -v q -nologo \
+      && dotnet publish $proj -c Release -r $rid -p:PublishAot=true -o $out -v q -nologo"
+  # On Windows (Git Bash) natively with the MSVC linker, on Linux in the distrobox.
+  case $(uname -s) in
+    MINGW*|MSYS*) DOTNET_CLI_TELEMETRY_OPTOUT=1 bash -c "$build" ;;
+    *) distrobox enter aot -- bash -c "export DOTNET_ROOT=\$HOME/.dotnet PATH=\$HOME/.dotnet:\$PATH DOTNET_CLI_TELEMETRY_OPTOUT=1; $build" ;;
+  esac | grep -E 'error|warning (IL|AOT)|->' || true
   name=${proj/KotH.Linux/KotH}
   test -x "$out/${name/KotH.Windows/KotH}$exe" || { echo "$proj: no binary" >&2; exit 1; }
   # Stride bug: the effects of EffectCompileLog.sdeffectlog get compiled, but their index
