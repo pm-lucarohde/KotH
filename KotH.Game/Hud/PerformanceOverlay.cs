@@ -8,10 +8,9 @@ using Stride.Input;
 
 namespace KotH.Client.Hud
 {
-    /// <summary>Frame rate readout, toggled with F3. Presentation only: it reads the
-    /// clock and never touches the simulation. Collecting runs even while hidden, so the
-    /// ten second window already holds valid numbers the moment it is switched
-    /// on.</summary>
+    /// <summary>Frame rate readout, toggled with F3 in development builds only (DevSwitches). Presentation
+    /// only: it reads the clock and never touches the simulation. Collecting runs even while hidden, so
+    /// the ten second window already holds valid numbers the moment it is switched on.</summary>
     [DataContract("KotH.PerformanceOverlay")]
     public sealed class PerformanceOverlay : SyncScript, IHudElement
     {
@@ -119,7 +118,7 @@ namespace KotH.Client.Hud
             float delta = (float)Game.UpdateTime.Elapsed.TotalSeconds;
             Push(delta * 1000f);
 
-            if (KeyPresses.Pressed(Input, ToggleKey))
+            if (DevSwitches.On && KeyPresses.Pressed(Input, ToggleKey))
                 Visible = !Visible;
 
             if (!Visible)
