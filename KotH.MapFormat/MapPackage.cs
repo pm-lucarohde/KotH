@@ -8,7 +8,7 @@ namespace KotH.MapFormat
 {
     /// <summary>A map package: a folder with map.toml, map.glb, collision.bin and preview.png. Its
     /// id names it for every peer: "ws:ITEM@HASH" once uploaded, else "local:NAME@HASH"; HASH is
-    /// the first 8 bytes of a SHA-256 over toml, collision and glb, so the same id means the same
+    /// the first 16 bytes of a SHA-256 over toml, collision and glb, so the same id means the same
     /// map to the byte.</summary>
     public sealed class MapPackage
     {
@@ -90,7 +90,7 @@ namespace KotH.MapFormat
                 }
                 sha.TransformFinalBlock(new byte[0], 0, 0);
                 var sb = new StringBuilder();
-                for (int i = 0; i < 8; i++)
+                for (int i = 0; i < 16; i++)   // 128 bits: a forged package with another's id costs ~2^64 tries
                     sb.Append(sha.Hash[i].ToString("x2"));
                 return sb.ToString();
             }
