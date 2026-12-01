@@ -171,7 +171,7 @@ namespace KotH.Shared.Net
         /// <summary>After a host change: the player this peer was, 0 for a fresh join; set before Join.</summary>
         public int ResumeNetId { get; set; }
 
-        /// <summary>A private round's key as the host's welcome gave it (null for an open round):
+        /// <summary>A private round's key, for the host's own peer and the heir (Key) only, null otherwise:
         /// what this peer checks passwords with should it become the host.</summary>
         public PasswordKey HostPassword { get; private set; }
 
@@ -490,6 +490,11 @@ namespace KotH.Shared.Net
                     var stage = (Match.MatchStage)r.Byte();
                     if (!r.Failed)
                         RestartTo = (to, stage);
+                    break;
+                case MsgType.Key:
+                    byte[] salt = r.Bytes(PasswordKey.SaltSize).ToArray(), key = r.Bytes(PasswordKey.KeySize).ToArray();
+                    if (!r.Failed)
+                        HostPassword = new PasswordKey(salt, key);
                     break;
                 case MsgType.NextMap:
                     string next = r.Text();

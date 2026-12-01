@@ -19,7 +19,7 @@ namespace KotH.Shared.Net
     public enum MsgType : byte
     {
         Hello = 1,      // peer -> host: build, name, look, password proof, NetId taken back after a host change
-        Welcome = 2,    // host -> peer: NetId, map, password key, state, roster
+        Welcome = 2,    // host -> peer: NetId, map, password key (own peer only), state, roster
         Reject = 3,     // host -> peer: why not
         Inputs = 4,     // peer -> host: generation, own inputs not yet acknowledged
         Confirmed = 5,  // host -> peer: final inputs and events per tick
@@ -29,6 +29,7 @@ namespace KotH.Shared.Net
         Map = 9,        // host -> peer: the map, to load before the Hello; a private round's salt and nonce
         Restart = 10,   // host -> peer: the game goes on on this map and stage; load it, then Hello again
         NextMap = 11,   // host -> peer: the map the lobby's round will be on
+        Key = 12,       // host -> heir: a private round's salt and key, to check passwords after a host change
     }
 
     public enum RejectReason : byte { Version = 1, Full = 2, Password = 4 }   // 3 was Closed: a late joiner now watches

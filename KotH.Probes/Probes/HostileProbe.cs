@@ -48,6 +48,7 @@ namespace KotH.Probes.Probes
             var wall = Stopwatch.StartNew();
             HostileGuest();
             PrivateRound();
+            Roster();
             HostileHost();
             Links();
             MapFiles();
@@ -218,8 +219,30 @@ namespace KotH.Probes.Probes
             PasswordKey key = PasswordKey.Make(Secret);
             Start(key);
 
-            Try("H1 password key over Direct IP", () => KeyInWelcome(key, Secret, steam: false));
-            Try("H1 password key over Steam (every guest until the heir-only change)", () => KeyInWelcome(key, Secret, steam: true));
+            Try("H1 password key in the welcome", () => KeyInWelcome(key, Secret));
+
+            Try("H1 password key beyond the heir", () =>
+            {
+                host.Invited = peer => true;
+                var heir = net.CreateEndpoint();
+                int heirPeer = net.Connect(hostEnd, heir, 20.0, 0.0, 0.0);
+                var other = net.CreateEndpoint();
+                net.Connect(hostEnd, other, 20.0, 0.0, 0.0);
+                foreach (var end in new[] { heir, other })
+                {
+                    Send(end, MsgType.Ask, (ref Writer w) => w.Bytes(NetProtocol.BuildId));
+                    Pump(100.0, end);
+                    Hello(end, Array.Empty<byte>());
+                }
+                Pump(1500.0, heir);
+                Pump(1500.0, other);
+                host.Invited = null;
+                bool handed = host.HandKey(heirPeer);
+                int heirKeys = 0, otherKeys = 0;
+                Pump(200.0, heir, data => heirKeys += (MsgType)data[0] == MsgType.Key && data.AsSpan().IndexOf(key.Key) > 0 ? 1 : 0);
+                Pump(200.0, other, data => otherKeys += data.AsSpan().IndexOf(key.Key) >= 0 ? 1 : 0);
+                return (otherKeys > 0 || !handed || heirKeys != 1, $"the heir got the key {heirKeys} time(s), another guest {otherKeys}");
+            });
 
             Try("H1 password guessing on one connection", () =>
             {
@@ -262,12 +285,81 @@ namespace KotH.Probes.Probes
                 return (left >= 300, $"300 peers asked and left: {left} nonces still kept");
             });
             Stop();
+
+            Start(null);
+            Try("H2 a private round taken over without its key", () =>
+            {
+                host.Closed = true;   // what a new host without the key does (HostChange.Promote)
+                MsgType stranger = Knock(invited: false), friend = Knock(invited: true);
+                return (stranger == MsgType.Welcome || friend != MsgType.Welcome, $"a stranger: {stranger}, an invited friend: {friend}");
+            });
+            Stop();
+        }
+
+        // A guest without a password knocks on an open or closed round: the host's answer to its hello.
+        MsgType Knock(bool invited)
+        {
+            host.Invited = invited ? peer => true : null;
+            var end = net.CreateEndpoint();
+            net.Connect(hostEnd, end, 20.0, 0.0, 0.0);
+            Send(end, MsgType.Ask, (ref Writer w) => w.Bytes(NetProtocol.BuildId));
+            Pump(100.0, end);
+            Hello(end, Array.Empty<byte>());
+            MsgType answer = 0;
+            Pump(1500.0, end, data =>
+            {
+                if (answer == 0 && (MsgType)data[0] is MsgType.Welcome or MsgType.Reject)
+                    answer = (MsgType)data[0];
+            });
+            host.Invited = null;
+            return answer;
+        }
+
+        // ---- The lobby roster and the election (H2, H3, M6): what a member writes about itself counts for nothing ----
+
+        void Roster()
+        {
+            const ulong A = 76561198000000001, B = 76561198000000002, C = 76561198000000003, Stranger = 76561198000000099;
+            var roster = new LobbyRoster();
+            roster.Set(new List<LobbyRoster.Seat> { new(A, 4, true), new(B, 5, false), new(C, 6, false) });
+
+            Try("H3 roster from the host's text", () =>
+            {
+                var read = new LobbyRoster();
+                bool ok = read.Read(roster.Text) && read.Count == 3 && read.NetIdOf(B) == 5 && read.Proven(A) && !read.Proven(B);
+                return (!ok, $"\"{roster.Text}\" reads back as {read.Count} seats");
+            });
+
+            Try("H3 roster with forged or broken seats", () =>
+            {
+                var read = new LobbyRoster();
+                string[] bad = { "1:2:1", "x:4:1", $"{A}:4:1,{A}:5:0", $"{A}:4", $"{A}:4:yes", string.Join(",", new string[LobbyRoster.MaxSeats + 1]) };
+                int taken = 0;
+                foreach (string text in bad)
+                    taken += read.Read(text) || read.Count > 0 ? 1 : 0;
+                return (taken > 0, $"{taken} of {bad.Length} broken texts gave seats");
+            });
+
+            Try("M6 split talked by one member", () =>
+            {
+                ulong one = HostElection.Split(A, new List<(ulong, ulong)> { (B, B) }, roster);
+                ulong outsider = HostElection.Split(A, new List<(ulong, ulong)> { (B, Stranger), (C, Stranger) }, roster);
+                ulong unseated = HostElection.Split(A, new List<(ulong, ulong)> { (B, C), (Stranger, C) }, roster);
+                ulong two = HostElection.Split(A, new List<(ulong, ulong)> { (B, C), (C, C), (Stranger, B) }, roster);
+                return (one != 0 || outsider != 0 || unseated != 0 || two != C,
+                        $"one voter: {one}, to a stranger: {outsider}, one seated voter: {unseated}, two seated voters: {(two == C ? "C" : two.ToString())}");
+            });
+
+            Try("M6 heir by a faked ping location", () =>
+            {
+                bool lie = HostElection.Plausible(5, 150.0), honest = HostElection.Plausible(60, 90.0), far = HostElection.Plausible(300, 90.0);
+                return (lie || !honest || !far, $"5 ms claimed at 150 ms measured: {(lie ? "believed" : "ignored")}; 60 at 90: {honest}; 300 at 90: {far}");
+            });
         }
 
         // An invited guest without the password: whether its welcome holds the key, and a tiny offline attack on it.
-        (bool, string) KeyInWelcome(PasswordKey key, string secret, bool steam)
+        (bool, string) KeyInWelcome(PasswordKey key, string secret)
         {
-            host.PasswordToGuests = steam;
             host.Invited = peer => true;
             byte[] welcome = null;
             var end = net.CreateEndpoint();
@@ -281,7 +373,6 @@ namespace KotH.Probes.Probes
                     welcome ??= data;
             });
             host.Invited = null;
-            host.PasswordToGuests = false;
             if (welcome == null)
                 return (false, "the invited guest was not welcomed");
             int at = welcome.AsSpan().IndexOf(key.Key);

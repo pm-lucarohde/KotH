@@ -1,13 +1,14 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using KotH.Client.Steam;
+using KotH.Shared.Net;
 
 namespace KotH.Client.Net
 {
     /// <summary>Talk between the players of a Steam round, straight to each other (SteamMesh): the chat's
-    /// lines and who is muted. A sender is named by the player its lobby member data ("netid") says it
-    /// plays, else by its Steam name. Muted members' lines never show. Game thread only.</summary>
+    /// lines and who is muted. Only players in the host's roster talk and hear: lines and voice from anyone
+    /// else (a member the round refused, one not yet welcomed) are dropped, and nothing goes to them. A sender
+    /// is named by the player the roster seats it as. Muted members' lines never show. Game thread only.</summary>
     public sealed class Comms
     {
         /// <summary>A chat line; Name null for a note of the game's own.</summary>
@@ -16,6 +17,7 @@ namespace KotH.Client.Net
         public const int Kept = 50;
 
         readonly SteamLobby lobby;
+        readonly LobbyRoster roster;
         readonly SteamMesh mesh;
         readonly Func<int, string> playerName;
         readonly List<Line> lines = new List<Line>();
@@ -23,9 +25,11 @@ namespace KotH.Client.Net
 
         /// <param name="lobby">Null: lines stay local (the chat's own notes, shots).</param>
         /// <param name="playerName">The name of the player with a NetId, null when there is none.</param>
-        public Comms(SteamLobby lobby, Func<int, string> playerName)
+        /// <param name="roster">Who plays, as the host wrote it (NetClient.Roster); null with no lobby.</param>
+        public Comms(SteamLobby lobby, Func<int, string> playerName, LobbyRoster roster = null)
         {
             this.lobby = lobby;
+            this.roster = roster;
             this.playerName = playerName;
             mesh = lobby != null ? new SteamMesh(lobby) : null;
         }
@@ -47,7 +51,18 @@ namespace KotH.Client.Net
             polledAt = now;
             if (lobby != null && now - mappedAt >= MapEveryMs)
                 Map(now);
-            mesh?.Poll(now, heard ??= Heard, VoiceHeard);
+            mesh?.Poll(now, heard ??= Heard, voiceIn ??= VoiceIn);
+        }
+
+        SteamMesh.VoiceHandler voiceIn;
+
+        // A seated player talks while this one is seated too; everyone else's voice is dropped.
+        bool Seated(ulong member) => roster != null && roster.Has(member) && roster.Has(SteamClient.SteamId);
+
+        void VoiceIn(ulong from, ReadOnlySpan<byte> packet)
+        {
+            if (Seated(from))
+                VoiceHeard?.Invoke(from, packet);
         }
 
         /// <summary>Gets every voice packet that came (VoiceChat's); null drops them.</summary>
@@ -59,7 +74,7 @@ namespace KotH.Client.Net
 
         void Heard(ulong from, string text)
         {
-            if (!muted.Contains(from))
+            if (Seated(from) && !muted.Contains(from))
                 Add(new Line(NameOf(from), text, polledAt, false));
         }
 
@@ -67,7 +82,7 @@ namespace KotH.Client.Net
         public bool Say(string text, string ownName, double now)
         {
             text = SteamMesh.Clean(text);
-            if (text.Length == 0 || mesh != null && !mesh.SendChat(text))
+            if (text.Length == 0 || mesh != null && !mesh.SendChat(text, members))
                 return false;
             Add(new Line(ownName, text, now, true));
             return true;
@@ -88,22 +103,18 @@ namespace KotH.Client.Net
             LastAt = line.At;
         }
 
-        /// <summary>The player a member plays, by its lobby member data; its Steam name when unknown.</summary>
+        /// <summary>The player the host's roster seats a member as; its Steam name when unknown.</summary>
         public string NameOf(ulong member)
-        {
-            if (int.TryParse(lobby.MemberData(member, "netid"), NumberStyles.None, CultureInfo.InvariantCulture, out int netId)
-                && playerName(netId) is { } name)
-                return name;
-            return SteamMesh.PersonaOf(member);
-        }
+            => roster?.NetIdOf(member) is int netId and not 0 && playerName(netId) is { } name ? name : SteamMesh.PersonaOf(member);
 
         /// <summary>The NetId a member plays, 0 when unknown (as of the last 2 s).</summary>
         public int NetIdOf(ulong member) => netIds.TryGetValue(member, out int id) ? id : 0;
 
-        /// <summary>The other members as of the last 2 s; read per frame without allocating.</summary>
+        /// <summary>The other seated members as of the last 2 s (none while this one is not seated); read per
+        /// frame without allocating.</summary>
         public IReadOnlyList<ulong> Members => members;
 
-        // Steam's member data is read as new strings: once in a while, not per frame.
+        // Steam's lobby is read as new lists: once in a while, not per frame.
         const double MapEveryMs = 2000.0;
         readonly Dictionary<ulong, int> netIds = new Dictionary<ulong, int>();
         readonly List<ulong> members = new List<ulong>();
@@ -114,10 +125,12 @@ namespace KotH.Client.Net
             mappedAt = now;
             lobby.Members(members);
             members.Remove(SteamClient.SteamId);
+            for (int i = members.Count - 1; i >= 0; i--)
+                if (!Seated(members[i]))
+                    members.RemoveAt(i);
             netIds.Clear();
             foreach (ulong member in members)
-                if (int.TryParse(lobby.MemberData(member, "netid"), NumberStyles.None, CultureInfo.InvariantCulture, out int id))
-                    netIds[member] = id;
+                netIds[member] = roster.NetIdOf(member);
         }
 
         public bool IsMuted(ulong member) => muted.Contains(member);

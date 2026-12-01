@@ -170,6 +170,9 @@ namespace KotH.Client.Steam
         /// <summary>The Steam account behind a peer; 0 when unknown.</summary>
         public ulong SteamIdOf(int peer) => steamOf.TryGetValue(peer, out ulong id) ? id : 0;
 
+        /// <summary>The peer a Steam account talks through; false when it has no session.</summary>
+        public bool TryPeerOf(ulong steamId, out int peer) => peerOf.TryGetValue(steamId, out peer);
+
         /// <summary>The host: whether the peer is a friend it invited (a private round lets them in).</summary>
         public bool Invited(int peer) => steamOf.TryGetValue(peer, out ulong id) && lobby.WasInvited(id);
 

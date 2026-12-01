@@ -8,10 +8,10 @@ using KotH.Shared.Net;
 
 namespace KotH.Client.Net
 {
-    /// <summary>Host changes over Steam. The lobby says who hosts ("host", the owner writes it) and who would
-    /// next ("next": the member with the least estimated ping to the others). The host hands over on a bad
-    /// line (median round trip over 90 ms for 10 s, the heir 25 ms better) and when it leaves; when it is
-    /// gone without a word (3 s silence) everyone turns to "next". The new host goes on from its final state.</summary>
+    /// <summary>Host changes over Steam. The host (lobby owner) writes who hosts ("host"), who would next ("next":
+    /// a seated player with the least estimated ping to the others) and who plays (LobbyRoster). It hands over on
+    /// a bad line (median round trip over 90 ms for 10 s, the heir 25 ms better) and when it leaves; gone without
+    /// a word (3 s silence), everyone turns to "next". The new host goes on from its final state.</summary>
     public sealed partial class NetClient
     {
         const double SilenceMs = 3000.0, ReconnectMs = 10000.0, BadLineMs = 10000.0, CooldownMs = 60000.0;
@@ -22,6 +22,15 @@ namespace KotH.Client.Net
         double resumedAt, badSince = double.NaN, changedAt = double.NegativeInfinity, nextHeir, nextHand, splitSince = double.NaN;
         string hostAtStart;               // the lobby's "host" when this side began hosting
         bool gaveUp;
+        double rosterAt = double.NegativeInfinity;
+        ulong keyedHeir;                  // the heir the password's key went to
+        readonly List<(int Peer, int NetId, bool Proven, bool Awaiting)> seats = new List<(int, int, bool, bool)>();
+        readonly List<LobbyRoster.Seat> seated = new List<LobbyRoster.Seat>();
+        readonly List<(ulong Member, ulong Says)> votes = new List<(ulong, ulong)>();
+
+        /// <summary>The players of the Steam round as its host wrote them (this side's own while it hosts):
+        /// chat, voice and claims trust only this.</summary>
+        public LobbyRoster Roster { get; } = new LobbyRoster();
 
         SteamTransport Steam => transport as SteamTransport;
 
@@ -31,7 +40,6 @@ namespace KotH.Client.Net
             {
                 Invited = peer => Steam?.Invited(peer) ?? false,
                 Claims = Claims,
-                PasswordToGuests = Steam != null,
             };
             host.Began += Founded;
             // A host change keeps the room the lobby says (the old host's choice), else the mode's most.
@@ -41,9 +49,9 @@ namespace KotH.Client.Net
             return host;
         }
 
-        // A peer that says it was this player: its lobby member data has to say the same.
+        // A peer that says it was this player: the old host's roster has to say the same.
         bool Claims(int peer, int netId)
-            => Steam is not { } steam || Lobby?.MemberData(steam.SteamIdOf(peer), "netid") == netId.ToString(CultureInfo.InvariantCulture);
+            => Steam is not { } steam || netId != 0 && Roster.NetIdOf(steam.SteamIdOf(peer)) == netId;
 
         static string Text(ulong id) => id.ToString(CultureInfo.InvariantCulture);
 
@@ -75,12 +83,16 @@ namespace KotH.Client.Net
             if (owner != me)
                 return;
             lobby.SetData("host", Text(me));
+            WriteRoster(lobby, me, now);
             if (now >= nextHeir)
             {
                 nextHeir = now + 5000.0;
                 ulong heir = Heir();
                 lobby.Heir = heir;
                 lobby.SetData("next", heir != 0 ? Text(heir) : "");
+                // A private round's key goes to the heir alone, and only if it typed the password itself.
+                if (heir != 0 && heir != keyedHeir && Roster.Proven(heir) && Steam.TryPeerOf(heir, out int peer) && Host.HandKey(peer))
+                    keyedHeir = heir;
             }
             WatchLine(lobby, me, now);
             Split(lobby, me, now);
@@ -105,22 +117,35 @@ namespace KotH.Client.Net
             HandTo(lobby, heir, now);
         }
 
-        // Everyone else went to another host (they thought this one gone): this one follows them.
+        // The host's players into the lobby, once a second when they changed: Steam id, NetId, password proven.
+        // An awaited player keeps the member the old roster gave its NetId.
+        void WriteRoster(SteamLobby lobby, ulong me, double now)
+        {
+            if (now - rosterAt < 1000.0)
+                return;
+            rosterAt = now;
+            Host.Seats(seats);
+            seated.Clear();
+            foreach ((int peer, int netId, bool proven, bool awaiting) in seats)
+            {
+                ulong member = peer == HostSession.LocalPeer ? me : awaiting ? Roster.MemberOf(netId) : Steam.SteamIdOf(peer);
+                if (member != 0)
+                    seated.Add(new LobbyRoster.Seat(member, netId, proven || Roster.Proven(member)));
+            }
+            if (Roster.Set(seated))
+                lobby.SetData(LobbyRoster.Key, Roster.Text);
+        }
+
+        // Everyone else went to another host (they thought this one gone): this one follows them. Only seated
+        // members vote, and it takes two of them: one member alone cannot talk the host away.
         void Split(SteamLobby lobby, ulong me, double now)
         {
-            ulong other = 0;
-            int others = 0;
-            bool agree = true;
+            votes.Clear();
             foreach (ulong m in lobby.Members())
-            {
-                if (m == me)
-                    continue;
-                others++;
-                ulong says = Id(lobby.MemberData(m, "host"));
-                agree &= says != 0 && says != me && (other == 0 || says == other);
-                other = says;
-            }
-            if (others == 0 || !agree || !lobby.Has(other))
+                if (m != me)
+                    votes.Add((m, Id(lobby.MemberData(m, "host"))));
+            ulong other = HostElection.Split(me, votes, Roster);
+            if (other == 0 || !lobby.Has(other))
             {
                 splitSince = double.NaN;
                 return;
@@ -142,12 +167,21 @@ namespace KotH.Client.Net
         void Guesting(SteamLobby lobby, SteamTransport steam, ulong me, ulong owner, double now)
         {
             ulong host = steam.HostId;
+            // The roster counts only as the host wrote it: while it owns the lobby. After it is gone the last one stays.
+            if (host != 0 && owner == host && now - rosterAt >= 1000.0)
+            {
+                rosterAt = now;
+                Roster.Read(lobby.Data(LobbyRoster.Key));
+                trustedNext = Id(lobby.Data("next"));
+            }
             bool lost = Session.HostLost || host != 0 && !lobby.Has(host)
                      || Session.Joined && now - Session.LastHeard > SilenceMs
                      || !Session.Joined && Session.ResumeNetId != 0 && now - resumedAt > ReconnectMs;
             if (lost && host != 0)
                 deadHosts.Add(host);
             ulong named = Id(lobby.Data("host"));
+            if (named != host && !Seated(named))
+                named = 0;   // whoever owns the lobby now can write anything; only a seated player may be named
             ulong want = !lost && named != 0 && !deadHosts.Contains(named) ? named : lost ? Successor() : host;
 
             // Steam's own choice of owner (after a crash) hands the lobby to the one we all went to.
@@ -164,44 +198,62 @@ namespace KotH.Client.Net
                 Retarget(want, now);
         }
 
-        // Who hosts once the host is gone: "next" as the host last named it, else the owner, else the
-        // smallest SteamID; never a host already lost.
+        // Who hosts once the host is gone: "next" as the host last named it (read while it owned the lobby),
+        // else the owner, else the smallest SteamID; never a host already lost, only a seated player.
         ulong Successor()
         {
             SteamLobby lobby = Lobby;
-            ulong next = Id(lobby.Data("next"));
-            if (next != 0 && !deadHosts.Contains(next) && lobby.Has(next))
+            ulong next = trustedNext;
+            if (next != 0 && !deadHosts.Contains(next) && lobby.Has(next) && Seated(next))
                 return next;
             ulong owner = lobby.Owner;
-            if (owner != 0 && !deadHosts.Contains(owner))
+            if (owner != 0 && !deadHosts.Contains(owner) && Seated(owner))
                 return owner;
             ulong least = 0;
             foreach (ulong m in lobby.Members())
-                if (!deadHosts.Contains(m) && (least == 0 || m < least))
+                if (!deadHosts.Contains(m) && Seated(m) && (least == 0 || m < least))
                     least = m;
             return least;
         }
 
-        /// <summary>The member the game would go to: the least mean estimated ping to the others (this
-        /// host left out), ties to the smaller SteamID; 0 when alone.</summary>
+        ulong trustedNext;   // the host's "next" as read while it owned the lobby
+
+        // In the roster, or no roster yet (a game that never had one).
+        bool Seated(ulong member) => member != 0 && (Roster.Count == 0 || Roster.Has(member));
+
+        /// <summary>The member the game would go to: a seated player, in a private round one that typed the
+        /// password first, then one whose reported location fits the round trip this host measured, then the
+        /// least mean estimated ping to the others (this host left out), ties to the smaller SteamID; 0 when alone.</summary>
         ulong Heir()
         {
             if (Lobby == null)
                 return 0;
             ulong me = SteamClient.SteamId, best = 0;
+            int bestRank = int.MaxValue;
             double bestMean = double.MaxValue;
+            bool keyed = Host?.Password != null;
             foreach (ulong m in Lobby.Members())
             {
-                if (m == me || deadHosts.Contains(m))
+                if (m == me || deadHosts.Contains(m) || !Roster.Has(m))
                     continue;
+                int rank = (keyed && !Roster.Proven(m) ? 2 : 0) + (Plausible(m) ? 0 : 1);
                 double mean = MeanPing(m, me);
-                if (best == 0 || mean < bestMean || mean == bestMean && m < best)
+                if (best == 0 || rank < bestRank || rank == bestRank && (mean < bestMean || mean == bestMean && m < best))
                 {
                     best = m;
+                    bestRank = rank;
                     bestMean = mean;
                 }
             }
             return best;
+        }
+
+        // Whether a member's reported location fits the round trip this host measures to it.
+        bool Plausible(ulong member)
+        {
+            if (Host == null || Steam is not { } steam || !steam.TryPeerOf(member, out int peer) || Location(member) is not { } at)
+                return true;
+            return HostElection.Plausible(SteamClient.EstimatePing(at), Host.RttOf(peer));
         }
 
         // A member's mean estimated ping to the others but one; MaxValue when nothing is known.
@@ -238,6 +290,8 @@ namespace KotH.Client.Net
             Steam.HostNow();
             Host = NewHost(now);
             Host.Resume(from, now);
+            // A private round whose key this side never got: closed to newcomers, open to who returns or is invited.
+            Host.Closed = Lobby?.Private == true && from.Password == null;
             hostAtStart = Lobby.Data("host");
             PeerSession old = Session;
             Session = new PeerSession(old, Host.LocalTransport, founder: true, now);

@@ -32,7 +32,7 @@ namespace KotH.Client.Net
         {
             Lobby = lobby;
             if (lobby != null)
-                Comms = new Comms(lobby, id => Session.BodyOf(id)?.Entity?.Name);
+                Comms = new Comms(lobby, id => Session.BodyOf(id)?.Entity?.Name, Roster);
             this.world = world;
             this.sampleLocal = sampleLocal;
             name = options.Name;

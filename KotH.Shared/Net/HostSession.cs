@@ -52,6 +52,7 @@ namespace KotH.Shared.Net
             public int SentThrough = -1;
             public double LastResend;
             public double LastRepair = double.MinValue;
+            public bool Proven;   // came in with the password's proof
 
             // Round trip as the host sees it: from a tick going final to its
             // acknowledgement, the least of the recent ones.
@@ -149,9 +150,9 @@ namespace KotH.Shared.Net
         /// <summary>Whether a peer may enter a private round without the password (a friend the host invited).</summary>
         public Func<int, bool> Invited { get; set; }
 
-        /// <summary>Whether welcomes carry the password's key, so a later host can check passwords: Steam lobbies
-        /// only (a host change needs it); Direct IP never hands it out.</summary>
-        public bool PasswordToGuests { get; set; }
+        /// <summary>A private round taken over without its password's key (the heir never typed it): only
+        /// returning players (Claims) and friends this host invites get in.</summary>
+        public bool Closed { get; set; }
 
         // Wrong proofs per peer (a Steam id stays one peer) and their times in the last minute: past
         // either limit no new challenge goes out, so nobody can guess the password online for long.
@@ -624,20 +625,51 @@ namespace KotH.Shared.Net
             Send(peer, reliable: true);
         }
 
-        // A private round lets in its host's own peer, who proves the password on the nonce it was given,
-        // or an invited friend.
-        bool Admitted(int peer, ReadOnlySpan<byte> proof)
+        // A private round lets in its host's own peer, an invited friend, or a peer that proves the password
+        // on the nonce it was given (proven: it knows the password); a closed one only the first two.
+        bool Admitted(int peer, ReadOnlySpan<byte> proof, out bool proven)
         {
-            if (Password == null || peer == LocalPeer || (Invited?.Invoke(peer) ?? false))
+            proven = peer == LocalPeer && Password != null;
+            if (peer == LocalPeer || (Invited?.Invoke(peer) ?? false))
                 return true;
+            if (Password == null)
+                return !Closed;
             if (!nonces.Remove(peer, out byte[] nonce))
                 return false;
             if (Password.Check(nonce, proof))
-                return true;
+                return proven = true;
             wrongProofs[peer] = wrongProofs.GetValueOrDefault(peer) + 1;
             recentWrong.Enqueue(now);
             return false;
         }
+
+        /// <summary>A private round's key to the heir (a peer that proved the password; the caller decides), so
+        /// it can check passwords once it hosts. False when there is no key or no such playing peer.</summary>
+        public bool HandKey(int peer)
+        {
+            if (Password == null || peer == LocalPeer || !clients.TryGetValue(peer, out Client c) || c.IsBot || c.Phase != Phase.Playing)
+                return false;
+            outgoing.Clear();
+            var w = new Writer(outgoing);
+            w.Byte((byte)MsgType.Key);
+            w.Bytes(Password.Salt);
+            w.Bytes(Password.Key);
+            Send(peer, reliable: true);
+            return true;
+        }
+
+        /// <summary>The players in the game for the lobby's roster: peer (LocalPeer: the own), NetId, whether
+        /// it proved the password, and whether it is still awaited after a host change (its peer means nothing).</summary>
+        public void Seats(List<(int Peer, int NetId, bool Proven, bool Awaiting)> into)
+        {
+            into.Clear();
+            foreach (Client c in clients.Values)
+                if (!c.IsBot && c.Phase != Phase.Left)
+                    into.Add((c.Peer, c.NetId, c.Proven || c.Peer == LocalPeer && Password != null, c.Awaiting));
+        }
+
+        /// <summary>The least recent round trip to a peer in milliseconds, NaN when unknown.</summary>
+        public double RttOf(int peer) => clients.TryGetValue(peer, out Client c) && c.RttSamples.Count > 0 ? c.Rtt : double.NaN;
 
         // Too many wrong proofs from this peer, or from everyone in the last minute.
         bool Guessing(int peer)
@@ -672,7 +704,7 @@ namespace KotH.Shared.Net
             }
             if (r.Failed || Refused(peer, build))
                 return;
-            if (!Admitted(peer, proof))
+            if (!Admitted(peer, proof, out bool proven))
             {
                 Reject(peer, RejectReason.Password);
                 return;
@@ -682,7 +714,7 @@ namespace KotH.Shared.Net
             var c = new Client
             {
                 Peer = peer, NetId = nextNetId++, Slot = FreeSlot(), Name = name, Look = look, Wish = wish,
-                Phase = Phase.Waiting, EchoTime = sent, EchoReceived = now,
+                Phase = Phase.Waiting, EchoTime = sent, EchoReceived = now, Proven = proven,
             };
             clients[peer] = c;
             Players++;
@@ -943,8 +975,8 @@ namespace KotH.Shared.Net
                 w.Byte(generation);
                 w.Byte((byte)Stage);
                 w.Text(nextMap ?? "");
-                // A private round's key, so whoever hosts after a host change can check passwords.
-                bool handKey = Password != null && PasswordToGuests;
+                // The own peer keeps the key for a later host change; a guest gets it only as heir (HandKey).
+                bool handKey = Password != null && isFounder;
                 w.Byte(handKey ? (byte)1 : (byte)0);
                 if (handKey)
                 {

@@ -33,15 +33,15 @@ namespace KotH.Client.Steam
 
         public SteamMesh(SteamLobby lobby) => this.lobby = lobby;
 
-        /// <summary>Sends a chat line to every other member; false when there is nothing to send.</summary>
-        public bool SendChat(string text)
+        /// <summary>Sends a chat line to these members (the seated others); false when there is nothing to send.</summary>
+        public bool SendChat(string text, IReadOnlyList<ulong> to)
         {
             text = Clean(text);
             if (text.Length == 0 || lobby.Id == 0)
                 return false;
             int length = Encoding.UTF8.GetBytes(text, chatOut);
-            foreach (ulong member in lobby.Members())
-                if (member != SteamClient.SteamId)
+            foreach (ulong member in to)
+                if (member != SteamClient.SteamId && lobby.Has(member))
                     Send(member, chatOut.AsSpan(0, length), Reliable, ChatChannel);
             return true;
         }

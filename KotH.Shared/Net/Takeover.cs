@@ -23,7 +23,8 @@ namespace KotH.Shared.Net
         public MatchStage Stage;
         public string NextMap;
 
-        /// <summary>A private round's key, as the old host's welcome gave it; null for an open round.</summary>
+        /// <summary>A private round's key, as the old host handed it to its heir; null for an open round or a
+        /// peer that never got it (the new host then closes a private round, HostSession.Closed).</summary>
         public PasswordKey Password;
     }
 }
