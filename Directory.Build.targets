@@ -1,4 +1,21 @@
 <Project>
+  <!-- Valve's Steam API beside the game must be the one ThirdParty/Steamworks/README.md names: a swapped
+       library would run with the game's rights. (DLSS: Tools/dlss/fetch.sh checks its SHA256SUMS.) -->
+  <Target Name="KotHCheckSteamApi" BeforeTargets="Build"
+          Condition="'$(MSBuildProjectName)' == 'KotH.Linux' or '$(MSBuildProjectName)' == 'KotH.Windows'">
+    <ItemGroup>
+      <KotHSteamApi Include="$(MSBuildThisFileDirectory)ThirdParty/Steamworks/linux64/libsteam_api.so"
+                    Expected="eb2dd015b84177cf4f4326fe578aab375fd8931bbbd719c7492420d9777007fe" />
+      <KotHSteamApi Include="$(MSBuildThisFileDirectory)ThirdParty/Steamworks/win64/steam_api64.dll"
+                    Expected="e6d9bafb9a41e42fba7b21553db49f8719027af3f0deb23ff86cfc44d60e776d" />
+    </ItemGroup>
+    <GetFileHash Files="@(KotHSteamApi)" Algorithm="SHA256">
+      <Output TaskParameter="Items" ItemName="KotHSteamApiHashed" />
+    </GetFileHash>
+    <Error Condition="'%(KotHSteamApiHashed.FileHash)' != '%(KotHSteamApiHashed.Expected)'"
+           Text="%(KotHSteamApiHashed.Identity): SHA-256 %(KotHSteamApiHashed.FileHash), expected %(KotHSteamApiHashed.Expected) (ThirdParty/Steamworks/README.md)" />
+  </Target>
+
   <!-- A NativeAOT binary carries all managed code itself and its symbols in
        the .dbg file; the libraries' XML docs and PDBs next to it are dead weight. -->
   <PropertyGroup Condition="'$(PublishAot)' == 'true'">

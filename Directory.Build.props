@@ -7,6 +7,11 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <Deterministic>true</Deterministic>
     <NuGetAuditMode>direct</NuGetAuditMode>
+    <!-- packages.lock.json per project: every package, also the transitive ones, with its content hash;
+         a restore that finds another content fails (NU1403). Update with dotnet restore force-evaluate. -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <!-- Restore for both targets always, so a Linux and a Windows build write the same lock file. -->
+    <RuntimeIdentifiers>linux-x64;win-x64</RuntimeIdentifiers>
     <!-- One instruction set for every NativeAOT build. The simulation's floats
          depend on it: AVX2/FMA code rounds differently from SSE code. Luca's
          choice: x86-64-v2 (SSE4.2), so older CPUs run it too. A JIT build on
