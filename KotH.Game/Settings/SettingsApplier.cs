@@ -1,5 +1,6 @@
 using System;
 using KotH.Client.Net;
+using KotH.Client.Rendering;
 using KotH.Client.Rendering.Dlss;
 using Stride.Core;
 using Stride.Engine;
@@ -50,6 +51,7 @@ namespace KotH.Client.Settings
             {
                 manager.SynchronizeWithVerticalRetrace = VSync(s);
                 manager.ApplyChanges();
+                SwapchainImages.SetVSync(manager.GraphicsDevice, VSync(s));
             }
         }
 

@@ -33,6 +33,20 @@ namespace KotH.Client.Rendering
             }
         }
 
+        /// <summary>V-Sync on (Fifo) or off: Stride picks the present mode only when it makes a swapchain, and
+        /// ApplyChanges keeps the old one at the same size, so the swapchain is made again here.</summary>
+        public static void SetVSync(GraphicsDevice graphicsDevice, bool on)
+        {
+            PresentInterval interval = on ? PresentInterval.One : PresentInterval.Immediate;
+            if (graphicsDevice?.Presenter is not SwapChainGraphicsPresenter presenter || presenter.PresentInterval == interval)
+                return;
+            presenter.PresentInterval = interval;
+            PresentationParameters d = presenter.Description;
+            graphicsDevice.Begin();
+            Recreate(presenter, d.BackBufferWidth, d.BackBufferHeight, d.BackBufferFormat);
+            graphicsDevice.End();
+        }
+
         [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "RecreateBackBuffer")]
         static extern void Recreate(SwapChainGraphicsPresenter presenter, int width, int height, PixelFormat format);
 
