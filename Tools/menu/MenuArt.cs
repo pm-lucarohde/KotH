@@ -351,21 +351,17 @@ static Pts LeafShape(double length, double width, double turn)
     return [.. pts.Select(p => (p.X * c - p.Y * s, p.X * s + p.Y * c))];
 }
 
-// "KotH – King of the Hill": fat cream letters with a bevelled face, a brown rim and a deep brown
+// "King of the Hill": fat cream letters with a bevelled face, a brown rim and a deep brown
 // extrusion, the dots of both i as little caps, "of the" small on a green leaf of its own depth.
-// The game's short name stands between the two lines; the long one moves right by its length.
 PilImage Logo()
 {
-    var big = new PilFont(fontPath, 135 * S);
-    var small = new PilFont(fontPath, 50 * S);
-    const string name = "KotH –";
-    int shift = 10 + Py.Round(big.GetLength(name + " ") / S) - 50;
-    int w = 680 + shift, h = 300;
+    const int w = 680, h = 300;
     PilImage img = Canvas(w, h);
     var size = SizeOf(img);
     int p = Pad * S;
-    (string Word, int X, int Y)[] words =
-        [(name, p + 10 * S, p + 74 * S), ("Kıng", p + (50 + shift) * S, p + 4 * S), ("Hıll", p + (260 + shift) * S, p + 144 * S)];
+    var big = new PilFont(fontPath, 135 * S);
+    var small = new PilFont(fontPath, 50 * S);
+    (string Word, int X, int Y)[] words = [("Kıng", p + 50 * S, p + 4 * S), ("Hıll", p + 260 * S, p + 144 * S)];
 
     PilImage text = Mask(size);
     var td = new PilDraw(text);
@@ -375,7 +371,7 @@ PilImage Logo()
     PilImage rim = text.MaxFilter(2 * 6 * S + 1).GaussianBlur(0.7 * S);
 
     // The leaf behind "Hıll", with "of the" on it.
-    int lx = p + (46 + shift) * S, ly = p + 204 * S;
+    int lx = p + 46 * S, ly = p + 204 * S;
     PilImage leaf = Mask(size);
     new PilDraw(leaf).Polygon([.. LeafShape(196 * S, 64 * S, -0.08).Select(q => (lx + q.X, ly + q.Y))], [255]);
     leaf = leaf.GaussianBlur(0.7 * S);
@@ -413,7 +409,7 @@ PilImage Logo()
     Put(img, Flat(size, white, 230), lit);
     Put(img, Flat(size, [150, 96, 52], 170), dark);
 
-    foreach (var (word, x, y) in words.Where(t => t.Word.Contains('ı')))
+    foreach (var (word, x, y) in words)
     {
         // The dotless i's top: put the cap a little above its stem.
         string pre = word[..word.IndexOf('ı')];
