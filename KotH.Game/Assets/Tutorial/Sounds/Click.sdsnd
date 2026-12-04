@@ -1,0 +1,7 @@
+!Sound
+Id: 55DBD02E-7990-4163-8B64-69F2C377E180
+SerializedVersion: {Stride: 2.0.0.0}
+Tags: []
+Source: !file ../../../Resources/Tutorial/Click.wav
+StreamFromDisk: false
+Spatialized: false

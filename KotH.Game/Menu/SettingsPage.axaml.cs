@@ -24,6 +24,12 @@ namespace KotH.Client.Menu
         /// <summary>Back was chosen.</summary>
         public event Action BackRequested;
 
+        /// <summary>Replay tutorial was chosen (Input tab, only where <see cref="TutorialOffered"/>).</summary>
+        public event Action TutorialRequested;
+
+        /// <summary>The main menu's page offers the tutorial; the pause menu's greys it out.</summary>
+        public bool TutorialOffered { get; set; }
+
         readonly Border[] tabs = new Border[TabKeys.Length];
         readonly TextBlock[] tabLabels = new TextBlock[TabKeys.Length];
         List<SettingRow>[] rows;
@@ -78,6 +84,8 @@ namespace KotH.Client.Menu
         void BuildRows()
         {
             rows = new[] { SoundRows(), GraphicsRows(), InputRows(), GamepadRows() };
+            rows[2].AddRange(TutorialRows());
+            rows[3].AddRange(TutorialRows());
             foreach (List<SettingRow> list in rows)
                 foreach (SettingRow row in list)
                 {
@@ -344,6 +352,15 @@ namespace KotH.Client.Menu
             new KeyRow(Loc.T("settings.input.chat"), Binding.Chat, Loc.T("settings.input.chat.note")),
             new KeyRow(Loc.T("settings.input.ptt"), Binding.PushToTalk, Loc.T("settings.input.ptt.note")),
             new KeyRow(Loc.T("settings.input.scoreboard"), Binding.Scoreboard),
+        };
+
+        SettingRow[] TutorialRows() => new SettingRow[]
+        {
+            new HeadingRow(Loc.T("tutorial.settings.heading")),
+            new ActionRow(Loc.T("tutorial.settings.replay"), Loc.T("tutorial.settings.play"), () => TutorialRequested?.Invoke())
+            {
+                Locked = _ => TutorialOffered ? null : Loc.T("tutorial.settings.menu_only"),
+            },
         };
 
         static List<SettingRow> GamepadRows() => new List<SettingRow>

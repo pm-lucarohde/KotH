@@ -19,12 +19,12 @@ Tools/publish_aot.sh [linux|server|probes]   # NativeAOT -> Bin/{Linux,Server,Pr
 - AOT links in the distrobox `aot`; ILC sometimes crashes, then rerun; always `--no-incremental` (else an old scene
   bundle). After new materials/effects/scenes: `Tools/effects/record.sh`. JIT = AOT only with `DOTNET_EnableAVX=0`. Shipping: `Tools/release.sh` (no `koth.dev`, symbols to `.work/symbols`).
 - Client: no arguments = main menu, `--offline` alone; `--host`/`--join ADDRESS[:PORT]`, `--name`, `--port`,
-  `--min-players`, `--bots N`, `--mode duo|trio|squad`, `--display N`, `--map NAME`, `--map-file DIR`, `--fps N`, `--dlss MODE`. Two clients: `Tools/two_clients.sh`.
+  `--min-players`, `--bots N`, `--mode duo|trio|squad`, `--tutorial` (the course), `--display N`, `--map NAME`, `--map-file DIR`, `--fps N`, `--dlss MODE`. Two clients: `Tools/two_clients.sh`.
 - Server: real time, `--seconds N` or `--ticks N` (fast, exact end state), `--rounds N` (outcomes); `--map`, `--bots`, `--mode …`, load test `--bodies N`
   (`--map Test`); network `--host`/`--join`/`--bot` (`NetPlay.cs`). Traces `KOTH_TRACE=BotName`, `KOTH_FALLS=1`.
 - Test aids (dev builds only: `koth.dev` beside the exe or `KOTH_DEV=1`; `KotHApp.cs` fields, times from the end of the load screen): `KOTH_SHOT=shot.png` (+ `_SECONDS`, `_YAW`,
   `_AT`, `_THIRD=N` (> 1: metres), `_MOVE`, `_BLASTER`, `_FIRE`, `_VIDEO`, `_CROP=x,y,w,h` (every frame) …), `KOTH_HEADLESS=1`, `KOTH_X11=1` (XWayland, else native Wayland), `KOTH_SIZE`, `KOTH_MUSIC_VOLUME=0` (mute), `KOTH_EFFECTLOG`,
-  `KOTH_POSLOG`, `KOTH_SHADOWLOG=1` (tiles); menu shots `KOTH_SHOT_MENU`, `_PAUSE`, `_HUD=banner|xp|xp0|board` (XP card, Tab list), `_CHAT=text`, `_TALK=1`, `_LOAD`, `_INTRO=1` (studio intro and splash, headless too), `_SETTINGS=tab`, `_MENU_PART=n` (Customize tab), `_APPLY=s:x.toml`, `_SOCIAL=board|sample`, `_FIND_DROP=n`; `KOTH_XP=N` (shows), `KOTH_SHOT_LOOK=hex,..,champignon,glow,stars` (`_ALL=1`: every figure), `KOTH_XP_SOLO=1`; `KOTH_SETTINGS`;
+  `KOTH_POSLOG`, `KOTH_SHADOWLOG=1` (tiles); menu shots `KOTH_SHOT_MENU`, `_PAUSE`, `_HUD=banner|xp|xp0|board` (XP card, Tab list), `_CHAT=text`, `_TALK=1`, `_LOAD`, `_INTRO=1` (studio intro and splash, headless too), `_SETTINGS=tab`, `_MENU_PART=n` (Customize tab), `_APPLY=s:x.toml`, `_SOCIAL=board|sample`, `_FIND_DROP=n`, `KOTH_SHOT_TUTORIAL=prompt|yes|bubble:N|station:N|finish`; `KOTH_XP=N` (shows), `KOTH_SHOT_LOOK=hex,..,champignon,glow,stars` (`_ALL=1`: every figure), `KOTH_XP_SOLO=1`; `KOTH_SETTINGS`;
   start log `~/.local/share/KotH/logs` (always), `KOTH_START_AWAY=focus|minimize` (`.work/startup/real.sh`); `KOTH_FRAMELOG=f`
   (+`_SECONDS`, `KOTH_VKTIMES=1`; `f.gc` per collection, `KOTH_GCLATENCY`), `KOTH_GPULOG`, `KOTH_SHOT_PILOT=1` (bot pilot, `.work/perf/round.sh`); voice `KOTH_VOICE_LOOPBACK=m` (+`_HOLD=1`); still shots `KOTH_SHOT_STILL=1`, `KOTH_HIDE`, `KOTH_MAPCULL`;
   pipelines `KOTH_PIPELINE_SALT=n` (all cold, as a new build), `KOTH_PIPELINEWARM=0`; Windows `KOTH_MAILBOX=1`, `.work/perf/round.ps1` (`-Present`).
@@ -34,7 +34,7 @@ No unit tests; probes against the frozen Unity reference, exit 0 = passed (known
 
 ```bash
 Bin/Probes/aot/KotH.Probes <worldquery|rotation|slopejump|crest|impact|jumpheight|slide|sprint|melee|blaster|dash|step|
-  determinism|clock|stairrun|rampfoot|crouchedge|edgeslip|ladder|knockback|thirdperson|wallknock|capture|chain|netstate|netplay|hostile|custommap|progress|bots>
+  determinism|clock|stairrun|rampfoot|crouchedge|edgeslip|ladder|knockback|thirdperson|wallknock|capture|chain|netstate|netplay|hostile|custommap|progress|tutorial|bots>
 Bin/Probes/aot/KotH.Probes determinism hashes   # hash chain 28366336E685DE48
 Bin/Probes/aot/KotH.Probes bots climb 12        # MountDestiny, mean ≤ 140 s; also bots stats 12, bots jumplab, bots duel 600 (fixed holder)
 .work/tools/climb_many.sh DIR 8 13 && dotnet run .work/tools/climb_many.cs -- DIR   # 104 seeds, each bot

@@ -1,0 +1,7 @@
+!Sound
+Id: BA47D40E-30B5-4D24-8B9F-BCE7ED61EBEC
+SerializedVersion: {Stride: 2.0.0.0}
+Tags: []
+Source: !file ../../../Resources/Tutorial/Key4.wav
+StreamFromDisk: false
+Spatialized: false

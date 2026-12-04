@@ -75,6 +75,12 @@ namespace KotH.Client.Net
         /// KOTH_SHOT_MENU asks for the menu.</summary>
         public bool ShowsMenu;
 
+        /// <summary>A shot or headless test run (KOTH_SHOT, KOTH_HEADLESS): nothing waits for an answer.</summary>
+        public bool Test;
+
+        /// <summary>--tutorial: straight into the tutorial's course, no menu.</summary>
+        public bool Tutorial;
+
         static LaunchOptions current;
 
         /// <summary>The options of this process, read once from its command line.</summary>
@@ -147,7 +153,9 @@ namespace KotH.Client.Net
                         o.Look.TrailShape = o.SavedLook.TrailShape = (byte)(shape + 1);
             }
             bool test = Environment.GetEnvironmentVariable("KOTH_SHOT") != null || Environment.GetEnvironmentVariable("KOTH_HEADLESS") == "1";
-            o.ShowsMenu = !o.Networked && !o.Offline && (!test || Environment.GetEnvironmentVariable("KOTH_SHOT_MENU") == "1");
+            o.Test = test;
+            o.Tutorial = Array.IndexOf(args, "--tutorial") >= 0 && !o.Networked;
+            o.ShowsMenu = !o.Networked && !o.Offline && !o.Tutorial && (!test || Environment.GetEnvironmentVariable("KOTH_SHOT_MENU") == "1");
             return o;
         }
 

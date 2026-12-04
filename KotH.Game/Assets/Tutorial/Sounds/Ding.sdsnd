@@ -1,0 +1,7 @@
+!Sound
+Id: EE2E532F-143B-4D9B-AFB8-59F8E3273752
+SerializedVersion: {Stride: 2.0.0.0}
+Tags: []
+Source: !file ../../../Resources/Tutorial/Ding.wav
+StreamFromDisk: false
+Spatialized: false

@@ -1,0 +1,7 @@
+!Sound
+Id: 39DF950B-3800-4604-AA26-387CC6F81B1D
+SerializedVersion: {Stride: 2.0.0.0}
+Tags: []
+Source: !file ../../../Resources/Tutorial/Key3.wav
+StreamFromDisk: false
+Spatialized: false

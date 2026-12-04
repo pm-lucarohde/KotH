@@ -26,6 +26,11 @@ namespace KotH.Client.Settings
         // UI language code ("" = auto-detect from Steam, else "en", "de", ...).
         public string Language = "";
 
+        // The tutorial (Settings, Input replays it): offered once at the first menu, and the parkour's best time
+        // in seconds, 0 before the first finish. No reset touches them.
+        public bool TutorialSeen;
+        public float TutorialBest;
+
         // Sound, 0 to 1 (0.8 today's loudness); devices by OpenAL's name, empty the system's.
         public float Overall = 0.8f, Effects = 0.8f, Music = 0.8f, Ambient = 0.8f, Voice = 0.8f;
         public string OutputDevice = "", InputDevice = "";

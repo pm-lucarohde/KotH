@@ -37,6 +37,9 @@ namespace KotH.Client.Match
         [DataMemberIgnore] public HillMatch Match { get; set; }
         [DataMemberIgnore] public SimulationBody Self { get; set; }
 
+        /// <summary>The look without a round (the tutorial's zone): used instead of the match's when set.</summary>
+        [DataMemberIgnore] public Func<ZoneLook> LookOf { get; set; }
+
         /// <summary>The HUD's colours, so rails and status text always agree.</summary>
         [DataMemberIgnore] public HillBoard Board { get; set; }
 
@@ -59,7 +62,7 @@ namespace KotH.Client.Match
 
         public override void Update()
         {
-            if (Zone == null || Match == null || Cube == null)
+            if (Zone == null || Match == null && LookOf == null || Cube == null)
                 return;
 
             // A map change in-process wires another zone: the old rails go (Luca: the lobby's
@@ -72,7 +75,7 @@ namespace KotH.Client.Match
                 shown = (ZoneLook)(-1);
             }
 
-            ZoneLook look = HillBoard.Look(Match, Self);
+            ZoneLook look = LookOf?.Invoke() ?? HillBoard.Look(Match, Self);
             if (look == shown)
                 return;
             shown = look;

@@ -1,0 +1,7 @@
+!Sound
+Id: AB1365C8-3DBF-4898-B6BE-2CC5F7E64A24
+SerializedVersion: {Stride: 2.0.0.0}
+Tags: []
+Source: !file ../../../Resources/Tutorial/Key1.wav
+StreamFromDisk: false
+Spatialized: false

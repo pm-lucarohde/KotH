@@ -1,3 +1,4 @@
+using System;
 using System.Diagnostics;
 using System.Linq;
 using Stride.Core.Mathematics;
@@ -18,6 +19,22 @@ namespace KotH.Client.Rendering
 
         /// <summary>Seconds between two scene frames; 0 draws the scene every frame, straight into the back buffer.</summary>
         public double Interval { get; set; }
+
+        /// <summary>How far the scene's picture is darkened (needs Interval &gt; 0): 0 not, 1 hidden, and then
+        /// the scene is not drawn at all; the back buffer shows <see cref="Backdrop"/>, the overlay stays.</summary>
+        public float BackdropBlack { get; set; }
+
+        /// <summary>What a hidden scene leaves: black, or white for the tutorial's browser page.</summary>
+        public Color4 Backdrop { get; set; } = new Color4(0f, 0f, 0f, 1f);
+
+        /// <summary>Both at once: how far the scene is hidden, and behind what.</summary>
+        public void SetBackdrop(float amount, Color4 backdrop)
+        {
+            BackdropBlack = amount;
+            Backdrop = backdrop;
+        }
+
+        bool Hidden => BackdropBlack >= 0.999f && Interval > 0.0;
 
         Texture color, depth;
         long next;
@@ -119,6 +136,9 @@ namespace KotH.Client.Rendering
                 if (due)
                     next = now - next > step ? now + step : next + step;
             }
+            // Hidden, the scene is left out as between two limited frames (the overlay still draws).
+            if (Hidden && color != null)
+                due = false;
             if (due)
                 Child?.Collect(context);
             if (overlay != null)
@@ -180,7 +200,13 @@ namespace KotH.Client.Rendering
                     Child.Draw(drawContext);
                 }
             drawContext.CommandList.SetRenderTargetAndViewport(backDepth, back);
-            drawContext.GraphicsContext.DrawTexture(color, BlendStates.Opaque);
+            if (Hidden)
+                drawContext.CommandList.Clear(back, Backdrop);
+            else
+            {
+                float shown = 1f - Math.Clamp(BackdropBlack, 0f, 1f);
+                drawContext.GraphicsContext.DrawTexture(color, new Color4(shown, shown, shown, 1f), BlendStates.Opaque);
+            }
             DrawOverlay(drawContext);
         }
 

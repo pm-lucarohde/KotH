@@ -94,6 +94,10 @@ namespace KotH.Client.Audio
         /// <summary>Test aid: every volume here times this, 0 silent.</summary>
         [DataMemberIgnore] public float Master { get; set; } = 1f;
 
+        /// <summary>True while the ambience should be silent (the tutorial, Luca); it fades out and back in.</summary>
+        [DataMemberIgnore] public Func<bool> Silenced { get; set; }
+        float hush = 1f;
+
         // Instances of every sound are kept and reused: a new one per step
         // would load the audio thread with creations and disposals.
         const int Voices = 6;
@@ -140,7 +144,11 @@ namespace KotH.Client.Audio
                 StartAmbience();
             }
             else
-                ambient.Volume = AmbientVolume * Master * PlayerSettings.Gain(ClientSettings.Applied.Ambient);
+            {
+                float step = (float)Game.UpdateTime.Elapsed.TotalSeconds;
+                hush = Silenced?.Invoke() == true ? MathF.Max(0f, hush - step) : MathF.Min(1f, hush + step);
+                ambient.Volume = AmbientVolume * Master * PlayerSettings.Gain(ClientSettings.Applied.Ambient) * hush;
+            }
         }
 
         void StartAmbience() => Guard(() =>
@@ -151,7 +159,7 @@ namespace KotH.Client.Audio
             old?.Dispose();
             ambient = Ambient.CreateInstance();
             ambient.IsLooping = true;
-            ambient.Volume = AmbientVolume * Master * PlayerSettings.Gain(ClientSettings.Applied.Ambient);
+            ambient.Volume = AmbientVolume * Master * PlayerSettings.Gain(ClientSettings.Applied.Ambient) * hush;
             ambient.Play();
             watch.Started();
         });

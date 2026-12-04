@@ -1,0 +1,7 @@
+!Sound
+Id: 6569B213-BE95-44B2-AC6C-F50514494A34
+SerializedVersion: {Stride: 2.0.0.0}
+Tags: []
+Source: !file ../../../Resources/Tutorial/Fanfare.wav
+StreamFromDisk: false
+Spatialized: false

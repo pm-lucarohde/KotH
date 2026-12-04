@@ -1,0 +1,7 @@
+!Sound
+Id: 892FDA8C-2E9C-4846-AA78-C2AB3527F87D
+SerializedVersion: {Stride: 2.0.0.0}
+Tags: []
+Source: !file ../../../Resources/Tutorial/Key2.wav
+StreamFromDisk: false
+Spatialized: false

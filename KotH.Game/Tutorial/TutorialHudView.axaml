@@ -1,0 +1,53 @@
+<!-- The tutorial course's HUD: the station's banner on top (step, what to do with the keys as bound, how far),
+     the parkour's clock under it and the result card at the finish. Parts as in HudView, placed by
+     TutorialCourseView; units of 1080, the HUD's glass (HudTheme). -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="KotH.Client.Tutorial.TutorialHudView"
+             x:CompileBindings="True">
+    <Panel Name="Parts">
+        <!-- The glass grows with the text (two lines in long languages), the part leaves it room -->
+        <Grid Name="BannerPart" Width="980" Height="236">
+            <Border Name="BannerGlass" Classes="Glass" Margin="20" CornerRadius="18" VerticalAlignment="Top" Padding="32,14,32,12">
+                <StackPanel Spacing="6">
+                    <StackPanel Orientation="Horizontal" Spacing="16">
+                        <TextBlock Name="Step" Classes="Hud" Foreground="#F2C25C" FontSize="21" Text="Step 1 / 9" />
+                        <TextBlock Name="Title" Classes="Hud" FontSize="27" FontWeight="Bold" Text="Walk" />
+                    </StackPanel>
+                    <TextBlock Name="Text" Classes="Hud" FontSize="23" TextWrapping="Wrap" MaxLines="2"
+                               TextTrimming="CharacterEllipsis" Text="Walk with W A S D." />
+                    <TextBlock Name="GoalLine" Classes="Hud Soft" FontSize="20" Text="" />
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <Grid Name="TimerPart" Width="360" Height="96">
+            <Border Classes="Glass" Margin="16" CornerRadius="16" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="18" FlowDirection="LeftToRight">
+                <TextBlock Name="ClockLine" Classes="Hud" FontSize="38" FontWeight="Bold" Text="0:30.0" />
+                <TextBlock Name="BestLine" Classes="Hud Soft" FontSize="19" Text="" />
+            </StackPanel>
+        </Grid>
+
+        <Grid Name="ResultPart" Width="700" Height="340">
+            <Border Classes="Glass" Margin="24" CornerRadius="20">
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                        <GradientStop Offset="0" Color="#EB1F252E" />
+                        <GradientStop Offset="1" Color="#E60D1015" />
+                    </LinearGradientBrush>
+                </Border.Background>
+            </Border>
+            <StackPanel Margin="60,52,60,48" Spacing="12" HorizontalAlignment="Center">
+                <TextBlock Name="ResultTitle" Classes="Hud" Foreground="#F2C25C" FontSize="36" FontWeight="Bold"
+                           HorizontalAlignment="Center" Text="Congratulations, Json!" />
+                <TextBlock Name="ResultTime" Classes="Hud" FontSize="30" HorizontalAlignment="Center" Text="Your time: 0:31.2" />
+                <TextBlock Name="ResultBest" Classes="Hud Soft" FontSize="22" HorizontalAlignment="Center" Text="Best: 0:29.8" />
+                <TextBlock Name="ResultAgain" Classes="Hud" FontSize="22" HorizontalAlignment="Center" Margin="0,14,0,0"
+                           Text="Enter: again" />
+                <TextBlock Name="ResultLeave" Classes="Hud Soft" FontSize="19" HorizontalAlignment="Center"
+                           Text="Esc: leave the tutorial" />
+            </StackPanel>
+        </Grid>
+    </Panel>
+</UserControl>

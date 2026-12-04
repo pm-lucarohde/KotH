@@ -12,6 +12,7 @@ using KotH.Client.Player;
 using KotH.Client.Rendering;
 using KotH.Client.Settings;
 using KotH.Client.Steam;
+using KotH.Client.Tutorial;
 using KotH.MapFormat;
 using KotH.Shared.Bots;
 using KotH.Shared.Combat;
@@ -176,7 +177,9 @@ namespace KotH.Client
 
             LaunchOptions options = LaunchOptions.Current;
             CoverWhileLoading();
-            var pause = new PauseMenu { Driver = Entity.Get<SimulationDriver>(), ToMainMenu = ReturnToMenu, Library = builder.Library, Progress = Keeper() };
+            var pause = new PauseMenu { Driver = Entity.Get<SimulationDriver>(), ToMainMenu = ReturnToMenu, Library = builder.Library, Progress = Keeper(),
+                                        InTutorial = () => simulation.Course != null,
+                                        EscapeLeaves = () => simulation.Course?.Finished == true };
             Entity.Scene.Entities.Add(new Entity("PauseMenu") { pause });
             Entity.Scene.Entities.Add(new Entity("Chat") { new ChatBox { Driver = pause.Driver, Pause = pause } });
             foreach (Entity e in Entity.Scene.Entities)
@@ -201,7 +204,7 @@ namespace KotH.Client
             if (!options.Joining)
             {
                 // The main menu and a host's lobby are on Mount Destiny (Luca); --map is the round's map.
-                string map = options.ShowsMenu || options.Host ? Maps.Default : options.Map;
+                string map = options.ShowsMenu || options.Host ? Maps.Default : options.Tutorial ? Maps.Tutorial : options.Map;
                 if (!builder.HasMap(map))
                 {
                     Log.Error($"Unknown map {map}, loading {Maps.Default}");
@@ -250,7 +253,9 @@ namespace KotH.Client
             start = () =>
             {
                 cover.Loaded -= start;
-                if (games == 0)
+                if (games == 0 && options.Tutorial)
+                    PlayCourse();
+                else if (games == 0)
                     StartAlone(options.Bots);
             };
             cover.Loaded += start;
@@ -305,7 +310,7 @@ namespace KotH.Client
         {
             var script = new MainMenu
             {
-                StartHost = HostFromMenu, StartJoin = JoinFromMenu, StartInvite = JoinByInvite,
+                StartHost = HostFromMenu, StartJoin = JoinFromMenu, StartInvite = JoinByInvite, StartTutorial = PlayTutorial,
                 Note = menuNote,
                 PlayerName = LaunchOptions.Current.Name, Cover = cover, Look = LaunchOptions.Current.SavedLook,
                 LookChanged = LookChanged,
@@ -316,6 +321,121 @@ namespace KotH.Client
             Entity.Scene.Entities.Add(menu);
             cover.Hold = () => !script.Ready;
             SetMenuOpen(true);
+        }
+
+        /// <summary>The tutorial from the menu (the first start's question or Settings): the menu goes, its flight
+        /// and figure stay for the cutscene (the figure dressed as Json), then the course.</summary>
+        void PlayTutorial()
+        {
+            if (menu == null || cutscene != null)
+                return;
+            Entity.Scene.Entities.Remove(menu);
+            menu = null;
+            MenuCamera flight = null;
+            foreach (Entity e in Entity.Scene.Entities)
+                flight ??= e.Get<MenuCamera>();
+            if (menuFigure?.Get<ModelComponent>() is { } model && model.Model != BodyModel)
+            {
+                model.Materials.Clear();
+                model.Model = BodyModel;
+            }
+            FigureColors.Apply(menuFigure?.Get<ModelComponent>(), FigureLook.Default);
+            var script = new TutorialCutscene { Flight = flight, Figure = menuFigure, Visuals = visuals };
+            script.Finished = () => Script.AddTask(async () =>
+            {
+                // Not inside the cutscene's own update: it goes now.
+                await Script.NextFrame();
+                EndCutscene();
+                StartTutorialCourse();
+            });
+            cutscene = new Entity("TutorialCutscene") { script };
+            Entity.Scene.Entities.Add(cutscene);
+            Log.Info("Tutorial: cutscene");
+        }
+
+        void EndCutscene()
+        {
+            if (cutscene == null)
+                return;
+            Entity.Scene.Entities.Remove(cutscene);
+            cutscene = null;
+        }
+
+        /// <summary>The tutorial's course after the cutscene: the menu's flight and figure go, the course's map
+        /// loads behind the load screen, then the player and the dummies come (as for --tutorial).</summary>
+        void StartTutorialCourse()
+        {
+            inCourse = true;
+            SetMenuOpen(false);
+            games++;
+            WhenCovered(() =>
+            {
+                UnloadMap();
+                LoadMap(Maps.Tutorial);
+                AfterLoad(PlayCourse);
+            });
+        }
+
+        // Once the map's light is baked, like a round alone.
+        void AfterLoad(Action work)
+        {
+            Action start = null;
+            start = () =>
+            {
+                cover.Loaded -= start;
+                work();
+            };
+            cover.Loaded += start;
+        }
+
+        /// <summary>The course alone: its rules in the simulation, the player at the start, the dummies, and
+        /// what shows the course (gates, targets, the instructions, the timer).</summary>
+        void PlayCourse()
+        {
+            inCourse = true;
+            HushInTutorial();
+            var course = new TutorialCourse(builder);
+            simulation.Course = course;
+            var reader = new PlayerInputReader { NetId = NetWorld.FirstPlayerId };
+            // Shots: KOTH_SHOT_TUTORIAL=station:N starts at station N's checkpoint, finish 5 m before the zone.
+            string shot = Environment.GetEnvironmentVariable("KOTH_SHOT_TUTORIAL");
+            string from = shot?.StartsWith("station:", StringComparison.Ordinal) == true ? "Checkpoint" + shot.Substring(8) : "PlayerSpawn";
+            Entity marker = builder.Find(from) ?? builder.Find("PlayerSpawn");
+            Vector3 at = shot == "finish" && builder.Zone is { } end ? end.Entity.Transform.Position + new Vector3(0f, -0.6f, 5f)
+                                                                              : marker.Transform.Position;
+            Entity player = builder.SpawnBody(WorldBuilder.PlayerBodyUrl, at, marker.Transform.Rotation, reader, new DamagePercent());
+            player.Name = Loc.T("common.player");
+            course.SpawnDummies();
+            FigureLook dummyLook = FigureLook.Default;
+            dummyLook.Become(FigureLook.Champignon);
+            foreach (SimulationBody body in simulation.Bodies)
+                if (body is KotH.Shared.Dummy.TrainingDummy)
+                    shown[body] = (AddVisual(body.Entity, dummyLook), AddLabel(body.Entity, Loc.T("tutorial.dummy")));
+            shown[reader] = (AddVisual(player, LaunchOptions.Current.Look, OwnFigureGroup), null);
+            BindLocal(player, reader);
+            courseView = new Entity("TutorialCourse") { new TutorialCourseView { Course = course, Body = reader, ToMenu = ReturnToMenu } };
+            // The parkour's zone drawn as a round's: free, contested by a dummy, or the player's while taking it.
+            HillBoard board = null;
+            foreach (Entity e in Entity.Scene.Entities)
+                board ??= e.Get<HillBoard>();
+            foreach (Entity e in Entity.Scene.Entities)
+                if (e.Get<ZoneVisual>() is { } zone)
+                {
+                    zone.Zone = builder.Zone;
+                    zone.Board = board;
+                    zone.LookOf = () => course.ZoneContested || course.InZone && course.ZoneLocked ? ZoneLook.Contested : course.InZone && course.Running ? ZoneLook.Own : ZoneLook.Free;
+                }
+            Entity.Scene.Entities.Add(courseView);
+            Log.Info("Tutorial: course");
+        }
+
+        void EndCourse()
+        {
+            inCourse = false;
+            simulation.Course = null;
+            if (courseView != null)
+                Entity.Scene.Entities.Remove(courseView);
+            courseView = null;
         }
 
         /// <summary>Host server: as if started with --host, the lobby on Mount Destiny (behind the menu
@@ -483,6 +603,7 @@ namespace KotH.Client
             leaveNote = null;
             SimulationJob.Drop();
             games++;
+            EndCourse();
             keeper?.Unbind();
             if (net != null)
             {
@@ -562,6 +683,7 @@ namespace KotH.Client
                 {
                     zone.Zone = null;
                     zone.Match = null;
+                    zone.LookOf = null;
                     zone.Self = null;
                     zone.Board = null;
                 }
@@ -577,6 +699,7 @@ namespace KotH.Client
 
         void SetMenuOpen(bool open)
         {
+            HushInTutorial();
             Entity.Get<SimulationDriver>().InMenu = open;
             foreach (Entity e in Entity.Scene.Entities)
             {
@@ -648,7 +771,8 @@ namespace KotH.Client
             long loadAt = StartLog.Now;
             cover?.Begin();
             builder.LoadArena(map);
-            if (builder.Zone != null)
+            // The tutorial's zone belongs to its course, not to a round.
+            if (builder.Zone != null && map != Maps.Tutorial)
                 simulation.Match = new HillMatch(builder.Zone) { Seed = (uint)Random.Shared.Next(), Mode = LaunchOptions.Current.Mode };  // a guest takes the host's
             string url = VisualUrl(map);
             GroundSurface water = null;
@@ -724,6 +848,7 @@ namespace KotH.Client
                 Content.Unload(VisualUrl(map));
             builder.UnloadArena();
             simulation.Match = null;
+            simulation.Course = null;
             if (visuals != null)
                 visuals.Surface = null;
             // The new map's casters go into the static sun shadow, drawn anew before its bake;
@@ -1148,6 +1273,23 @@ namespace KotH.Client
         readonly List<Entity> mapVisuals = new List<Entity>();
         Entity menu;
         Entity menuFigure;
+        Entity cutscene, courseView;
+        bool inCourse;
+
+        /// <summary>The tutorial plays (cutscene, loading its course, the course): no music, no ambience (Luca).</summary>
+        bool InTutorial() => cutscene != null || inCourse;
+
+        // Music and ambience ask InTutorial each frame; bound once (the menu, or --tutorial's course).
+        void HushInTutorial()
+        {
+            foreach (Entity e in Entity.Scene.Entities)
+            {
+                if (e.Get<MusicPlayer>() is { } music)
+                    music.Silenced ??= InTutorial;
+                if (e.Get<SoundEffects>() is { } effects)
+                    effects.Silenced ??= InTutorial;
+            }
+        }
         int games;
 
         // Bumped by each map change that waits for the load screen, and by what drops one (WhenCovered).

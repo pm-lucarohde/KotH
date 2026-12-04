@@ -1,0 +1,7 @@
+!Sound
+Id: 3CE89726-1E83-403B-8BC8-D2617576D335
+SerializedVersion: {Stride: 2.0.0.0}
+Tags: []
+Source: !file ../../../Resources/Tutorial/Tick.wav
+StreamFromDisk: false
+Spatialized: false

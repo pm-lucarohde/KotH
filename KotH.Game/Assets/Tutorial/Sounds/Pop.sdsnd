@@ -1,0 +1,7 @@
+!Sound
+Id: 30404BD0-653E-4A3C-96BD-ED2548950C0A
+SerializedVersion: {Stride: 2.0.0.0}
+Tags: []
+Source: !file ../../../Resources/Tutorial/Pop.wav
+StreamFromDisk: false
+Spatialized: false

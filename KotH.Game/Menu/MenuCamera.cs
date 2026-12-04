@@ -44,8 +44,22 @@ namespace KotH.Client.Menu
         /// <summary>Set by GameRoot while the main menu is open.</summary>
         [DataMemberIgnore] public bool Active { get; set; }
 
+        /// <summary>Set while a cutscene aims the camera itself (<see cref="Aim"/>); the flight waits.</summary>
+        [DataMemberIgnore] public bool Scripted { get; set; }
+
         CameraComponent cam;
         double time;
+
+        /// <summary>Puts the camera at eye looking at target, with a vertical field of view in degrees.</summary>
+        public void Aim(Vector3 eye, Vector3 target, float fieldOfView)
+        {
+            Matrix world = Matrix.Invert(Matrix.LookAtRH(eye, target, Vector3.UnitY));
+            world.Decompose(out _, out Quaternion rotation, out _);
+            Entity.Transform.Position = eye;
+            Entity.Transform.Rotation = rotation;
+            if (cam != null)
+                cam.VerticalFieldOfView = fieldOfView;
+        }
 
         public override void Start()
         {
@@ -61,6 +75,8 @@ namespace KotH.Client.Menu
                 cam.VerticalFieldOfView = ClientSettings.Applied.Fov;
                 return;
             }
+            if (Scripted)
+                return;
 
             time += Game.UpdateTime.Elapsed.TotalSeconds;
             double turn = 2.0 * Math.PI * time / Math.Max(Period, 1f);

@@ -1,0 +1,161 @@
+<!-- Act 1 of the tutorial's cutscene: a search page parody. The start page, then the results with the video
+     on top; TutorialCutscene types the question, moves the drawn pointer and clicks. Laid out for a screen
+     1080 high; the white beside it is the scene's backdrop (SceneThrottle.Backdrop). -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="KotH.Client.Tutorial.DoogleView"
+             x:CompileBindings="True">
+    <Panel Name="Parts">
+        <Panel Name="PagePart" Width="1920" Height="1080" Background="White">
+            <!-- On the part itself: it leaves the view for its overlay, and the view's styles stay behind -->
+            <Panel.Styles>
+                <Style Selector="TextBlock.Result">
+                    <Setter Property="FontSize" Value="30" />
+                    <Setter Property="Foreground" Value="#1A0DAB" />
+                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                </Style>
+                <Style Selector="TextBlock.Site">
+                    <Setter Property="FontSize" Value="19" />
+                    <Setter Property="Foreground" Value="#202124" />
+                </Style>
+                <Style Selector="TextBlock.Url">
+                    <Setter Property="FontSize" Value="17" />
+                    <Setter Property="Foreground" Value="#4D5156" />
+                </Style>
+                <Style Selector="TextBlock.Snippet">
+                    <Setter Property="FontSize" Value="20" />
+                    <Setter Property="Foreground" Value="#4D5156" />
+                    <Setter Property="TextWrapping" Value="Wrap" />
+                    <Setter Property="MaxLines" Value="2" />
+                </Style>
+                <Style Selector="Border.Key">
+                    <Setter Property="Background" Value="#F8F9FA" />
+                    <Setter Property="BorderBrush" Value="#F8F9FA" />
+                    <Setter Property="BorderThickness" Value="1" />
+                    <Setter Property="CornerRadius" Value="6" />
+                    <Setter Property="Padding" Value="26,12" />
+                </Style>
+                <Style Selector="Border.Key.Hot">
+                    <Setter Property="BorderBrush" Value="#DADCE0" />
+                    <Setter Property="BoxShadow" Value="0 1 2 0 #30000000" />
+                </Style>
+                <Style Selector="Border.Key.Down">
+                    <Setter Property="Background" Value="#E8EAED" />
+                </Style>
+                <Style Selector="Border.Key TextBlock">
+                    <Setter Property="FontSize" Value="21" />
+                    <Setter Property="Foreground" Value="#3C4043" />
+                </Style>
+            </Panel.Styles>
+            <!-- The start page -->
+            <StackPanel Name="Start" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,250,0,0" Spacing="40">
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" FlowDirection="LeftToRight">
+                    <TextBlock Text="D" FontSize="132" FontWeight="Bold" Foreground="#4285F4" />
+                    <TextBlock Text="o" FontSize="132" FontWeight="Bold" Foreground="#EA4335" />
+                    <TextBlock Text="o" FontSize="132" FontWeight="Bold" Foreground="#FBBC05" />
+                    <TextBlock Text="g" FontSize="132" FontWeight="Bold" Foreground="#4285F4" />
+                    <TextBlock Text="l" FontSize="132" FontWeight="Bold" Foreground="#34A853" />
+                    <TextBlock Text="e" FontSize="132" FontWeight="Bold" Foreground="#EA4335" />
+                </StackPanel>
+                <Border Name="StartBar" Width="880" Height="68" CornerRadius="34" BorderBrush="#DFE1E5" BorderThickness="1"
+                        Background="White" BoxShadow="0 1 6 0 #28202124" Padding="26,0">
+                    <Grid ColumnDefinitions="Auto,*">
+                        <Path Data="M 9 0 A 9 9 0 1 1 8.99 0 Z M 15.5 15.5 L 23 23" Stroke="#9AA0A6" StrokeThickness="3"
+                              VerticalAlignment="Center" Margin="0,0,18,0" />
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Name="StartQuery" FontSize="25" Foreground="#202124" />
+                            <Border Name="StartCaret" Width="2" Height="30" Background="#202124" Margin="2,0,0,0" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="14">
+                    <Border Name="SearchKey" Classes="Key"><TextBlock Name="SearchText" Text="Doogle Search" /></Border>
+                    <Border Classes="Key"><TextBlock Name="LuckyText" Text="I'm Feeling Sporty" /></Border>
+                </StackPanel>
+            </StackPanel>
+
+            <!-- The results -->
+            <Grid Name="Results" IsVisible="False" RowDefinitions="Auto,Auto,Auto,*">
+                <Grid ColumnDefinitions="Auto,Auto" Margin="56,34,0,0">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" FlowDirection="LeftToRight">
+                        <TextBlock Text="D" FontSize="46" FontWeight="Bold" Foreground="#4285F4" />
+                        <TextBlock Text="o" FontSize="46" FontWeight="Bold" Foreground="#EA4335" />
+                        <TextBlock Text="o" FontSize="46" FontWeight="Bold" Foreground="#FBBC05" />
+                        <TextBlock Text="g" FontSize="46" FontWeight="Bold" Foreground="#4285F4" />
+                        <TextBlock Text="l" FontSize="46" FontWeight="Bold" Foreground="#34A853" />
+                        <TextBlock Text="e" FontSize="46" FontWeight="Bold" Foreground="#EA4335" />
+                    </StackPanel>
+                    <Border Grid.Column="1" Width="860" Height="60" CornerRadius="30" Margin="48,0,0,0" Background="White"
+                            BoxShadow="0 1 6 0 #28202124" Padding="28,0">
+                        <TextBlock Name="ResultQuery" FontSize="22" Foreground="#202124" VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" />
+                    </Border>
+                </Grid>
+                <Border Grid.Row="1" Height="1" Background="#EBEBEB" Margin="0,24,0,0" />
+                <TextBlock Name="Count" Grid.Row="2" FontSize="18" Foreground="#70757A" Margin="232,18,0,0" />
+                <StackPanel Grid.Row="3" Margin="232,22,0,0" Width="1000" HorizontalAlignment="Left" Spacing="34">
+                    <!-- The video on top -->
+                    <Border Name="VideoCard" CornerRadius="14" BorderBrush="#DADCE0" BorderThickness="1" Padding="20">
+                        <Grid ColumnDefinitions="Auto,*">
+                            <Panel Width="300" Height="168">
+                                <Border CornerRadius="10" ClipToBounds="True">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                                            <GradientStop Color="#2B0F0D" Offset="0" />
+                                            <GradientStop Color="#7E1D17" Offset="1" />
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                    <!-- A fly agaric's outline: cap with dots, stem -->
+                                    <Canvas Width="300" Height="168">
+                                        <Path Data="M 164 92 C 164 40 256 40 256 92 Z" Fill="#D7322B" />
+                                        <Path Data="M 192 92 L 228 92 L 224 140 C 220 148 200 148 196 140 Z" Fill="#F3E7D6" />
+                                        <Ellipse Canvas.Left="188" Canvas.Top="58" Width="12" Height="10" Fill="#FFF8EC" />
+                                        <Ellipse Canvas.Left="220" Canvas.Top="52" Width="14" Height="11" Fill="#FFF8EC" />
+                                        <Ellipse Canvas.Left="238" Canvas.Top="72" Width="9" Height="8" Fill="#FFF8EC" />
+                                    </Canvas>
+                                </Border>
+                                <Border Width="64" Height="64" CornerRadius="32" Background="#C0000000" Margin="52,0,0,0"
+                                        HorizontalAlignment="Left" VerticalAlignment="Center">
+                                    <Path Data="M 25 18 L 47 32 L 25 46 Z" Fill="White" />
+                                </Border>
+                                <Border Background="#CC000000" CornerRadius="4" Padding="7,2" Margin="8"
+                                        HorizontalAlignment="Right" VerticalAlignment="Bottom">
+                                    <TextBlock Text="1:42" FontSize="16" Foreground="White" FlowDirection="LeftToRight" />
+                                </Border>
+                            </Panel>
+                            <StackPanel Grid.Column="1" Margin="24,0,0,0" Spacing="8" VerticalAlignment="Center">
+                                <TextBlock Name="VideoTitle" Classes="Result" TextWrapping="Wrap" MaxLines="2" />
+                                <TextBlock Name="VideoSource" Classes="Url" />
+                                <TextBlock Name="VideoSnippet" Classes="Snippet" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    <StackPanel Spacing="4">
+                        <TextBlock Name="Site1" Classes="Site" />
+                        <TextBlock Name="Url1" Classes="Url" />
+                        <TextBlock Name="Title1" Classes="Result" />
+                        <TextBlock Name="Snippet1" Classes="Snippet" />
+                    </StackPanel>
+                    <StackPanel Spacing="4">
+                        <TextBlock Name="Site2" Classes="Site" />
+                        <TextBlock Name="Url2" Classes="Url" />
+                        <TextBlock Name="Title2" Classes="Result" />
+                        <TextBlock Name="Snippet2" Classes="Snippet" />
+                    </StackPanel>
+                    <StackPanel Spacing="4">
+                        <TextBlock Name="Site3" Classes="Site" />
+                        <TextBlock Name="Url3" Classes="Url" />
+                        <TextBlock Name="Title3" Classes="Result" />
+                        <TextBlock Name="Snippet3" Classes="Snippet" />
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+        </Panel>
+
+        <!-- The drawn mouse pointer, its tip at the part's top left -->
+        <Canvas Name="PointerPart" Width="40" Height="56">
+            <Path Data="M 2 2 L 2 42 L 12 33 L 19 50 L 26 47 L 19 31 L 32 31 Z" Fill="White" Stroke="Black"
+                  StrokeThickness="2.5" StrokeJoin="Round" />
+        </Canvas>
+    </Panel>
+</UserControl>

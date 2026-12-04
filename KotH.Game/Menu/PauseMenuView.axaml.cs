@@ -102,7 +102,7 @@ namespace KotH.Client.Menu
             Players.Content = Loc.T("pause.players");
             Settings.Content = Loc.T("pause.settings");
             Quit.Content = Loc.T("pause.to_desktop");
-            ToMenu.Content = Loc.T("pause.main_menu");
+            ToMenu.Content = Loc.T(tutorial ? "tutorial.leave" : "pause.main_menu");
             LeaveTitle.Text = Loc.T("pause.leave_title");
             Stay.Content = Loc.T("pause.stay");
             Leave.Content = Loc.T("pause.leave");
@@ -129,6 +129,15 @@ namespace KotH.Client.Menu
             Maps.IsVisible = Round.IsVisible = maps;
             int extra = (invite ? 1 : 0) + (players ? 1 : 0) + (maps ? 2 : 0);
             Board.Height = BoardHeight + ButtonStep * extra;
+        }
+
+        bool tutorial;
+
+        /// <summary>In the tutorial's course Main menu reads Leave tutorial.</summary>
+        public void Tutorial(bool on)
+        {
+            tutorial = on;
+            ToMenu.Content = Loc.T(on ? "tutorial.leave" : "pause.main_menu");
         }
 
         /// <summary>The question's words: with a penalty, what leaving costs.</summary>

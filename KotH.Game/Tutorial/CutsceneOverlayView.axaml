@@ -1,0 +1,38 @@
+<!-- Acts 2 to 4 of the tutorial's cutscene, over the black (or the flight past the summit): the red arrow
+     above Json, his speech bubble with the hint to go on, the skip button. Each part is its own overlay, so
+     the arrow pulses and the bubble moves without Avalonia drawing anew. Laid out for a screen 1080 high. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="KotH.Client.Tutorial.CutsceneOverlayView"
+             x:CompileBindings="True">
+    <Panel Name="Parts">
+        <!-- Points from the upper left down at Json's cap: the upright arrow turned 45 degrees round the part's
+             middle, its tip then at (191.5, 191.5) -->
+        <Canvas Name="ArrowPart" Width="260" Height="260">
+            <Canvas Canvas.Left="55" Canvas.Top="35" Width="150" Height="190" RenderTransform="rotate(-45deg)">
+                <Path Data="M 50 8 L 100 8 L 100 104 L 136 104 L 75 182 L 14 104 L 50 104 Z" Fill="#E3262A" Stroke="#4A0E0C"
+                      StrokeThickness="6" StrokeJoin="Round" />
+                <Path Data="M 58 18 L 70 18 L 70 110" Stroke="#40FFFFFF" StrokeThickness="6" StrokeLineCap="Round" />
+            </Canvas>
+        </Canvas>
+
+        <!-- The bubble, its tail to the left towards Json; hidden in the flight -->
+        <!-- Left to right always, so the tail points at Json; the words inside follow the language -->
+        <Grid Name="BubblePart" Width="940" Height="460" FlowDirection="LeftToRight">
+            <Border Name="Bubble" Margin="60,0,0,0" VerticalAlignment="Center" Background="#FFF8EC" BorderBrush="#3B2614"
+                    BorderThickness="5" CornerRadius="34" Padding="44,34,44,24" BoxShadow="0 8 22 0 #66000000">
+                <StackPanel Name="Words" Spacing="16">
+                    <TextBlock Name="Line" FontSize="34" FontWeight="Medium" Foreground="#3B2614" TextWrapping="Wrap" />
+                    <TextBlock Name="Hint" FontSize="20" Foreground="#9A7A5F" HorizontalAlignment="Right" />
+                </StackPanel>
+            </Border>
+            <Path Name="TailFill" Data="M 66 196 L 4 250 L 66 244 Z" Fill="#FFF8EC" />
+            <Path Name="TailEdge" Data="M 66 196 L 4 250 L 66 244" Stroke="#3B2614" StrokeThickness="5" StrokeJoin="Round" />
+        </Grid>
+
+        <Grid Name="SkipPart" Width="300" Height="100">
+            <Button Name="Skip" Classes="Menu Small" Content="Skip (Esc)" Width="260" HorizontalAlignment="Center"
+                    VerticalAlignment="Center" />
+        </Grid>
+    </Panel>
+</UserControl>

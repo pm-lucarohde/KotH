@@ -1,0 +1,7 @@
+!Sound
+Id: 966F4483-F6FA-4DF5-9ED8-BD64A9231474
+SerializedVersion: {Stride: 2.0.0.0}
+Tags: []
+Source: !file ../../../Resources/Tutorial/Key5.wav
+StreamFromDisk: false
+Spatialized: false

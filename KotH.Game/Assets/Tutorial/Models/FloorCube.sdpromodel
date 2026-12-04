@@ -1,0 +1,12 @@
+!ProceduralModelAsset
+Id: 1C587B81-7CBD-505A-AE5D-CD0EFDF48189
+SerializedVersion: {Stride: 2.0.0.0}
+Tags: []
+Type: !CubeProceduralModel
+    Size: {X: 1.0, Y: 1.0, Z: 1.0}
+    Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+    UvScale: {X: 1.0, Y: 1.0}
+    LocalOffset: {X: 0.0, Y: 0.0, Z: 0.0}
+    NumberOfTextureCoordinates: 10
+    MaterialInstance:
+        Material: 2B851DD3-02D3-5A98-8C03-F3ABAF6873D9:Tutorial/Materials/Floor

@@ -35,6 +35,12 @@ namespace KotH.Client.Menu
         /// <summary>Main menu: GameRoot takes the game down.</summary>
         [DataMemberIgnore] public Action ToMainMenu { get; set; }
 
+        /// <summary>Whether the tutorial's course runs: Main menu then reads Leave tutorial.</summary>
+        [DataMemberIgnore] public Func<bool> InTutorial { get; set; }
+
+        /// <summary>Whether Escape leaves straight to the main menu (the tutorial's zone taken, Luca).</summary>
+        [DataMemberIgnore] public Func<bool> EscapeLeaves { get; set; }
+
         /// <summary>The driver it pauses the own input with; it stays shut while the main menu is open.</summary>
         [DataMemberIgnore] public SimulationDriver Driver { get; set; }
 
@@ -178,6 +184,8 @@ namespace KotH.Client.Menu
                     confirming = false;
                 else if (!Open && Hud.XpCard.Showing)
                     Hud.XpCard.CloseAsked = true;
+                else if (!Open && EscapeLeaves?.Invoke() == true)
+                    ToMainMenu?.Invoke();
                 else if (!Open)
                     Show(true);
                 else if (view.PageOpen)
@@ -287,8 +295,11 @@ namespace KotH.Client.Menu
             }
         }
 
-        void Offer() => view.Offer(invite: Lobby != null || InviteCode != null, players: Talk != null,
-                                   maps: LobbyHost != null);
+        void Offer()
+        {
+            view.Offer(invite: Lobby != null || InviteCode != null, players: Talk != null, maps: LobbyHost != null);
+            view.Tutorial(InTutorial?.Invoke() == true);
+        }
 
         // The Steam round's chat and voice, for the Players page.
         Comms Talk => Lobby != null ? Services.GetService<NetClient>()?.Comms : null;

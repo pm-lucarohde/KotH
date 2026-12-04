@@ -1,0 +1,7 @@
+!Sound
+Id: 75863CDF-D992-4705-A2FE-9942C459CC1C
+SerializedVersion: {Stride: 2.0.0.0}
+Tags: []
+Source: !file ../../../Resources/Tutorial/Key6.wav
+StreamFromDisk: false
+Spatialized: false

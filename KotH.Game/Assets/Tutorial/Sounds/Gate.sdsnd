@@ -1,0 +1,7 @@
+!Sound
+Id: 01B6218F-1810-42BA-B622-FB214896A103
+SerializedVersion: {Stride: 2.0.0.0}
+Tags: []
+Source: !file ../../../Resources/Tutorial/Gate.wav
+StreamFromDisk: false
+Spatialized: false

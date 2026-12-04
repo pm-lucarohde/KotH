@@ -48,6 +48,9 @@ namespace KotH.Client.Audio
         /// <summary>The studio intro or Stride's splash plays (silent): no music before they end.</summary>
         [DataMemberIgnore] public bool Held { get; set; }
 
+        /// <summary>True while nothing should play (the tutorial: cutscene and course); fades out, then back.</summary>
+        [DataMemberIgnore] public Func<bool> Silenced { get; set; }
+
         /// <summary>Test aid: start every track this many seconds before its end.</summary>
         [DataMemberIgnore] public double TailSeconds { get; set; }
 
@@ -94,9 +97,10 @@ namespace KotH.Client.Audio
                 if (master != wanted)
                     Audio.AudioEngine.MasterVolume = master = wanted;
                 // Joining, the round comes with the host's map: until then it is the lobby.
-                if (Held || !InMenu && Match == null && ConfirmedRound == null)
+                bool silent = Silenced?.Invoke() == true;
+                if (Held || !silent && !InMenu && Match == null && ConfirmedRound == null)
                     return;
-                Step((float)Game.UpdateTime.Elapsed.TotalSeconds);
+                Step((float)Game.UpdateTime.Elapsed.TotalSeconds, silent);
                 if (watch.Silent(current, out string why))
                 {
                     StartLog.Warn($"music {NameOf(playing)} silent: {why}; started again");
@@ -144,15 +148,17 @@ namespace KotH.Client.Audio
             => $"{NameOf(playing) ?? "nothing"}, " +
                $"{current?.PlayState.ToString() ?? "-"} for {age:F1} of {length:F1} s, volume {current?.Volume ?? 0f:F2}, history {string.Join(" > ", history)}";
 
-        void Step(float dt)
+        void Step(float dt, bool silent)
         {
             age += dt;
             Confirm();
-            Mode now = InMenu ? Mode.Menu : Phase() == MatchPhase.Running ? Mode.Round : Mode.Lobby;
+            Mode now = silent ? Mode.Silent : InMenu ? Mode.Menu : Phase() == MatchPhase.Running ? Mode.Round : Mode.Lobby;
             if (now != mode)
             {
                 mode = now;
-                if (now == Mode.Menu)
+                if (now == Mode.Silent)
+                    Switch(null, "silence");
+                else if (now == Mode.Menu)
                     Switch(Menu, "main menu");
                 else
                     Switch(now == Mode.Round ? RoundStart : Lobby, now == Mode.Round ? "round start" : "before the game");
@@ -267,7 +273,7 @@ namespace KotH.Client.Audio
             current = fading = null;
         }
 
-        enum Mode { Menu, Lobby, Round }
+        enum Mode { Menu, Lobby, Round, Silent }
 
         static void Release(SoundInstance instance)
         {

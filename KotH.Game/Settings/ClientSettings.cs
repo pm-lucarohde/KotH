@@ -26,6 +26,27 @@ namespace KotH.Client.Settings
             SettingsFile.Save(s);
         }
 
+        /// <summary>The tutorial was offered (either answer) or played: saved at once, the Settings page's draft untouched.</summary>
+        public static void MarkTutorialSeen()
+        {
+            PlayerSettings s = Applied;
+            if (s.TutorialSeen)
+                return;
+            s.TutorialSeen = true;
+            SettingsFile.Save(s);
+        }
+
+        /// <summary>A parkour finish: kept and saved if it beats the best. True for a new best.</summary>
+        public static bool RecordTutorialBest(float seconds)
+        {
+            PlayerSettings s = Applied;
+            if (s.TutorialBest > 0f && s.TutorialBest <= seconds)
+                return false;
+            s.TutorialBest = seconds;
+            SettingsFile.Save(s);
+            return true;
+        }
+
         /// <summary>The Host page's choices: kept and saved, nothing to apply.</summary>
         public static void RememberHost(PlayerSettings from)
         {
@@ -47,7 +68,10 @@ namespace KotH.Client.Settings
 
         public static void Apply(PlayerSettings settings)
         {
+            // The page's draft may be older than the tutorial's marks: those stay as they are.
+            PlayerSettings before = Applied;
             applied = settings.Clone();
+            (applied.TutorialSeen, applied.TutorialBest) = (before.TutorialSeen, before.TutorialBest);
             Version++;
             SettingsFile.Save(applied);
             Changed?.Invoke(applied);

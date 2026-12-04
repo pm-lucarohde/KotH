@@ -1,0 +1,1216 @@
+!PrefabAsset
+Id: 5FD63410-47B4-531F-85C4-D9A08C13E85C
+SerializedVersion: {Stride: 3.1.0.1}
+Tags: []
+Hierarchy:
+    RootParts:
+        - ref!! 2570BB7C-F87A-5FF5-AB69-17DA47EE4BCA
+    Parts:
+        -   Entity:
+                Id: 2570BB7C-F87A-5FF5-AB69-17DA47EE4BCA
+                Name: TutorialVisual
+                Components:
+                    63dbc25573ea56ad21051d116f040d89: !TransformComponent
+                        Id: AD15FAE7-2C53-5991-BC8C-0C832704B3C9
+                        Position: {X: 0.0, Y: 0.0, Z: 0.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children:
+                            453268ccac139a5c6cbbc59ba77ad976: ref!! 03C1D5BD-890D-5DAA-82EA-49F5E5DDECDF
+                            4c1648f5ba3fe635f7513f10c0b6ff51: ref!! 284BCE9F-88C4-5040-A1BC-812E1E6E18B6
+                            eee48a3bad5934cfd563c8a39279731e: ref!! 6BF18BF4-8531-5648-9042-11DAF53F80A3
+                            af6f750a6168caad9e2a51ed51284663: ref!! 2CCC832B-26A6-512C-B787-F3B94014454A
+                            e0e947bb224f5e6d148455716daf6d9f: ref!! 6FC89B76-221B-5B37-8E75-2716A1233114
+                            e266d54facd5ff33bc23fdb02fd546ee: ref!! 95AC0210-FA8D-567D-AA32-D2D8F06FA700
+                            c199402f2b601dc658c4533095787995: ref!! D09B998D-233F-573E-B49A-679B185774A4
+                            dc760bc7981f7c9745bfdbab84c30065: ref!! E66D6B07-ADC2-5582-BAA2-58187224397D
+                            5ab3e5dcb22db5e298db7835196608f5: ref!! F1C8F648-CD70-5863-8B17-15FD615F0F6A
+                            d3cfff25c90c30cfef76155bffe3b5ac: ref!! 1CC88BD0-92DF-5B64-8027-DA32BAB65C67
+                            cf4373c1fd6ae9fb7a7d91f04a937439: ref!! 4A3C28CC-7378-58E9-8C68-37B0531586AC
+                            7bc87402c172b8f105913996311181be: ref!! DB784734-D57B-5499-8D6B-479FE70106BF
+                            1386af5bc12403a0081adf1c5663dc60: ref!! 5C1DCA79-C166-5FE8-9F07-4A89B3ADD856
+                            fc4cdbb0018fad00d027d47d51ecde43: ref!! 0B270CDD-6A54-5E42-AC5F-4ACFCFFF367D
+                            c8d208bf9daf02b06922edc4ec7e31a8: ref!! EF045197-FAC4-5252-A6C6-EF7AAFCD5AE9
+                            7587d350854551c0c8f79db3aa59e2a0: ref!! B912AEF8-0887-52C6-B392-C48878DA072D
+                            e43130ebe2402557772448b14c4e42d6: ref!! F80AFE5E-1FC7-5E2E-ADDA-C2948BDCE956
+                            41ba2f9f52dadcaa39c30d48e2d8e601: ref!! D544862B-A024-5E05-9A78-9A880B73D3FC
+                            3e066422a7592ffceb012c1552ce52f4: ref!! 1CD66162-8209-58DD-B80D-391E50DF8D88
+                            6d3ab9e1208612e44bb018c7fc79f38c: ref!! E8F18765-7B78-5D66-9DBF-F6E8E9A799D1
+                            8b27fa9e83b4744170fac03a1e97457d: ref!! 2F26582D-48D6-549D-99E1-DF88FD21263F
+                            8a6cb49fcc8703ea60a0c906690358fb: ref!! DF0D6B28-FBEA-5B17-A205-1CC3E8F4FDC1
+                            08ef5b81fcfb26b7391af74e74318704: ref!! 3D28BAA7-748B-5E09-A4F5-D222E39E2778
+                            963f343c6a625a7cc35617972132f09e: ref!! 836FCBEE-70F7-508E-97EC-06FFDE600758
+                            31f57b7cd5001fefd1d9ab8e8df0d4d5: ref!! 29359045-7C09-5942-A094-7ACBB10E3134
+                            c9204d6d7d9845b6264371e81b8ee496: ref!! 4FF2477D-8CFE-5716-B356-3575D554349C
+                            984a9171206b2450b3ccdc45a1fcbe6a: ref!! 940A9BEB-7FC9-527B-BAF7-AC27F6088E9E
+                            e41bc67d6baab2c0ea61ddad765bd6c3: ref!! 03E80B85-75C3-5BF7-B3E5-F81796AB8FD0
+                            4fe5b265c7454e67256f9ea0fb9c6755: ref!! 0D71897F-F78A-57B8-8E21-CB31D07F858D
+                            a05dc81d78deed5261711fc1d67aaa91: ref!! CC818D1D-2F01-5588-ACFD-BD876D6D33C2
+                            1429e50160a2be59160be4714d557478: ref!! DED3229D-F3B5-5BA3-833D-97DB73015C6D
+                            b84f606be9e00abcc71af426889be9f5: ref!! DE461B0E-22BB-5B3A-AAFA-6F5DD6EF090D
+                            1719a51f27ef4a21e0ceef03635990e4: ref!! E5994D5A-221B-5CA1-A8D6-4D703582CE73
+                            02a9aa711e5b9231dc9aa24e31a6b8e5: ref!! 16232A0C-DB63-5A91-BCB8-F3669FB2B0DC
+                            7d161c90fc63cfd97384c32592bdf43f: ref!! AFC1F8CF-5A33-51BA-9B3E-99581FAAA113
+                            2a588ea89e299fdf902b9478d718c2d6: ref!! 0218D7F0-34CF-52EA-BBF1-855730C5902E
+                            45d16b261809df4722de291c9b633286: ref!! 78280F83-479D-5D74-A83E-D20235737311
+                            77fec59d6a64adfdb5de4ec611aa5399: ref!! 0E33B5D7-7368-555B-BBEF-3153E99E4ADD
+                            9605b294827f25196b18948b21f4282f: ref!! 72680343-4648-5FE6-BD26-ADC059CBA583
+                            ea021195ae32d4f0ec6c2a548fc48b9c: ref!! 250F2CF2-EED9-5EF3-BBA2-50CF99C2B998
+                            d4377bcbd9482333eab7fdee60ed7c43: ref!! F85927F0-FF82-5D1E-8DFB-9783FA320329
+                            abac47e58df098d5ec735fd89cfc5b60: ref!! 09F7E812-B955-5F70-A8B5-ECE9927E1A06
+                            03850a6156a10f1db2aefc7bf16d07c6: ref!! A66B0E73-DCF9-53C2-BA83-5DE26336512F
+                            1dea9212db2b9170a9287d6a83cd160d: ref!! 8E2905EC-F171-5A37-A285-982FB3F6EE4E
+                            9a6785d89deb6bbb801073a967c668f1: ref!! EBBCBE21-4B6A-545B-84D1-5526A65299F8
+                            0f6fdf74dcbb54b08555f8f38d50e754: ref!! EA9782B3-5B73-517B-85EC-3980A3BD51F2
+                            c4e1a0dd7c37f6b0ea13e96138b167b7: ref!! 1CDE23F4-7F6D-5A4D-A4A9-65EED5F07BD0
+                            1baa59bbb31228c6132ac6333c563012: ref!! EA072F6C-1460-5750-ACDE-B39E7919D2A8
+                            ae41a3d69ab702e87befe873dc1b9a32: ref!! 53758142-99D2-5290-BC60-8ED741152B87
+                            0c12c1339751982d27e591f4dc6a606a: ref!! BB3087E0-00EF-594F-ADF2-B449ABC911DB
+                            42e7ad6b7551b33632e8a319e111dbbf: ref!! E8EE9DD0-2BBF-5781-813A-8ADC1A63ECAF
+                            0b9a62aa6efb7aa1986f79ad91b72000: ref!! 637B7F6C-A197-55AA-9144-84A7895739B9
+                            e2192a6530fce15c9bf15ffeadfc7c38: ref!! 812B4653-5042-58F2-89F0-01D2BCBC6C51
+                            8239b00e8852638a46a44f2d63715eac: ref!! A6A249FF-163E-509D-ACB3-F37AF3829EA9
+                            c77966731a31ce41217a50be957eb2bb: ref!! 46166A1D-CAD2-5B5B-BC54-F9B094983402
+                            114995deb8467991713cf4a6c87efc82: ref!! 6FFFF744-D1AA-5D76-8527-7669E91D55E6
+                            7b6364ed928630e951b5b63d8cca12de: ref!! AF711206-4541-5F11-824C-B8496128394C
+                            12594a4f12bbe901ee8e37cfa068a0af: ref!! 2B8C9610-B0F6-5BCA-A95A-A86130E4FEE9
+                            a97c62b841ea7654ca3c74a8cf5659b3: ref!! 6F74B0DA-206C-5DE4-887E-6D0E4C024209
+                            3fd42f5e15a497c619ab5e8ab2e91446: ref!! 211E4892-9FA1-51C5-8CFC-131C1FD89DCB
+                            fbc61afef0424844daf266749cf9c8eb: ref!! 1431485C-8094-502C-A856-85F2B5A712BD
+                            4ba02c5fa199e0a826436c7e9078ef32: ref!! 07A8C6A8-8650-5E30-8080-E60D02CA0198
+                            a08b8f172c7fec061e429ebf09545af5: ref!! 343B8DA1-D8EB-5EC3-B5E2-E0CA2AE85623
+                            5827a658f81682e1884c565919fdf07f: ref!! 4A539DA0-89D8-5F99-BAFB-B39B84824A4A
+                            9b544ce473f85005cb729e111c3fae42: ref!! A41D985B-0749-58A2-89C7-BA5262491A92
+                            560e378e9ffd77048e826c6e1ee64645: ref!! 1DF60D63-CAA0-552D-9834-69B00CE268AC
+                            cea4b4d74218451d0ed6773dee9a0970: ref!! DEBF6B64-A802-5148-B75B-12330851FDE4
+                            3aac5941bf4534d002373e1ed865bb5f: ref!! 9AFCA918-1C77-5A51-83C3-2687C50F2DFE
+                            6c282f98da2677f338be8590942683f1: ref!! F1A2218B-86FF-56CA-9CCD-7236F35F96A2
+                            d73e4ebf33448df7f4f7d9c9757edef9: ref!! 8AB102EE-6EFB-5F19-8914-AA236B1E1655
+                            7c1423de80552175f72848628941e704: ref!! DF86B614-684E-5254-8358-D52D0DF17935
+                            0ff7c1cc1db15e1d3e22110dbc6c6f2c: ref!! 402DD156-AC61-5B0B-A679-653AE2A976CF
+                            fd7acba9b7d8ecd204d269eec8707de9: ref!! 0DAFA775-5D98-5242-BCA1-20F6F84CDD23
+        -   Entity:
+                Id: 6A03DAFD-E4B4-5358-A396-83BA9FFA568A
+                Name: Start
+                Components:
+                    414fb2997331bf0cfd31bcb205818d68: !TransformComponent
+                        Id: 03C1D5BD-890D-5DAA-82EA-49F5E5DDECDF
+                        Position: {X: 0.0, Y: -0.5, Z: -2.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 4.0, Y: 1.0, Z: 8.0}
+                        Children: {}
+                    f3962b324f59b755aee91a0569213b10: !ModelComponent
+                        Id: CD066308-F749-56E4-9A0E-41DF93D3435E
+                        Model: 1C587B81-7CBD-505A-AE5D-CD0EFDF48189:Tutorial/Models/FloorCube
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: 62AA7A0F-B424-5651-AAA3-17E19C05D57E
+                Name: Walk0
+                Components:
+                    4be1aeaf8d8e8067056fade76afeb80e: !TransformComponent
+                        Id: 284BCE9F-88C4-5040-A1BC-812E1E6E18B6
+                        Position: {X: 0.0, Y: -0.5, Z: -10.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 3.0, Y: 1.0, Z: 8.0}
+                        Children: {}
+                    754e2997707ace9c02823256a86ce1d4: !ModelComponent
+                        Id: CCC5EF30-97A1-5CA5-897F-7C491EA87B55
+                        Model: 1C587B81-7CBD-505A-AE5D-CD0EFDF48189:Tutorial/Models/FloorCube
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: BBA579B1-D421-5238-ACE3-B493BB891FB8
+                Name: Walk1
+                Components:
+                    4a63acdefbd46b5bb4ca45f74fb04541: !TransformComponent
+                        Id: 6BF18BF4-8531-5648-9042-11DAF53F80A3
+                        Position: {X: 0.0, Y: -0.5, Z: -21.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 3.0, Y: 1.0, Z: 14.0}
+                        Children: {}
+                    7fe068ae2177c38a3eec68d5fbce8806: !ModelComponent
+                        Id: D1B01204-0776-5AD5-9DF0-41EE3F2FF5E1
+                        Model: 1C587B81-7CBD-505A-AE5D-CD0EFDF48189:Tutorial/Models/FloorCube
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: 595515F4-48E9-5994-9B73-279AC57B9666
+                Name: JumpBlock
+                Components:
+                    06a65f340c46b3d338c65f919aeee558: !TransformComponent
+                        Id: 2CCC832B-26A6-512C-B787-F3B94014454A
+                        Position: {X: 0.0, Y: 0.5, Z: -20.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 3.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    8e2469ebec3d413e0adbd7131c5e5a7d: !ModelComponent
+                        Id: DB0AD909-FEDF-5C4B-8A08-592419772171
+                        Model: A525F146-91B1-52FA-857B-A9204E099D8C:Tutorial/Models/ObstacleCube
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: AF9B0667-9B8A-58FE-8A67-8858F16DB5BC
+                Name: Walk2
+                Components:
+                    89802af39a523f049b4f3bbbbda55347: !TransformComponent
+                        Id: 6FC89B76-221B-5B37-8E75-2716A1233114
+                        Position: {X: 0.0, Y: -0.5, Z: -35.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 3.0, Y: 1.0, Z: 14.0}
+                        Children: {}
+                    1d1500adc2ec5840a2eb33bc8c74b167: !ModelComponent
+                        Id: A167D25A-E9AD-5E71-A248-7CB5489FFACA
+                        Model: 1C587B81-7CBD-505A-AE5D-CD0EFDF48189:Tutorial/Models/FloorCube
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: FB05485D-1E22-5F17-9634-1E7F2663A622
+                Name: SporeWall
+                Components:
+                    26048e597b35cef5f7383b27e5110562: !TransformComponent
+                        Id: 95AC0210-FA8D-567D-AA32-D2D8F06FA700
+                        Position: {X: 0.0, Y: 1.2, Z: -35.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 3.0, Y: 2.4, Z: 1.5}
+                        Children: {}
+                    75111c745211c994934f2641f9663968: !ModelComponent
+                        Id: F3A367EB-FCAB-5108-98DD-BA0D9A1B237C
+                        Model: A525F146-91B1-52FA-857B-A9204E099D8C:Tutorial/Models/ObstacleCube
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: D3950E6A-4F48-5611-8D1C-E480BC33DD2E
+                Name: Walk3
+                Components:
+                    b3cdf5a15be756476c929631b1bbe4c0: !TransformComponent
+                        Id: D09B998D-233F-573E-B49A-679B185774A4
+                        Position: {X: 0.0, Y: -0.5, Z: -50.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 3.0, Y: 1.0, Z: 16.0}
+                        Children: {}
+                    f438e5cff4ac7cedf287753c4a8c970f: !ModelComponent
+                        Id: 342C8BDF-3546-58E3-83F7-F231B2FA7182
+                        Model: 1C587B81-7CBD-505A-AE5D-CD0EFDF48189:Tutorial/Models/FloorCube
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: 400F9503-1B5D-55F7-8D9B-7D84A5C9F47E
+                Name: CrouchSlab
+                Components:
+                    482381435d9385b083540d8524d3453a: !TransformComponent
+                        Id: E66D6B07-ADC2-5582-BAA2-58187224397D
+                        Position: {X: 0.0, Y: 2.85, Z: -50.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 3.0, Y: 3.5, Z: 4.0}
+                        Children: {}
+                    240cb077f742937f992d65691909b645: !ModelComponent
+                        Id: D7E43EF4-08D8-5463-ABDC-05DD60D60478
+                        Model: A525F146-91B1-52FA-857B-A9204E099D8C:Tutorial/Models/ObstacleCube
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: 981B7D9A-8438-5469-8A05-EB7711CB769E
+                Name: Walk4
+                Components:
+                    e799abc0d8e70fe2cd6f18f84d6a7308: !TransformComponent
+                        Id: F1C8F648-CD70-5863-8B17-15FD615F0F6A
+                        Position: {X: 0.0, Y: -0.5, Z: -65.75}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 3.0, Y: 1.0, Z: 15.5}
+                        Children: {}
+                    764a4f7451d529a0389c5363acb34c89: !ModelComponent
+                        Id: 59E2C176-A292-5386-96D7-39D2C757ABB5
+                        Model: 1C587B81-7CBD-505A-AE5D-CD0EFDF48189:Tutorial/Models/FloorCube
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: B96AC305-762F-5FE4-98AE-1EAB788EBF2B
+                Name: SlideRoof
+                Components:
+                    fab2fba8439a5133b82f71f3a6c6f632: !TransformComponent
+                        Id: 1CC88BD0-92DF-5B64-8027-DA32BAB65C67
+                        Position: {X: 0.0, Y: 2.85, Z: -74.5}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 3.0, Y: 3.5, Z: 5.0}
+                        Children: {}
+                    affe94f0a5a5eefa6cdc36076b3713f6: !ModelComponent
+                        Id: 7433E7CD-1674-5408-BF55-1A13D993008B
+                        Model: A525F146-91B1-52FA-857B-A9204E099D8C:Tutorial/Models/ObstacleCube
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: 916814F1-64D5-5B0D-B97F-0503719F77F7
+                Name: SlideDeck
+                Components:
+                    0bae9f5ef4cccf6f16205236367575e3: !TransformComponent
+                        Id: 4A3C28CC-7378-58E9-8C68-37B0531586AC
+                        Position: {X: 0.0, Y: -1.3, Z: -76.95}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 3.0, Y: 1.0, Z: 4.1}
+                        Children: {}
+                    01b0668c79b82fb1bb1217239ca14359: !ModelComponent
+                        Id: 9CFCCC13-ED1B-55E8-9AFE-B6AB44755179
+                        Model: 1C587B81-7CBD-505A-AE5D-CD0EFDF48189:Tutorial/Models/FloorCube
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: 2A23A284-A7E2-5795-80D1-E84021B78B03
+                Name: SlideStep0
+                Components:
+                    f245e3a7e4c320a216770b114cef21c7: !TransformComponent
+                        Id: DB784734-D57B-5499-8D6B-479FE70106BF
+                        Position: {X: 0.0, Y: -0.7, Z: -79.3}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 3.0, Y: 0.6, Z: 0.6}
+                        Children: {}
+                    89555406f7ea6dfa87f5ba1998afdf66: !ModelComponent
+                        Id: CCED0131-A716-5793-A6F3-E77588010473
+                        Model: 1C587B81-7CBD-505A-AE5D-CD0EFDF48189:Tutorial/Models/FloorCube
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: 448A8E41-12CA-555E-848A-16A7652D311B
+                Name: Walk5a
+                Components:
+                    8a4ba5ecf47b40aee8e2a1f41c03ca83: !TransformComponent
+                        Id: 5C1DCA79-C166-5FE8-9F07-4A89B3ADD856
+                        Position: {X: 0.0, Y: -0.5, Z: -82.8}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 3.0, Y: 1.0, Z: 6.4}
+                        Children: {}
+                    872218f179a19260e06b94860fc02c1a: !ModelComponent
+                        Id: D7B2F92A-0A96-5B47-A510-7F6BD61EE5F5
+                        Model: 1C587B81-7CBD-505A-AE5D-CD0EFDF48189:Tutorial/Models/FloorCube
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: B9A60DE1-2968-520B-8594-6FEF89EFD079
+                Name: CaneDeck
+                Components:
+                    1ac4d1e5ffa9b2953374e2e21de28e2e: !TransformComponent
+                        Id: 0B270CDD-6A54-5E42-AC5F-4ACFCFFF367D
+                        Position: {X: 0.0, Y: -0.5, Z: -91.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 5.0, Y: 1.0, Z: 10.0}
+                        Children: {}
+                    29df9f46861cc89c9a756bea518e4ae1: !ModelComponent
+                        Id: A320DC6C-FC8B-5D98-A102-06C0D3207E9F
+                        Model: 1C587B81-7CBD-505A-AE5D-CD0EFDF48189:Tutorial/Models/FloorCube
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: CF97687F-FD52-552C-A425-11CBA50CB103
+                Name: Walk5b
+                Components:
+                    5cd1d458650bf115b172c2cef3ac40b3: !TransformComponent
+                        Id: EF045197-FAC4-5252-A6C6-EF7AAFCD5AE9
+                        Position: {X: 0.0, Y: -0.5, Z: -100.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 3.0, Y: 1.0, Z: 8.0}
+                        Children: {}
+                    032df1ae4f8dfcf4310670ac0e809958: !ModelComponent
+                        Id: 602421BF-DBCC-5F7F-B50B-56EB4651678F
+                        Model: 1C587B81-7CBD-505A-AE5D-CD0EFDF48189:Tutorial/Models/FloorCube
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: 1EFFED77-5EA9-5358-9931-E208437D63F2
+                Name: Gate5Visual
+                Components:
+                    ff0671ad44c2e9aaf9c28b379ac3e86f: !TransformComponent
+                        Id: B912AEF8-0887-52C6-B392-C48878DA072D
+                        Position: {X: 0.0, Y: 2.3, Z: -98.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 3.4, Y: 4.6, Z: 0.5}
+                        Children: {}
+                    1c1a3027e4ef036ef01acd607828caf2: !ModelComponent
+                        Id: 2B0C7698-08DE-5473-B3C2-898C58AB87FE
+                        Model: 971327A3-557E-59DE-8121-1E0097D44E8E:Models/RockCube
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: 5F7B6C32-5B00-5E0E-8E44-B8F4C6B5DC67
+                Name: BlasterDeck
+                Components:
+                    f0d282ef21acf43411da957df0f9dfbc: !TransformComponent
+                        Id: F80AFE5E-1FC7-5E2E-ADDA-C2948BDCE956
+                        Position: {X: 0.0, Y: -0.5, Z: -107.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 3.5, Y: 1.0, Z: 6.0}
+                        Children: {}
+                    a8d1be5b6d268837067bb0b099e860e4: !ModelComponent
+                        Id: 0884D41F-C905-5E17-B94E-9584583962A6
+                        Model: 1C587B81-7CBD-505A-AE5D-CD0EFDF48189:Tutorial/Models/FloorCube
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: 4F71F291-46A5-5C4A-A6AD-20156847C644
+                Name: Walk6
+                Components:
+                    e0456d0585da18eed257713db341cb76: !TransformComponent
+                        Id: D544862B-A024-5E05-9A78-9A880B73D3FC
+                        Position: {X: 0.0, Y: -0.5, Z: -122.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 3.0, Y: 1.0, Z: 24.0}
+                        Children: {}
+                    fe3a1895cee9bdb1b1cca9a208408969: !ModelComponent
+                        Id: ACF6389F-D467-5251-A460-3CF3C114B00A
+                        Model: 1C587B81-7CBD-505A-AE5D-CD0EFDF48189:Tutorial/Models/FloorCube
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: 356E60D7-D889-5169-ABBA-C59ACB1EE209
+                Name: Target6_0Visual
+                Components:
+                    7bc999031ad903ba5d35c60db3ef447e: !TransformComponent
+                        Id: 1CD66162-8209-58DD-B80D-391E50DF8D88
+                        Position: {X: -4.0, Y: 3.0, Z: -116.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.3, Y: 1.3, Z: 0.2}
+                        Children: {}
+                    88fe57fcfbb16c0113a8564e1eba61ec: !ModelComponent
+                        Id: EBFE4500-A0AA-58F0-A81A-214461FD1497
+                        Model: 971327A3-557E-59DE-8121-1E0097D44E8E:Models/RockCube
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: DEAC1DBE-C865-5F77-B851-C0F14D8B0BED
+                Name: Target6_0Post
+                Components:
+                    21512a9076f695da1af4bac5e8f06ccd: !TransformComponent
+                        Id: E8F18765-7B78-5D66-9DBF-F6E8E9A799D1
+                        Position: {X: -4.0, Y: -2.825, Z: -116.25}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 0.25, Y: 10.35, Z: 0.25}
+                        Children: {}
+                    8e32e1c699d22dab7021ee90af6295c2: !ModelComponent
+                        Id: 51687E37-ECC8-5814-8E91-B3B3FE6E59F8
+                        Model: 971327A3-557E-59DE-8121-1E0097D44E8E:Models/RockCube
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: 556C63E4-3577-5E23-81EE-BE04A4975DAD
+                Name: Target6_1Visual
+                Components:
+                    3d44fd9bda1c06cb0a924a08f5a2bac1: !TransformComponent
+                        Id: 2F26582D-48D6-549D-99E1-DF88FD21263F
+                        Position: {X: 5.0, Y: 4.5, Z: -122.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.3, Y: 1.3, Z: 0.2}
+                        Children: {}
+                    321a6a941ef7730e703091f18df74d03: !ModelComponent
+                        Id: A0EA0CB8-BD44-53E8-A6F8-D26A5D095C70
+                        Model: 971327A3-557E-59DE-8121-1E0097D44E8E:Models/RockCube
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: 47B1F22E-D8B3-58DF-BA6E-A288F68DA7CB
+                Name: Target6_1Post
+                Components:
+                    6047e391ac64a2c8d2efaa4d37378b9d: !TransformComponent
+                        Id: DF0D6B28-FBEA-5B17-A205-1CC3E8F4FDC1
+                        Position: {X: 5.0, Y: -2.075, Z: -122.25}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 0.25, Y: 11.85, Z: 0.25}
+                        Children: {}
+                    f648f338d6b346036109f309c705f9ee: !ModelComponent
+                        Id: BEB7EF73-56F8-50CF-A95E-D973D970A39D
+                        Model: 971327A3-557E-59DE-8121-1E0097D44E8E:Models/RockCube
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: 0684D12D-6C99-55AE-84A7-02578DA209E9
+                Name: Target6_2Visual
+                Components:
+                    32cb9a244c589359aeea34124c4e7523: !TransformComponent
+                        Id: 3D28BAA7-748B-5E09-A4F5-D222E39E2778
+                        Position: {X: -3.5, Y: 6.0, Z: -128.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.3, Y: 1.3, Z: 0.2}
+                        Children: {}
+                    c24b96677a782fa02dcb842c8adf3985: !ModelComponent
+                        Id: 078B1830-DA72-5A20-9AC6-F3C961C77A65
+                        Model: 971327A3-557E-59DE-8121-1E0097D44E8E:Models/RockCube
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: 41E85678-F601-5BC4-B0B7-1A82DC05BCC1
+                Name: Target6_2Post
+                Components:
+                    955087eb1a50aeaa489cb3342777a251: !TransformComponent
+                        Id: 836FCBEE-70F7-508E-97EC-06FFDE600758
+                        Position: {X: -3.5, Y: -1.325, Z: -128.25}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 0.25, Y: 13.35, Z: 0.25}
+                        Children: {}
+                    3ae99b11c6c8b44d641d179a5679398a: !ModelComponent
+                        Id: A91E47D1-E30F-5029-8A43-D2ACBAA68145
+                        Model: 971327A3-557E-59DE-8121-1E0097D44E8E:Models/RockCube
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: 82835F95-683C-5345-A708-4335C56E212A
+                Name: Gate6Visual
+                Components:
+                    854b81d562ff6b1f94b0b1a8738a6bbb: !TransformComponent
+                        Id: 29359045-7C09-5942-A094-7ACBB10E3134
+                        Position: {X: 0.0, Y: 2.3, Z: -132.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 3.4, Y: 4.6, Z: 0.5}
+                        Children: {}
+                    c31ad8bbc655b424732d10dd02c0bd32: !ModelComponent
+                        Id: D253FBAD-570B-50ED-8202-BA3854FE8F12
+                        Model: 971327A3-557E-59DE-8121-1E0097D44E8E:Models/RockCube
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: 5CD33C33-C8E7-5CBA-AF1D-4F1E5F597C41
+                Name: Walk7
+                Components:
+                    919d04ac5f94ba72f284698ad9d830ae: !TransformComponent
+                        Id: 4FF2477D-8CFE-5716-B356-3575D554349C
+                        Position: {X: 0.0, Y: -0.5, Z: -135.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 3.0, Y: 1.0, Z: 2.0}
+                        Children: {}
+                    444f665734488c18ba5a104e968cb747: !ModelComponent
+                        Id: CEA5CE08-85D7-59D5-A422-EA0EB8D331D4
+                        Model: 1C587B81-7CBD-505A-AE5D-CD0EFDF48189:Tutorial/Models/FloorCube
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: 55B52074-C637-541C-B78D-FAC65F70D512
+                Name: Stair0
+                Components:
+                    d4333b791341fd3f69eae338fd764576: !TransformComponent
+                        Id: 940A9BEB-7FC9-527B-BAF7-AC27F6088E9E
+                        Position: {X: 0.0, Y: -0.3, Z: -136.3}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 3.0, Y: 1.4, Z: 0.6}
+                        Children: {}
+                    6ee2281b8cd8ccd08c875dde942d8325: !ModelComponent
+                        Id: CAF90E4E-B569-5359-AC3A-EEA7BBE95CE8
+                        Model: 1C587B81-7CBD-505A-AE5D-CD0EFDF48189:Tutorial/Models/FloorCube
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: 0D55238F-83EC-516D-B173-F6435FD5B721
+                Name: Stair1
+                Components:
+                    5b57ed41075b5971f716c460ace12e8f: !TransformComponent
+                        Id: 03E80B85-75C3-5BF7-B3E5-F81796AB8FD0
+                        Position: {X: 0.0, Y: -0.1, Z: -136.9}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 3.0, Y: 1.8, Z: 0.6}
+                        Children: {}
+                    392a3c79b60ad9f3f660ad79d10fceea: !ModelComponent
+                        Id: CD5BC82D-DB2C-5F29-A214-333777E0F4E3
+                        Model: 1C587B81-7CBD-505A-AE5D-CD0EFDF48189:Tutorial/Models/FloorCube
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: 66FA09E2-4E8D-58C0-9E5C-B35491BB4281
+                Name: Stair2
+                Components:
+                    c5e97f8788fe980c741596c7da6a53de: !TransformComponent
+                        Id: 0D71897F-F78A-57B8-8E21-CB31D07F858D
+                        Position: {X: 0.0, Y: 0.1, Z: -137.5}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 3.0, Y: 2.2, Z: 0.6}
+                        Children: {}
+                    55be10ec0e666c9f97658049cae7e5ee: !ModelComponent
+                        Id: F1B2873B-6BD8-506D-B9AE-29D8A7B261DA
+                        Model: 1C587B81-7CBD-505A-AE5D-CD0EFDF48189:Tutorial/Models/FloorCube
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: C8704386-C595-5602-8381-FC2D0FB5B442
+                Name: Stair3
+                Components:
+                    6d6e8cd4cbae72aafcfe281f6846bfaa: !TransformComponent
+                        Id: CC818D1D-2F01-5588-ACFD-BD876D6D33C2
+                        Position: {X: 0.0, Y: 0.3, Z: -138.1}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 3.0, Y: 2.6, Z: 0.6}
+                        Children: {}
+                    f7d41ebaa3c1c6746d7c95ae51f8d12a: !ModelComponent
+                        Id: 902CA665-B7F0-52A7-AA33-E3D9CD18B2D4
+                        Model: 1C587B81-7CBD-505A-AE5D-CD0EFDF48189:Tutorial/Models/FloorCube
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: 4EB8432D-9CCC-5FB3-BEFE-07554099A912
+                Name: Stair4
+                Components:
+                    138385ec3fe74a286f55f216dde2fbe4: !TransformComponent
+                        Id: DED3229D-F3B5-5BA3-833D-97DB73015C6D
+                        Position: {X: 0.0, Y: 0.5, Z: -138.7}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 3.0, Y: 3.0, Z: 0.6}
+                        Children: {}
+                    b0ca14366a9d22bc1c119f295d520f9a: !ModelComponent
+                        Id: ADF679F3-0A3E-599F-9B59-E36A8284F4CB
+                        Model: 1C587B81-7CBD-505A-AE5D-CD0EFDF48189:Tutorial/Models/FloorCube
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: 129F0666-8394-56A2-9483-AE60BAD49BAE
+                Name: Stair5
+                Components:
+                    d6599aeb8a64ce16baa6b42371835e86: !TransformComponent
+                        Id: DE461B0E-22BB-5B3A-AAFA-6F5DD6EF090D
+                        Position: {X: 0.0, Y: 0.7, Z: -139.3}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 3.0, Y: 3.4, Z: 0.6}
+                        Children: {}
+                    78d32a485a5e57ef39d3b5e0ce6dd57d: !ModelComponent
+                        Id: 765EE6D9-C69A-585B-AB45-8E8A9C9C3FD0
+                        Model: 1C587B81-7CBD-505A-AE5D-CD0EFDF48189:Tutorial/Models/FloorCube
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: 259BA5FF-FB49-51DD-8BE8-80D6FF706D3E
+                Name: Ledge
+                Components:
+                    68d9322505d6d1806b1d54359fb6001a: !TransformComponent
+                        Id: E5994D5A-221B-5CA1-A8D6-4D703582CE73
+                        Position: {X: 0.0, Y: 0.7, Z: -140.8}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 3.0, Y: 3.4, Z: 2.4}
+                        Children: {}
+                    802cacd204dc8750d8e1dd58e3fa3c87: !ModelComponent
+                        Id: 7630559E-6A46-5913-BAB2-4EF138F162A2
+                        Model: 1C587B81-7CBD-505A-AE5D-CD0EFDF48189:Tutorial/Models/FloorCube
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: 27117AB4-E36A-5FEA-9801-3D37C2A296CD
+                Name: DashDeck
+                Components:
+                    47cd7adfe8f8a8966b28765197a3edd3: !TransformComponent
+                        Id: 16232A0C-DB63-5A91-BCB8-F3669FB2B0DC
+                        Position: {X: 0.0, Y: -0.5, Z: -146.5}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 6.0, Y: 1.0, Z: 9.0}
+                        Children: {}
+                    0f4b519ca5814f188a3c1b1f4b5d1700: !ModelComponent
+                        Id: 041C099A-BC25-5E55-AEB8-B62861B8D995
+                        Model: 1C587B81-7CBD-505A-AE5D-CD0EFDF48189:Tutorial/Models/FloorCube
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: 719EFF45-2CDB-523C-BA5B-C4031A1C3706
+                Name: Walk7b
+                Components:
+                    daad9e42352117eda4e612ff33fb3464: !TransformComponent
+                        Id: AFC1F8CF-5A33-51BA-9B3E-99581FAAA113
+                        Position: {X: 0.0, Y: -0.5, Z: -155.5}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 3.0, Y: 1.0, Z: 9.0}
+                        Children: {}
+                    bf71dd8da860edde363d64d8f32c1243: !ModelComponent
+                        Id: D0DC26A7-35A9-5FF4-99C6-91F985AE3D29
+                        Model: 1C587B81-7CBD-505A-AE5D-CD0EFDF48189:Tutorial/Models/FloorCube
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: 58D86DC7-1546-53B6-A70D-0CDB9FF9E205
+                Name: Gate7Visual
+                Components:
+                    5a1eb27362c7baeb0903652ec23b46c2: !TransformComponent
+                        Id: 0218D7F0-34CF-52EA-BBF1-855730C5902E
+                        Position: {X: 0.0, Y: 2.3, Z: -153.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 3.4, Y: 4.6, Z: 0.5}
+                        Children: {}
+                    dc52908aa4ca11fbb32278854af3c2c4: !ModelComponent
+                        Id: E70702B0-139C-5B0D-AC3C-AB7547055CE0
+                        Model: 971327A3-557E-59DE-8121-1E0097D44E8E:Models/RockCube
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: 4627D802-50E1-5E94-AFC2-BE49921E4040
+                Name: ArchLeft
+                Components:
+                    0168518f2623954b2c7ec2c79948b8e8: !TransformComponent
+                        Id: 78280F83-479D-5D74-A83E-D20235737311
+                        Position: {X: -1.6, Y: 1.8, Z: -158.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 0.5, Y: 3.6, Z: 0.6}
+                        Children: {}
+                    35901aa74692911e7a21c3dd6cc77ff4: !ModelComponent
+                        Id: 9A02A08C-D4CC-5847-B4A0-5C212596587C
+                        Model: 971327A3-557E-59DE-8121-1E0097D44E8E:Models/RockCube
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: 8EED17BC-00F1-5AD0-9A6C-AF5CFF1BD8EC
+                Name: ArchRight
+                Components:
+                    82ad6855ccd8e78995bef81eb6f4a79f: !TransformComponent
+                        Id: 0E33B5D7-7368-555B-BBEF-3153E99E4ADD
+                        Position: {X: 1.6, Y: 1.8, Z: -158.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 0.5, Y: 3.6, Z: 0.6}
+                        Children: {}
+                    9605d6cfe447eefae469220a5bafc63f: !ModelComponent
+                        Id: 75D2BEA9-48CA-59AF-90B4-78B8EF355D1B
+                        Model: 971327A3-557E-59DE-8121-1E0097D44E8E:Models/RockCube
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: 8AA3E45A-2EC2-5D7A-B0E4-BB914DF3FBCE
+                Name: ArchTop
+                Components:
+                    02e3b9ce590294e1a27862e6218514a3: !TransformComponent
+                        Id: 72680343-4648-5FE6-BD26-ADC059CBA583
+                        Position: {X: 0.0, Y: 3.85, Z: -158.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 3.7, Y: 0.5, Z: 0.6}
+                        Children: {}
+                    2ab3c10aa87f2d47aa92a6022988b416: !ModelComponent
+                        Id: E548570D-9BEF-5760-B09B-E2E3231185E5
+                        Model: 971327A3-557E-59DE-8121-1E0097D44E8E:Models/RockCube
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: 204159AA-7BBA-51FB-B61B-1A8A4293C17E
+                Name: Walk8a
+                Components:
+                    f108bf2240b522b56163b14939217d14: !TransformComponent
+                        Id: 250F2CF2-EED9-5EF3-BBA2-50CF99C2B998
+                        Position: {X: 0.0, Y: -0.5, Z: -174.25}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 3.0, Y: 1.0, Z: 28.5}
+                        Children: {}
+                    532ff8e4afca0274de39f79923f47821: !ModelComponent
+                        Id: 096BD4F9-2252-52C1-9A16-A241BA1070ED
+                        Model: 1C587B81-7CBD-505A-AE5D-CD0EFDF48189:Tutorial/Models/FloorCube
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: 6E3ED82F-B191-5723-9BB9-63179CBAEF1E
+                Name: ParkourJump
+                Components:
+                    32cea509deec4cb39df490431e1fa10a: !TransformComponent
+                        Id: F85927F0-FF82-5D1E-8DFB-9783FA320329
+                        Position: {X: 0.0, Y: 0.5, Z: -164.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 3.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    acb1ec7e81f4cefed38f7127ec876d2f: !ModelComponent
+                        Id: ABBC2B1C-FDED-58CC-B7B3-7C06DDDE83DF
+                        Model: A525F146-91B1-52FA-857B-A9204E099D8C:Tutorial/Models/ObstacleCube
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: 92456F8A-FF8E-520D-929B-F70CD7774B4D
+                Name: ParkourWall
+                Components:
+                    6686a427e30060581ab0c84ac8063fda: !TransformComponent
+                        Id: 09F7E812-B955-5F70-A8B5-ECE9927E1A06
+                        Position: {X: 0.0, Y: 1.2, Z: -171.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 3.0, Y: 2.4, Z: 1.0}
+                        Children: {}
+                    087b51a52d3a4e5e8c599d6defb1c75c: !ModelComponent
+                        Id: 2BDCED59-624B-569B-9CDB-835ABCBE7057
+                        Model: A525F146-91B1-52FA-857B-A9204E099D8C:Tutorial/Models/ObstacleCube
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: EBF673E0-2B98-5DDF-8349-FE0BC27469A5
+                Name: ParkourSlab
+                Components:
+                    0c8d5b7e84a3875778ecdae77b5ff8c9: !TransformComponent
+                        Id: A66B0E73-DCF9-53C2-BA83-5DE26336512F
+                        Position: {X: 0.0, Y: 2.85, Z: -179.5}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 3.0, Y: 3.5, Z: 3.0}
+                        Children: {}
+                    a461e4cad770101026c1e0940d89feef: !ModelComponent
+                        Id: 350572A6-9441-5632-8E2A-46EBBCB338FD
+                        Model: A525F146-91B1-52FA-857B-A9204E099D8C:Tutorial/Models/ObstacleCube
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: D66AD456-7BC3-57E2-9560-68427D5277B1
+                Name: ParkourRoof
+                Components:
+                    db85ab635dde13a2b20fe16e139a397d: !TransformComponent
+                        Id: 8E2905EC-F171-5A37-A285-982FB3F6EE4E
+                        Position: {X: 0.0, Y: 2.85, Z: -189.5}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 3.0, Y: 3.5, Z: 5.0}
+                        Children: {}
+                    0ab437a8a80a71e35dd30cf2dd393c89: !ModelComponent
+                        Id: 2B552751-B068-52A8-9325-DC42758859F3
+                        Model: A525F146-91B1-52FA-857B-A9204E099D8C:Tutorial/Models/ObstacleCube
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: 3DF6602D-A1E2-5154-9F42-EFAF2B86BE89
+                Name: ParkourDeck
+                Components:
+                    6e6d421c4776d537db659651ec830e8e: !TransformComponent
+                        Id: EBBCBE21-4B6A-545B-84D1-5526A65299F8
+                        Position: {X: 0.0, Y: -1.3, Z: -191.95}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 3.0, Y: 1.0, Z: 4.1}
+                        Children: {}
+                    9429ef9e0fd5a3a44a073cd76f80ec72: !ModelComponent
+                        Id: 04BE0D2D-F1E2-535E-8FC8-0363BABD8EF2
+                        Model: 1C587B81-7CBD-505A-AE5D-CD0EFDF48189:Tutorial/Models/FloorCube
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: 5B9FC541-6B97-58D3-B0CF-90884AC733BC
+                Name: ParkourStep0
+                Components:
+                    549ce51ba094bb6ee003a853561daa22: !TransformComponent
+                        Id: EA9782B3-5B73-517B-85EC-3980A3BD51F2
+                        Position: {X: 0.0, Y: -0.7, Z: -194.3}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 3.0, Y: 0.6, Z: 0.6}
+                        Children: {}
+                    61b29565bfc4d14956471c7264320afd: !ModelComponent
+                        Id: 6D81F901-6AD2-502A-A983-9655E2EDBAD1
+                        Model: 1C587B81-7CBD-505A-AE5D-CD0EFDF48189:Tutorial/Models/FloorCube
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: 09775884-AE73-5E4B-9884-42C9D3694582
+                Name: ParkourStep1
+                Components:
+                    2e91aec23abf3bd0be2057c9b3d419a4: !TransformComponent
+                        Id: 1CDE23F4-7F6D-5A4D-A4A9-65EED5F07BD0
+                        Position: {X: 0.0, Y: -0.5, Z: -195.3}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 3.0, Y: 1.0, Z: 1.4}
+                        Children: {}
+                    261c5cc5558c743ace96ddf086ce8f62: !ModelComponent
+                        Id: 859C4442-567F-5CC7-8531-C8807D0C0453
+                        Model: 1C587B81-7CBD-505A-AE5D-CD0EFDF48189:Tutorial/Models/FloorCube
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: E3493CB5-E904-5798-9661-61B4FC5CAE4F
+                Name: Bridge
+                Components:
+                    61a436b03bbdd4f917071da3c16e3d40: !TransformComponent
+                        Id: EA072F6C-1460-5750-ACDE-B39E7919D2A8
+                        Position: {X: 0.0, Y: -0.5, Z: -201.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.2, Y: 1.0, Z: 10.0}
+                        Children: {}
+                    b193a4dac71be6fbbc30d61fa4192ee7: !ModelComponent
+                        Id: 38006EDD-A28B-5800-ADD8-849097C43DFC
+                        Model: 1C587B81-7CBD-505A-AE5D-CD0EFDF48189:Tutorial/Models/FloorCube
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: C3CF43EC-6681-535F-8A19-4E6668F718EC
+                Name: Walk8b
+                Components:
+                    ccc5f9f191fade15e53bd4e1d114e959: !TransformComponent
+                        Id: 53758142-99D2-5290-BC60-8ED741152B87
+                        Position: {X: 0.0, Y: -0.5, Z: -211.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 3.0, Y: 1.0, Z: 10.0}
+                        Children: {}
+                    388ab697f2a0aa8ae6803bc7d0b81a24: !ModelComponent
+                        Id: C1293496-1DAB-51EE-9B26-3417699AD6F3
+                        Model: 1C587B81-7CBD-505A-AE5D-CD0EFDF48189:Tutorial/Models/FloorCube
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: 54E4E6C8-4AC2-597A-BAC6-FF6800A6C689
+                Name: Target8_0Visual
+                Components:
+                    54319e746e2cf570e6fe5ee96889c5c8: !TransformComponent
+                        Id: BB3087E0-00EF-594F-ADF2-B449ABC911DB
+                        Position: {X: -4.0, Y: 3.0, Z: -208.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.3, Y: 1.3, Z: 0.2}
+                        Children: {}
+                    0f90e93d63fe630551e2b12828642dc0: !ModelComponent
+                        Id: 6370760A-706B-5C1D-ABBF-7700BCD15429
+                        Model: 971327A3-557E-59DE-8121-1E0097D44E8E:Models/RockCube
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: 5F456DEC-B5A8-599C-B751-C2F6674A3712
+                Name: Target8_0Post
+                Components:
+                    59b69b7493652740cf6ba70aaee8a0d5: !TransformComponent
+                        Id: E8EE9DD0-2BBF-5781-813A-8ADC1A63ECAF
+                        Position: {X: -4.0, Y: -2.825, Z: -208.25}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 0.25, Y: 10.35, Z: 0.25}
+                        Children: {}
+                    334e48779a196c6d36be85a17dc91c55: !ModelComponent
+                        Id: 2D1CAE08-CD2C-58AB-AC9E-2094FDE280C8
+                        Model: 971327A3-557E-59DE-8121-1E0097D44E8E:Models/RockCube
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: D1406272-0B2D-540F-8035-742C761F363D
+                Name: Target8_1Visual
+                Components:
+                    b58da09e8464444cedf07cd1280e21f8: !TransformComponent
+                        Id: 637B7F6C-A197-55AA-9144-84A7895739B9
+                        Position: {X: 4.0, Y: 3.5, Z: -210.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.3, Y: 1.3, Z: 0.2}
+                        Children: {}
+                    2af229b4c700ce8c28f38d2a1cc678cf: !ModelComponent
+                        Id: 207CE1E1-D9E4-5672-9677-6D58723325B3
+                        Model: 971327A3-557E-59DE-8121-1E0097D44E8E:Models/RockCube
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: DE3D14D3-CBDC-5E65-BE76-211E3F77FAD1
+                Name: Target8_1Post
+                Components:
+                    67aed8a54894f9e025f8e8b9c59a1a2b: !TransformComponent
+                        Id: 812B4653-5042-58F2-89F0-01D2BCBC6C51
+                        Position: {X: 4.0, Y: -2.575, Z: -210.25}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 0.25, Y: 10.85, Z: 0.25}
+                        Children: {}
+                    d5c42084be5995c89a61793297a9cb3f: !ModelComponent
+                        Id: B797174B-C99D-5781-9EC7-D223AE906C60
+                        Model: 971327A3-557E-59DE-8121-1E0097D44E8E:Models/RockCube
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: F6190213-684A-50DD-91F7-6BD7765C4A69
+                Name: Gate8Visual
+                Components:
+                    4f53f7e7257e044f3574a7a456b7ce92: !TransformComponent
+                        Id: A6A249FF-163E-509D-ACB3-F37AF3829EA9
+                        Position: {X: 0.0, Y: 2.3, Z: -213.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 3.4, Y: 4.6, Z: 0.5}
+                        Children: {}
+                    b1da7b74d7bceed38f38109c3bbd22a7: !ModelComponent
+                        Id: 9441A41D-F80C-5677-8D03-1C103569CF69
+                        Model: 971327A3-557E-59DE-8121-1E0097D44E8E:Models/RockCube
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: D31B5312-698A-5873-8CCD-6362560114BF
+                Name: FinalWall
+                Components:
+                    3210a22e4c5561bea3d79de7ab3c353f: !TransformComponent
+                        Id: 46166A1D-CAD2-5B5B-BC54-F9B094983402
+                        Position: {X: 0.0, Y: 0.7, Z: -216.75}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 3.0, Y: 3.4, Z: 1.5}
+                        Children: {}
+                    9863dc127dc2b0e41237323539fe9966: !ModelComponent
+                        Id: FA0502F0-FBC6-5591-AD50-027F0CBBA6B3
+                        Model: A525F146-91B1-52FA-857B-A9204E099D8C:Tutorial/Models/ObstacleCube
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: 7535110E-B193-53C3-952C-D460217B2F6C
+                Name: FinalLedge
+                Components:
+                    e1d094cd0c0e547f7e281fca13f0669c: !TransformComponent
+                        Id: 6FFFF744-D1AA-5D76-8527-7669E91D55E6
+                        Position: {X: 0.0, Y: 0.7, Z: -218.5}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 3.0, Y: 3.4, Z: 2.0}
+                        Children: {}
+                    c6ecb662e8a2931915e8e17d00615ca0: !ModelComponent
+                        Id: 665CE114-533B-5F91-93E4-57E9F944A660
+                        Model: 1C587B81-7CBD-505A-AE5D-CD0EFDF48189:Tutorial/Models/FloorCube
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: B2283448-253D-58BD-BC8B-1D34D4EC93D2
+                Name: FinalDeck
+                Components:
+                    9eae22fc46d6248bfeb224b1e6212291: !TransformComponent
+                        Id: AF711206-4541-5F11-824C-B8496128394C
+                        Position: {X: 0.0, Y: -0.5, Z: -226.75}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 5.0, Y: 1.0, Z: 14.5}
+                        Children: {}
+                    b6c5dd66d8797142be073b687eb9ad35: !ModelComponent
+                        Id: 1A560EA8-30EF-5BF2-99E3-92167DBCBCFF
+                        Model: 1C587B81-7CBD-505A-AE5D-CD0EFDF48189:Tutorial/Models/FloorCube
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: 0A18CD0F-F07D-5642-AEAE-DF30D809FB49
+                Name: Target6_0Disc0
+                Components:
+                    c96d22edb003b480ae0137e1fa4a4fd7: !TransformComponent
+                        Id: 2B8C9610-B0F6-5BCA-A95A-A86130E4FEE9
+                        Position: {X: -4.0, Y: 3.0, Z: -115.89}
+                        Rotation: {X: 0.707107, Y: 0.0, Z: 0.0, W: 0.707107}
+                        Scale: {X: 1.2, Y: 0.04, Z: 1.2}
+                        Children: {}
+                    17d79fb20a49dcd429ab234e01d960a6: !ModelComponent
+                        Id: 81881D2B-6EE5-547E-AA1B-AC4C45800651
+                        Model: 2BA1EC0A-4455-5E67-9307-3D86A43805B0:Tutorial/Models/TargetRed
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: ADAB0542-F90B-512A-9F8E-904D1283CAA7
+                Name: Target6_0Disc1
+                Components:
+                    86aa200a96c4339b73c383bdf09622ee: !TransformComponent
+                        Id: 6F74B0DA-206C-5DE4-887E-6D0E4C024209
+                        Position: {X: -4.0, Y: 3.0, Z: -115.87}
+                        Rotation: {X: 0.707107, Y: 0.0, Z: 0.0, W: 0.707107}
+                        Scale: {X: 0.8, Y: 0.04, Z: 0.8}
+                        Children: {}
+                    b55ea376c8350c87fa620fd323df0551: !ModelComponent
+                        Id: 1E8626BE-FCA3-5A3A-9FD4-BCEF1ACBCBF6
+                        Model: F995FB10-C8D7-52CA-AA24-5F6986C53F75:Tutorial/Models/TargetWhite
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: 0B20BAA4-BF02-53D7-A202-9D04BB95C97A
+                Name: Target6_0Disc2
+                Components:
+                    fd6f4f644ceea1d3ea34d829e81abafa: !TransformComponent
+                        Id: 211E4892-9FA1-51C5-8CFC-131C1FD89DCB
+                        Position: {X: -4.0, Y: 3.0, Z: -115.85}
+                        Rotation: {X: 0.707107, Y: 0.0, Z: 0.0, W: 0.707107}
+                        Scale: {X: 0.36, Y: 0.04, Z: 0.36}
+                        Children: {}
+                    714fa4c92e50c26e215eae8c1c4907c7: !ModelComponent
+                        Id: 52BE82F0-83CC-5B25-B5AC-8D47465115CF
+                        Model: 2BA1EC0A-4455-5E67-9307-3D86A43805B0:Tutorial/Models/TargetRed
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: F454E52E-1A69-5523-BAFB-740DF807B94C
+                Name: Target6_1Disc0
+                Components:
+                    116f6f8070a948de028d61c54504f966: !TransformComponent
+                        Id: 1431485C-8094-502C-A856-85F2B5A712BD
+                        Position: {X: 5.0, Y: 4.5, Z: -121.89}
+                        Rotation: {X: 0.707107, Y: 0.0, Z: 0.0, W: 0.707107}
+                        Scale: {X: 1.2, Y: 0.04, Z: 1.2}
+                        Children: {}
+                    41eef903cfbc7d4abfb8afd00e37ff05: !ModelComponent
+                        Id: F8087A30-8BB3-5B0A-9AA7-DC01D5B1A79D
+                        Model: 2BA1EC0A-4455-5E67-9307-3D86A43805B0:Tutorial/Models/TargetRed
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: 31B8E9B3-C0F5-56DD-9FB1-07B6BAE84A06
+                Name: Target6_1Disc1
+                Components:
+                    a5c3864860419b159981cd1d5141d581: !TransformComponent
+                        Id: 07A8C6A8-8650-5E30-8080-E60D02CA0198
+                        Position: {X: 5.0, Y: 4.5, Z: -121.87}
+                        Rotation: {X: 0.707107, Y: 0.0, Z: 0.0, W: 0.707107}
+                        Scale: {X: 0.8, Y: 0.04, Z: 0.8}
+                        Children: {}
+                    42182d1b09b2eb9bb8adb67f24468384: !ModelComponent
+                        Id: 571DE52B-1E3D-559B-A49A-BF13C96CE9CB
+                        Model: F995FB10-C8D7-52CA-AA24-5F6986C53F75:Tutorial/Models/TargetWhite
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: 6A4B8D61-76BC-554F-A249-0E7093F4D169
+                Name: Target6_1Disc2
+                Components:
+                    24f130e33bcd377ee4d15d0283a459a0: !TransformComponent
+                        Id: 343B8DA1-D8EB-5EC3-B5E2-E0CA2AE85623
+                        Position: {X: 5.0, Y: 4.5, Z: -121.85}
+                        Rotation: {X: 0.707107, Y: 0.0, Z: 0.0, W: 0.707107}
+                        Scale: {X: 0.36, Y: 0.04, Z: 0.36}
+                        Children: {}
+                    13c83dbddbec0ee122665345dc8e6574: !ModelComponent
+                        Id: D7F10F45-6BDE-51F8-A809-746E251AF617
+                        Model: 2BA1EC0A-4455-5E67-9307-3D86A43805B0:Tutorial/Models/TargetRed
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: 2F1ADE68-CA8E-5D05-9E35-B16DAD4F6BAD
+                Name: Target6_2Disc0
+                Components:
+                    c3f048b6d57533698a3d72442d776634: !TransformComponent
+                        Id: 4A539DA0-89D8-5F99-BAFB-B39B84824A4A
+                        Position: {X: -3.5, Y: 6.0, Z: -127.89}
+                        Rotation: {X: 0.707107, Y: 0.0, Z: 0.0, W: 0.707107}
+                        Scale: {X: 1.2, Y: 0.04, Z: 1.2}
+                        Children: {}
+                    eaab346ca281f7324714a8c9e5132317: !ModelComponent
+                        Id: 81135100-C7B4-5578-A71E-D71E796E4EFD
+                        Model: 2BA1EC0A-4455-5E67-9307-3D86A43805B0:Tutorial/Models/TargetRed
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: D3497EAC-A4C4-5925-84F6-DEB3C8EE9156
+                Name: Target6_2Disc1
+                Components:
+                    36377f962abdf13c3d24b4941217fff0: !TransformComponent
+                        Id: A41D985B-0749-58A2-89C7-BA5262491A92
+                        Position: {X: -3.5, Y: 6.0, Z: -127.87}
+                        Rotation: {X: 0.707107, Y: 0.0, Z: 0.0, W: 0.707107}
+                        Scale: {X: 0.8, Y: 0.04, Z: 0.8}
+                        Children: {}
+                    ce1fb723278bd1e84c33ce27c20d6c05: !ModelComponent
+                        Id: 0D9BE838-70CD-56C9-A805-1A6025BC740C
+                        Model: F995FB10-C8D7-52CA-AA24-5F6986C53F75:Tutorial/Models/TargetWhite
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: E980AE53-0272-5ADE-90B3-E35EAA93BA67
+                Name: Target6_2Disc2
+                Components:
+                    a60d4da6d754e2ae78b301eb35ca3546: !TransformComponent
+                        Id: 1DF60D63-CAA0-552D-9834-69B00CE268AC
+                        Position: {X: -3.5, Y: 6.0, Z: -127.85}
+                        Rotation: {X: 0.707107, Y: 0.0, Z: 0.0, W: 0.707107}
+                        Scale: {X: 0.36, Y: 0.04, Z: 0.36}
+                        Children: {}
+                    9dc968b7e131c7037292e5b62be87018: !ModelComponent
+                        Id: 053DFF9F-1CE2-5F1F-811A-8B3300BD2482
+                        Model: 2BA1EC0A-4455-5E67-9307-3D86A43805B0:Tutorial/Models/TargetRed
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: 38BDC610-C30F-52D5-BC09-560D69F6FDDC
+                Name: Target8_0Disc0
+                Components:
+                    ca128b87a3afa4a178dae174aab09f91: !TransformComponent
+                        Id: DEBF6B64-A802-5148-B75B-12330851FDE4
+                        Position: {X: -4.0, Y: 3.0, Z: -207.89}
+                        Rotation: {X: 0.707107, Y: 0.0, Z: 0.0, W: 0.707107}
+                        Scale: {X: 1.2, Y: 0.04, Z: 1.2}
+                        Children: {}
+                    11690423a3dbb74f4ce5959be8b57553: !ModelComponent
+                        Id: 162F37D3-E91B-5EB3-AFF0-6AAD229A3A29
+                        Model: 2BA1EC0A-4455-5E67-9307-3D86A43805B0:Tutorial/Models/TargetRed
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: C2E5E12E-0951-5DC3-8AE0-AD359AD1CA20
+                Name: Target8_0Disc1
+                Components:
+                    955dec25b417bbdcba7902982ec5ceb7: !TransformComponent
+                        Id: 9AFCA918-1C77-5A51-83C3-2687C50F2DFE
+                        Position: {X: -4.0, Y: 3.0, Z: -207.87}
+                        Rotation: {X: 0.707107, Y: 0.0, Z: 0.0, W: 0.707107}
+                        Scale: {X: 0.8, Y: 0.04, Z: 0.8}
+                        Children: {}
+                    7dd2ed186cad854b438f81ccee99adac: !ModelComponent
+                        Id: 8442CC50-8CAC-5D10-B36C-F52693A8C9AB
+                        Model: F995FB10-C8D7-52CA-AA24-5F6986C53F75:Tutorial/Models/TargetWhite
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: B81C0B3F-10C2-5099-AB70-5C08A2D6DB98
+                Name: Target8_0Disc2
+                Components:
+                    b73711eee791842a07d8497b5d7d75db: !TransformComponent
+                        Id: F1A2218B-86FF-56CA-9CCD-7236F35F96A2
+                        Position: {X: -4.0, Y: 3.0, Z: -207.85}
+                        Rotation: {X: 0.707107, Y: 0.0, Z: 0.0, W: 0.707107}
+                        Scale: {X: 0.36, Y: 0.04, Z: 0.36}
+                        Children: {}
+                    2e6133eed8289e8c8e2386630e9b1b81: !ModelComponent
+                        Id: A6430B72-5AD6-5052-859D-0BB0BCE093C8
+                        Model: 2BA1EC0A-4455-5E67-9307-3D86A43805B0:Tutorial/Models/TargetRed
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: 18D3C343-1AF1-5C20-9BCC-80EF93997D6F
+                Name: Target8_1Disc0
+                Components:
+                    042d6f2671f82a8de276acca6ea0fcd9: !TransformComponent
+                        Id: 8AB102EE-6EFB-5F19-8914-AA236B1E1655
+                        Position: {X: 4.0, Y: 3.5, Z: -209.89}
+                        Rotation: {X: 0.707107, Y: 0.0, Z: 0.0, W: 0.707107}
+                        Scale: {X: 1.2, Y: 0.04, Z: 1.2}
+                        Children: {}
+                    397450920c8b15bb3d1dd9dfa01e0bbf: !ModelComponent
+                        Id: 79152909-6EFF-5F35-88B1-BF0023DB0AF6
+                        Model: 2BA1EC0A-4455-5E67-9307-3D86A43805B0:Tutorial/Models/TargetRed
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: 5BFEA459-E559-5DD9-B244-675A55C6BF55
+                Name: Target8_1Disc1
+                Components:
+                    bcb9d2d3921954b13a4a24f1ace47475: !TransformComponent
+                        Id: DF86B614-684E-5254-8358-D52D0DF17935
+                        Position: {X: 4.0, Y: 3.5, Z: -209.87}
+                        Rotation: {X: 0.707107, Y: 0.0, Z: 0.0, W: 0.707107}
+                        Scale: {X: 0.8, Y: 0.04, Z: 0.8}
+                        Children: {}
+                    a2e4c75d254b36ef9513c1516477fcb3: !ModelComponent
+                        Id: 2CB68FB8-9F03-5700-9E47-3CA82D754F3D
+                        Model: F995FB10-C8D7-52CA-AA24-5F6986C53F75:Tutorial/Models/TargetWhite
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: 3B66FB26-4EC4-5BC2-8DF7-DBF7A73ECC94
+                Name: Target8_1Disc2
+                Components:
+                    e0e4ac0c453eeb61f38edb8d5908ab2e: !TransformComponent
+                        Id: 402DD156-AC61-5B0B-A679-653AE2A976CF
+                        Position: {X: 4.0, Y: 3.5, Z: -209.85}
+                        Rotation: {X: 0.707107, Y: 0.0, Z: 0.0, W: 0.707107}
+                        Scale: {X: 0.36, Y: 0.04, Z: 0.36}
+                        Children: {}
+                    54e3c09c259cd12864cd575475b73777: !ModelComponent
+                        Id: F2D143A2-1D67-5868-903F-EF4483D3EE9A
+                        Model: 2BA1EC0A-4455-5E67-9307-3D86A43805B0:Tutorial/Models/TargetRed
+                        Materials: {}
+                        RenderGroup: Group3
+        -   Entity:
+                Id: 481D7040-45B5-5906-9CB2-2ADC4F561AB3
+                Name: GI
+                Components:
+                    6995a7fb86a59ab7cc0f8e87456702c0: !TransformComponent
+                        Id: 0DAFA775-5D98-5242-BCA1-20F6F84CDD23
+                        Position: {X: 0.0, Y: 40.0, Z: -118.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    3ae854d1e0bebe6856fd61e2b819a2f4: !Stride.Rendering.Voxels.VoxelVolumeComponent,Stride.Voxels
+                        Id: 5B9BC239-3184-574C-A099-05FAA79A0826
+                        Voxelize: false
+                        VoxelizationMethod: !Stride.Rendering.Voxels.VoxelizationMethodDominantAxis,Stride.Voxels {}
+                        Storage: !Stride.Rendering.Voxels.VoxelStorageSparse,Stride.Voxels {}
+                        Attributes:
+                            e98e0dc8506c09eaa07f79630edc222a: !Stride.Rendering.Voxels.VoxelAttributeEmissionOpacity,Stride.Voxels
+                                VoxelLayout: !Stride.Rendering.Voxels.VoxelLayoutIsotropic,Stride.Voxels
+                                    StorageFormat: RGBA8
+                                    maxBrightness: 2.0
+                                Modifiers: {}
+                        VoxelVolumeSize: 256.0
+                        AproximateVoxelSize: 0.125
+                        VoxelGridSnapping: true
+                        StaticGroups: Group3
+                        VisualizeVoxels: false
+                        VisualizeIndex: 0
+                    ef29a327f7b0b7f62bd8bb6a89dd1800: !LightComponent
+                        Id: E5111B6D-91EA-5A6A-AD88-4427CD666991
+                        Type: !Stride.Rendering.Voxels.VoxelGI.LightVoxel,Stride.Voxels
+                            Volume: ref!! 5B9BC239-3184-574C-A099-05FAA79A0826
+                            AttributeIndex: 0
+                            DiffuseMarcher: !Stride.Rendering.Voxels.VoxelMarchSetHemisphere6,Stride.Voxels
+                                Marcher: !Stride.Rendering.Voxels.VoxelMarchConePerMipmap,Stride.Voxels
+                                    Steps: 7
+                            BounceIntensityScale: 0.0
+                            SpecularIntensityScale: 0.0
+                            Sky: F9A75D1E-7197-4A46-90CF-5A7F970DCDCA:Skybox
+                            SkyIntensity: 0.26
+                        Intensity: 0.27
+                    2f2af2e1a724f59aa9553d064d9082c9: !KotH.Client.Rendering.BakeVoxels,KotH.Game
+                        Id: 69E32CA8-E0E8-58B6-8CF1-18793A293B5E
+                        Frames: 2
+                    d5b7e92361e12a73255cf58e8b36dc3f: !KotH.Client.Rendering.FigureOccluders,KotH.Game
+                        Id: 37F0F2E6-2772-5F5D-8540-CC79083DCBE5

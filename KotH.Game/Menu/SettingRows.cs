@@ -249,6 +249,21 @@ namespace KotH.Client.Menu
         }
     }
 
+    /// <summary>A button that does something at once (Replay tutorial); the settings stay as they are.</summary>
+    public sealed class ActionRow : SettingRow
+    {
+        readonly Button button = new Button { Classes = { "Menu", "Small" }, Width = 250 };
+
+        public ActionRow(string name, string label, Action act, string note = null) : base(name, note)
+        {
+            button.Content = label;
+            button.Click += (_, _) => act();
+            Place(button);
+        }
+
+        protected override void Fill(PlayerSettings s, string reason) { }
+    }
+
     /// <summary>A key: clicked, it waits for the next key pressed (the page's owner hands it over).</summary>
     public sealed class KeyRow : SettingRow
     {

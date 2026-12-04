@@ -6,7 +6,9 @@ using KotH.Client.Localization;
 using KotH.Client.Net;
 using KotH.Client.Player;
 using KotH.Client.Rendering;
+using KotH.Client.Settings;
 using KotH.Client.Steam;
+using KotH.Client.Tutorial;
 using KotH.Shared.Match;
 using KotH.Shared.Net;
 using Stride.Core;
@@ -57,6 +59,9 @@ namespace KotH.Client.Menu
         [DataMemberIgnore] public string Note { get; set; }
 
 
+        /// <summary>The tutorial was asked for (the first start's question or Settings): GameRoot plays it.</summary>
+        [DataMemberIgnore] public Action StartTutorial { get; set; }
+
         /// <summary>The name on the band.</summary>
         [DataMemberIgnore] public string PlayerName { get; set; }
 
@@ -78,8 +83,9 @@ namespace KotH.Client.Menu
         MainMenuView view;
         HudRenderer hud;
         SceneThrottle throttle;
-        MenuOverlay column, page, customize, logo, corner;
-        MenuOverlay[] overlays, pointed;
+        MenuOverlay column, page, customize, logo, corner, prompt;
+        MenuOverlay[] overlays, pointed, promptOnly;
+        TutorialPromptView question;
         readonly OverlayPointer pointer = new OverlayPointer();
         readonly PadMenuNav nav = new PadMenuNav();
         Action<int> stepTab;
@@ -93,7 +99,7 @@ namespace KotH.Client.Menu
 
         LobbyFlags hostFlags;
         string hostPassword;
-        bool loaded, dark, shown, hostWanted, quitWanted, customizing, unsaved, entering, searching;
+        bool loaded, dark, shown, hostWanted, quitWanted, customizing, unsaved, entering, searching, tutorialWanted;
         float searched;
         int searches;
         SteamLobby entered;
@@ -117,6 +123,15 @@ namespace KotH.Client.Menu
                 hostWanted = true;
             };
             view.QuitRequested += () => quitWanted = true;
+            view.SettingsView.TutorialOffered = true;
+            view.SettingsView.TutorialRequested += () => tutorialWanted = true;
+            question = new TutorialPromptView();
+            question.Answered += yes =>
+            {
+                ClientSettings.MarkTutorialSeen();
+                prompt.Visible = false;
+                tutorialWanted = yes;
+            };
             view.FindOpened += () =>
             {
                 view.Finder.ResetSearch();
@@ -147,8 +162,10 @@ namespace KotH.Client.Menu
             customize = new MenuOverlay(parts.Customize, MenuOverlay.Corner.TopLeft, 586f, 146f) { Visible = false };
             logo = new MenuOverlay(parts.Logo, MenuOverlay.Corner.TopRight, 0f, 0f);
             corner = new MenuOverlay(parts.Corner, MenuOverlay.Corner.BottomRight, 0f, 0f);
-            overlays = new[] { column, page, customize, logo, corner };
+            prompt = new MenuOverlay(question.TakePart(), MenuOverlay.Corner.TopCenter, 0f, (1080f - 380f) / 2f) { Visible = false };
+            overlays = new[] { column, page, customize, logo, corner, prompt };
             pointed = new[] { column, page, customize };
+            promptOnly = new[] { prompt };
             stepTab = view.StepTab;
             describe = view.DescribeControl;
             foreach (MenuOverlay overlay in overlays)
@@ -182,7 +199,8 @@ namespace KotH.Client.Menu
                         Game.IsMouseVisible = false;
                         padActive = true;
                     }
-                    Avalonia.Controls.Control scope = view.CustomizeOpen ? customize.Content
+                    Avalonia.Controls.Control scope = prompt.Visible ? prompt.Content
+                                                    : view.CustomizeOpen ? customize.Content
                                                     : view.PageOpen ? (view.FindOpen ? view.Finder.OpenDrop ?? page.Content : page.Content)
                                                     : column.Content;
                     wheelBack = nav.Update(scope, dt, !text && !settings && !view.SettingsView.Listening,
@@ -196,10 +214,12 @@ namespace KotH.Client.Menu
                         Game.IsMouseVisible = true;
                         padActive = false;
                     }
-                    pointer.Update(Input, screen, pointed);
+                    pointer.Update(Input, screen, prompt.Visible ? promptOnly : pointed);
                 }
-                if (!text && !settings && !wheelBack && (KeyPresses.Pressed(Input, Keys.Escape) || Pad.Pressed(PadButton.B))
-                    && !view.Finder.Cancel())
+                bool back = !text && !settings && !wheelBack && (KeyPresses.Pressed(Input, Keys.Escape) || Pad.Pressed(PadButton.B));
+                if (back && prompt.Visible)
+                    question.Pretend(false);
+                else if (back && !view.Finder.Cancel())
                     view.GoBack();
             }
 
@@ -225,7 +245,13 @@ namespace KotH.Client.Menu
                 Search(again: true);
             if (shown && !entering && entered == null)
                 Follow((float)Game.UpdateTime.Elapsed.TotalSeconds);
-            if (hostWanted)
+            if (tutorialWanted)
+            {
+                // Out of Avalonia's dispatcher: the tutorial takes this menu down.
+                tutorialWanted = false;
+                StartTutorial?.Invoke();
+            }
+            else if (hostWanted)
             {
                 // Out of Avalonia's dispatcher: the host removes this menu.
                 hostWanted = false;
@@ -405,6 +431,14 @@ namespace KotH.Client.Menu
                 view.Finder.Pretend(drop);
             if (Environment.GetEnvironmentVariable("KOTH_SHOT_FIND_SEARCH") is { } query)
                 view.Finder.PretendSearch(query, Environment.GetEnvironmentVariable("KOTH_SHOT_FIND_SAMPLE") == "1");
+            // The first start asks about the tutorial; a test run only with KOTH_SHOT_TUTORIAL=prompt (=yes or
+            // =bubble:N answers it).
+            string tutorialShot = Environment.GetEnvironmentVariable("KOTH_SHOT_TUTORIAL");
+            bool answer = tutorialShot == "yes" || tutorialShot?.StartsWith("bubble:", StringComparison.Ordinal) == true;
+            if (!ClientSettings.Applied.TutorialSeen && !LaunchOptions.Current.Test || tutorialShot == "prompt" || answer)
+                prompt.Visible = true;
+            if (answer)
+                question.Pretend(true);
             if (Note != null)
             {
                 view.OpenFind();
@@ -470,6 +504,7 @@ namespace KotH.Client.Menu
                 return;
             view.Label(HostSession.CleanName(PlayerName ?? Environment.UserName), Loc.F("common.build", Loc.Ltr(NetProtocol.BuildText[..8])));
             view.ApplyLanguage();
+            question.ApplyLanguage();
         }
 
         public override void Cancel()

@@ -1,0 +1,25 @@
+<!-- The question at the first start: an introduction to Json and the controls, or straight to the menu.
+     MainMenu shows it as an overlay in the middle, on the board the pause menu's question uses. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="KotH.Client.Tutorial.TutorialPromptView"
+             x:CompileBindings="True">
+    <Panel Name="Parts">
+        <Grid Name="DialogPart" Width="720" Height="380">
+            <Panel Width="672" Height="332" Margin="24">
+                <Image Source="/Menu/Art/Wide.png" Margin="-24" Stretch="Fill" />
+                <StackPanel Spacing="22" HorizontalAlignment="Center" VerticalAlignment="Center"
+                            KeyboardNavigation.TabNavigation="Cycle">
+                    <TextBlock Name="Title" Classes="Title" Text="Welcome to King of the Hill!" HorizontalAlignment="Center"
+                               FontSize="38" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="600" />
+                    <TextBlock Name="Body" Classes="Hint" Text="Would you like a short introduction?"
+                               TextWrapping="Wrap" TextAlignment="Center" Width="560" />
+                    <StackPanel Orientation="Horizontal" Spacing="24" HorizontalAlignment="Center">
+                        <Button Name="Yes" Classes="Menu Small" Content="Yes" Width="250" />
+                        <Button Name="No" Classes="Menu Small" Content="No" Width="250" />
+                    </StackPanel>
+                </StackPanel>
+            </Panel>
+        </Grid>
+    </Panel>
+</UserControl>
