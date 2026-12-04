@@ -45,6 +45,9 @@ namespace KotH.Client.Audio
         /// <summary>Networked: the round as the host confirmed it, null before the first.</summary>
         [DataMemberIgnore] public Func<MatchState?> ConfirmedRound { get; set; }
 
+        /// <summary>The studio intro or Stride's splash plays (silent): no music before they end.</summary>
+        [DataMemberIgnore] public bool Held { get; set; }
+
         /// <summary>Test aid: start every track this many seconds before its end.</summary>
         [DataMemberIgnore] public double TailSeconds { get; set; }
 
@@ -91,7 +94,7 @@ namespace KotH.Client.Audio
                 if (master != wanted)
                     Audio.AudioEngine.MasterVolume = master = wanted;
                 // Joining, the round comes with the host's map: until then it is the lobby.
-                if (!InMenu && Match == null && ConfirmedRound == null)
+                if (Held || !InMenu && Match == null && ConfirmedRound == null)
                     return;
                 Step((float)Game.UpdateTime.Elapsed.TotalSeconds);
                 if (watch.Silent(current, out string why))

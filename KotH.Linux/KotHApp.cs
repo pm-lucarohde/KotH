@@ -270,6 +270,11 @@ sealed class KotHGame : Game
     }
 
     KotH.Client.Rendering.StartSplash splash;
+    // The studio intro comes first, then the splash (not in tests: KOTH_SHOT_INTRO=1 keeps both); the load screen
+    // and the music wait for both.
+    KotH.Client.Rendering.StudioIntro intro;
+    bool introNext, introHeld;
+    readonly bool shotIntro = Environment.GetEnvironmentVariable("KOTH_SHOT_INTRO") == "1";
 
     protected override void PrepareContext()
     {
@@ -280,8 +285,9 @@ sealed class KotHGame : Game
         // six ended in VK_ERROR_DEVICE_LOST). Tests and headless runs start without it.
         string splashUrl = SceneSystem.SplashScreenUrl;
         SceneSystem.SplashScreenUrl = null;
-        if (!headless && shotPath == null)
+        if (!headless && shotPath == null || shotIntro)
             splash = KotH.Client.Rendering.StartSplash.Take(SceneSystem, splashUrl);
+        introNext = splash != null;
 
         // After the settings are applied, so the override wins over them.
         string[] size = Environment.GetEnvironmentVariable("KOTH_SIZE")?.Split('x');
@@ -487,7 +493,7 @@ sealed class KotHGame : Game
     // Stride makes the device after Initialize: NGX may start on it from here.
     protected override void BeginRun()
     {
-        StartLog.Mark(splash == null ? "scene loaded" : "splash starts");
+        StartLog.Mark(splash == null ? "scene loaded" : "intro and splash start");
         base.BeginRun();
         KotH.Client.Rendering.Dlss.Dlss.Offer(GraphicsDevice);
         // Stride records a stage of 6+ meshes on worker threads, each part its own command buffer and render pass:
@@ -576,11 +582,47 @@ sealed class KotHGame : Game
             warmStarted = true;
             KotH.Client.Rendering.PipelineWarmup.Start(GraphicsDevice, EffectSystem, KotH.Client.Rendering.PipelineCache.Folder);
         }
-        if (splash != null)
+        // The intro, then the splash, hold the load screen and the music. Nothing loads under the video (the scene
+        // and the menu map load behind the still Stride logo), so it plays smoothly. Esc ends each on its own.
+        if (introNext)
         {
+            introNext = false;
+            try
+            {
+                intro = KotH.Client.Rendering.StudioIntro.Start(SceneSystem);
+                StartLog.Mark(intro != null ? "intro starts" : "no intro: no video");
+            }
+            catch (Exception e)
+            {
+                // Without its FFmpeg libraries or with a broken video: the game goes on without the intro.
+                StartLog.Warn($"intro fails, left out: {e.Message}");
+            }
+        }
+        if (intro != null)
+        {
+            if (KeyPresses.Pressed(Input, Keys.Escape))
+                intro.Skip();
+            intro.Update(gameTime.Elapsed.TotalSeconds, StartLog.Mark);
+            if (intro.Done)
+                intro = null;
+        }
+        else if (splash != null)
+        {
+            if (KeyPresses.Pressed(Input, Keys.Escape))
+                splash.Skip(StartLog.Mark);
+            splash.Ready = Services.GetService<LoadScreen>() is { IsLoaded: true };
             splash.Update(SceneSystem, StartLog.Mark);
             if (splash.Done)
                 splash = null;
+        }
+        bool holding = splash != null || introNext || intro != null;
+        if (holding || introHeld)
+        {
+            introHeld = holding;
+            if (Services.GetService<LoadScreen>() is { } cover)
+                cover.Behind = holding;
+            if (Find<MusicPlayer>() is { } held)
+                held.Held = holding;
         }
         // Steam's callbacks before the scripts, which read lobbies and sessions.
         SteamClient.RunFrame();
@@ -955,7 +997,10 @@ sealed class KotHGame : Game
         if (frameLog != null)
             (drawCpu, drawBytes) = (ThreadCpuNanos(), GC.GetAllocatedBytesForCurrentThread());
         base.Draw(gameTime);
-        splash?.Draw(this, gameTime);
+        if (intro != null)
+            intro.Draw(this);
+        else
+            splash?.Draw(this, gameTime);
         CollectUnseen();
         if (frameLog != null)
             LogFrame(drawStart);

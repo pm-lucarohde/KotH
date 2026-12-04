@@ -1,6 +1,6 @@
 #!/bin/bash
 # Records the effect permutations the game uses (KOTH_EFFECTLOG) on a headless, silent tour of
-# the AOT client (menus, Customize, rounds with bots, duo chains, blaster, dash, Esc menu, banner, Test
+# the AOT client (splash and studio intro, menus, Customize, rounds with bots, duo chains, blaster, dash, Esc menu, banner, Test
 # map, Atrium, The Ladder, Pyramid's pond (wading rings) and far forest, Volcano's crater, the sample custom map), then merges them into KotH.Game/Assets/EffectCompileLog.sdeffectlog (EffectLog.cs).
 #   Tools/effects/record.sh [BIN]   (default Bin/Linux/aot; then publish again)
 set -e
@@ -17,6 +17,8 @@ run "KOTH_SHOT_MENU=1 KOTH_SHOT_SECONDS=4"
 run "KOTH_SHOT_MENU=1 KOTH_SHOT_MENU_PAGE=3 KOTH_XP=3000 KOTH_SHOT_LOOK=2E5BD8,8A5A3C,D8B020,E0E0E0,FF3080 KOTH_SHOT_SECONDS=4"
 run "KOTH_SHOT_MENU=1 KOTH_SHOT_MENU_PAGE=0 KOTH_SHOT_SECONDS=10"
 run "KOTH_SHOT_LOAD=1 KOTH_SHOT_SECONDS=2" --offline
+# Stride's splash and the studio intro (Stride.Video's sprite effects).
+run "KOTH_SHOT_INTRO=1 KOTH_SHOT_LOAD=1 KOTH_SHOT_MENU=1 KOTH_SHOT_SECONDS=9"
 # Level 100 looks: glow and each sparkle trail shape.
 for t in sparks stars spores; do run "KOTH_SHOT_SECONDS=5 KOTH_SHOT_THIRD=3.5 KOTH_SHOT_MOVE=1,0 KOTH_SHOT_LOOK=AD1815,E7CEBE,396C26,513222,FFEB4D,30C8FF,FF70D0,glow,$t" --offline; done
 # The champignon (its cap material): menu, Customize and a round in third person.

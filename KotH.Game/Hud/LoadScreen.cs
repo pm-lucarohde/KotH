@@ -61,7 +61,10 @@ namespace KotH.Client.Hud
         public event Action Loaded;
 
         /// <summary>Asked when drawn too, so whatever raises it in a frame covers that frame already.</summary>
-        public bool Covers => Raised || !loaded || Held || (Hold?.Invoke() ?? false);
+        public bool Covers => Raised || !loaded || Held || Behind || (Hold?.Invoke() ?? false);
+
+        /// <summary>The studio intro and Stride's splash play over everything: stays down till they end, so the menu comes in after them.</summary>
+        public bool Behind { get; set; }
 
         /// <summary>Set while a map change waits until this is on screen: covers, and counts as not loaded.</summary>
         public bool Raised { get; set; }

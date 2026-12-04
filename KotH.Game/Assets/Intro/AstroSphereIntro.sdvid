@@ -1,0 +1,5 @@
+!Video
+Id: 421E421F-0D37-4B11-B305-B0D1B04699A0
+SerializedVersion: {Stride: 2.1.0.0}
+Tags: []
+Source: !file ../../Resources/Intro/AstroSphere.mp4
