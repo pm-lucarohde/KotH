@@ -691,6 +691,122 @@ index 306a725..107e59b 100644
              }
  #pragma warning restore 162
  
+diff --git a/sources/engine/Stride.Graphics/Vulkan/GraphicsDevice.Vulkan.cs b/sources/engine/Stride.Graphics/Vulkan/GraphicsDevice.Vulkan.cs
+index 3a56945..cfa8720 100644
+--- a/sources/engine/Stride.Graphics/Vulkan/GraphicsDevice.Vulkan.cs
++++ b/sources/engine/Stride.Graphics/Vulkan/GraphicsDevice.Vulkan.cs
+@@ -57,6 +57,11 @@ namespace Stride.Graphics
+         private int nativeUploadBufferSize;
+         private int nativeUploadBufferOffset;
+         private object nativeUploadBufferLock = new();
++        // KotH patch: full upload buffers wait here mapped until the GPU is past them, then serve again; a 15 MB
++        // video picture a frame made and freed a buffer every frame (stalls of ~30 ms). Unused ones go after a while.
++        private struct RetiredUploadBuffer { public VkBuffer Buffer; public VkDeviceMemory Memory; public IntPtr Start; public int Size; public ulong Fence; public int Serial; }
++        private readonly RetiredUploadBuffer[] retiredUploadBuffers = new RetiredUploadBuffer[12];
++        private int retiredUploadBufferCount, uploadBufferSerial;
+ 
+         internal FenceHelper FrameFence;
+         internal FenceHelper CommandListFence;
+@@ -701,11 +706,9 @@ namespace Stride.Graphics
+                 if (nativeUploadBuffer == VkBuffer.Null || nativeUploadBufferOffset + size > nativeUploadBufferSize)
+                 {
+                     if (nativeUploadBuffer != VkBuffer.Null)
+-                    {
+-                        NativeDeviceApi.vkUnmapMemory(NativeDevice, nativeUploadBufferMemory);
+-                        Collect(nativeUploadBuffer);
+-                        Collect(nativeUploadBufferMemory);
+-                    }
++                        RetireUploadBuffer(); // KotH patch
++                    if (TakeRetiredUploadBuffer(Math.Max(4 * 1024 * 1024, size)))
++                        goto Allocate; // KotH patch
+ 
+                     // Allocate new buffer
+                     // TODO D3D12 recycle old ones (using fences to know when GPU is done with them)
+@@ -727,6 +730,7 @@ namespace Stride.Graphics
+                     nativeUploadBufferOffset = 0;
+                 }
+ 
++            Allocate:
+                 // Bump allocate
+                 resource = nativeUploadBuffer;
+                 offset = nativeUploadBufferOffset;
+@@ -736,6 +740,67 @@ namespace Stride.Graphics
+             }
+         }
+ 
++        // KotH patch: the current buffer joins the retired ones (fenced by the frame that uses it); the oldest
++        // goes when they are full, and any not taken again in the last 48 retirements.
++        private void RetireUploadBuffer()
++        {
++            uploadBufferSerial++;
++            for (int i = retiredUploadBufferCount - 1; i >= 0; i--)
++            {
++                if (uploadBufferSerial - retiredUploadBuffers[i].Serial > 48)
++                    DestroyRetiredUploadBuffer(i, FrameFence.NextFenceValue);
++            }
++            if (retiredUploadBufferCount == retiredUploadBuffers.Length)
++                DestroyRetiredUploadBuffer(0, FrameFence.NextFenceValue);
++            retiredUploadBuffers[retiredUploadBufferCount++] = new RetiredUploadBuffer
++            {
++                Buffer = nativeUploadBuffer, Memory = nativeUploadBufferMemory, Start = nativeUploadBufferStart,
++                Size = nativeUploadBufferSize, Fence = FrameFence.NextFenceValue, Serial = uploadBufferSerial,
++            };
++            nativeUploadBuffer = VkBuffer.Null;
++            nativeUploadBufferMemory = VkDeviceMemory.Null;
++        }
++
++        // KotH patch: the smallest retired buffer the GPU is done with that holds size (at most twice as big).
++        private bool TakeRetiredUploadBuffer(int size)
++        {
++            int best = -1;
++            for (int i = 0; i < retiredUploadBufferCount; i++)
++            {
++                ref var r = ref retiredUploadBuffers[i];
++                if (r.Size >= size && r.Size <= 2 * size && (best < 0 || r.Size < retiredUploadBuffers[best].Size)
++                    && FrameFence.IsFenceCompleteInternal(r.Fence))
++                    best = i;
++            }
++            if (best < 0)
++                return false;
++            var taken = retiredUploadBuffers[best];
++            RemoveRetiredUploadBuffer(best);
++            nativeUploadBuffer = taken.Buffer;
++            nativeUploadBufferMemory = taken.Memory;
++            nativeUploadBufferStart = taken.Start;
++            nativeUploadBufferSize = taken.Size;
++            nativeUploadBufferOffset = 0;
++            return true;
++        }
++
++        private void DestroyRetiredUploadBuffer(int index, ulong fence)
++        {
++            ref var r = ref retiredUploadBuffers[index];
++            NativeDeviceApi.vkUnmapMemory(NativeDevice, r.Memory);
++            nativeResourceCollector.Add(Math.Max(fence, r.Fence), r.Buffer);
++            nativeResourceCollector.Add(Math.Max(fence, r.Fence), r.Memory);
++            RemoveRetiredUploadBuffer(index);
++        }
++
++        private void RemoveRetiredUploadBuffer(int index)
++        {
++            retiredUploadBufferCount--;
++            for (int i = index; i < retiredUploadBufferCount; i++)
++                retiredUploadBuffers[i] = retiredUploadBuffers[i + 1];
++            retiredUploadBuffers[retiredUploadBufferCount] = default;
++        }
++
+         internal unsafe ulong ExecuteAndWaitCopyQueueGPU(VkCommandBuffer commandBuffer)
+         {
+             lock (QueueLock)
+@@ -850,6 +915,8 @@ namespace Stride.Graphics
+                 nativeUploadBuffer = VkBuffer.Null;
+                 nativeUploadBufferMemory = VkDeviceMemory.Null;
+             }
++            while (retiredUploadBufferCount > 0)
++                DestroyRetiredUploadBuffer(retiredUploadBufferCount - 1, FrameFence.LastCompletedFence); // KotH patch
+ 
+             // Release fenced resources
+             nativeResourceCollector.Dispose();
 diff --git a/sources/engine/Stride.Particles/ParticleEmitter.cs b/sources/engine/Stride.Particles/ParticleEmitter.cs
 index 592aced..14b2a28 100644
 --- a/sources/engine/Stride.Particles/ParticleEmitter.cs
