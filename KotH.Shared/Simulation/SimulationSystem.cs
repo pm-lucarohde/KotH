@@ -114,6 +114,9 @@ namespace KotH.Shared.Simulation
         /// put their bodies back.</summary>
         public HillMatch Match { get; set; }
 
+        /// <summary>The tutorial's course rules, ticked after the round; null elsewhere.</summary>
+        public TutorialCourse Course { get; set; }
+
         /// <summary>Whether Tick steps. A probe that calls Step itself switches it off.</summary>
         public bool IsActive => active;
 
@@ -262,6 +265,7 @@ namespace KotH.Shared.Simulation
 
             // Last, on the poses everyone ended up in, after any knock.
             Match?.Tick(bodies);
+            Course?.Tick(bodies, CurrentTick);
 
             CurrentTick++;
         }

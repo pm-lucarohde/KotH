@@ -71,6 +71,13 @@ namespace KotH.Shared.Combat
 
         public void Restore(in DashState from) => state = from;
 
+        /// <summary>One dash back, up to MaxDashes (the tutorial's dash station, as Blaster.Refund).</summary>
+        public void Refund()
+        {
+            if (state.Charges < MaxDashes)
+                state.Charges++;
+        }
+
         /// <summary>One combat step, before the blaster's: earn, strike if the motor landed
         /// a dash in this tick, start one on a crouch press high enough in the air. The
         /// motor falls from the next tick on.</summary>

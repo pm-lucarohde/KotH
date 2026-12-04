@@ -23,6 +23,9 @@ namespace KotH.Shared.Hosting
         /// <summary>Mount Destiny's rounder first version of 22.10.2026 (Tools/maps/Mountain.cs --map Volcano).</summary>
         public const string Volcano = "Volcano";
 
+        /// <summary>The tutorial's course (Tools/maps/Tutorial.cs): played alone after its cutscene, never hosted.</summary>
+        public const string Tutorial = "Tutorial";
+
         /// <summary>Every map a host may choose, in unlock order; a new map is added here.</summary>
         public static readonly string[] All = { Default, Atrium, Volcano, Pyramid, TheLadder, Test };
 
@@ -32,6 +35,7 @@ namespace KotH.Shared.Hosting
             Default => "Mount Destiny",
             TheLadder => "The Ladder",
             Test => "Test Map",
+            Tutorial => "Tutorial",
             _ => map,
         };
 

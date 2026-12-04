@@ -47,6 +47,7 @@ Probe probe = name switch
     "hostile" => new HostileProbe(repo),
     "custommap" => new CustomMapProbe(repo),
     "progress" => new ProgressProbe(),
+    "tutorial" => new TutorialProbe(),
     "alloc" => new AllocProbe(),
     "modes" => new ModesProbe { Which = args.Length > 1 ? args[1] : "mighty" },
     "bots" => new BotProbe

@@ -1,0 +1,1374 @@
+!PrefabAsset
+Id: A41A7BF8-C2D0-588E-B6D7-BD31744EC0BE
+SerializedVersion: {Stride: 3.1.0.1}
+Tags: []
+Hierarchy:
+    RootParts:
+        - ref!! 3A5B678B-9969-52E5-8DEB-5DEFD8F9BF52
+        - ref!! D6D5DB3C-C039-515C-91FB-B582F96C62B6
+        - ref!! 5132E1F4-08FC-5DF0-8C36-0791D381FA2C
+        - ref!! CA2716FA-9A81-5D13-8162-ABF88C57CD07
+        - ref!! 726C36AB-7E93-5E8B-8B1D-417B2B826054
+        - ref!! 9B04206F-5D96-528D-877C-F3A263A1F870
+        - ref!! CDBC9676-85A3-5706-8E4B-2034D7C988F7
+        - ref!! D1C7F015-A24E-5F74-A52B-3B9F844E9B6A
+        - ref!! FA1A2805-15A2-58BE-A64C-2900DE164406
+        - ref!! 991A84B2-B3B1-5130-BB0C-CA90A4F7A7AD
+        - ref!! 5CA50249-9ECC-5C45-9D7D-855D0D66158C
+        - ref!! ED7CA422-18E0-5F2A-80F8-E453AAFCCB4C
+        - ref!! E3971C12-4849-5013-AE12-5CFACE47AFAA
+        - ref!! 0C812AF6-2D16-599B-A76C-1431D8132C05
+        - ref!! 1D2D799A-645D-5D0E-AB9C-93ECF558B987
+        - ref!! 009152AC-7CEB-5896-A750-59E7843347A9
+        - ref!! 400B3F83-943D-52F9-A988-2D72490700FA
+        - ref!! 2D6C89F6-0DFF-53AC-BCC9-FCA545F6D1C7
+        - ref!! DF16857F-D671-5742-854F-FEA92B2FE2F1
+        - ref!! A558095B-5B6C-5590-B109-8F0EDACB597F
+        - ref!! CC8AFE82-D4AD-5E28-8E03-D31BB09FD3F3
+        - ref!! 93F38B9B-128A-5B0F-A11A-1A827FA4C6B0
+        - ref!! C9661FBE-385E-5530-A8C3-2AD7DDB70F56
+        - ref!! D6604443-F42C-5B05-9BC4-AD3D8BBA863C
+        - ref!! 5F7907C2-EA99-5DAC-ADED-43E8C26D751F
+        - ref!! 5548C563-C7F9-5C65-9CA9-072AF8BADA9D
+        - ref!! 691AB356-BFA3-5DE7-BFAD-6B608A5FE5EF
+        - ref!! 894641A6-B6BA-551B-8A07-02462CC034BB
+        - ref!! B99FCF47-2B44-5222-AC39-9154680D58A6
+        - ref!! 06BA1101-4C61-541E-B520-A77AAB61073B
+        - ref!! 64B2E272-99C6-5934-81B1-58C29B315ABB
+        - ref!! D20A368C-4ADF-555B-9558-4DBFBFC12CDF
+        - ref!! 4C6DE6CE-B218-520F-BBE6-8910840816C4
+        - ref!! 09A87029-444E-5832-B341-59A6595A5E64
+        - ref!! 4C90605B-094B-5478-9C87-8737BF3AC1B9
+        - ref!! 210C32C9-C36F-53E6-B8CB-246683629633
+        - ref!! DF08DA37-A017-5E6D-9B6F-3129903F5D45
+        - ref!! CCD69593-63FD-582F-A595-CB2A95179A82
+        - ref!! 6F34F381-AE19-54AA-A232-3949672B6F8E
+        - ref!! 41EF7149-674F-5585-B4B6-84D795B303AA
+        - ref!! 0DA2A733-272B-5518-8EA2-44064A036406
+        - ref!! BDE39097-A3E7-528A-8C86-62CFD139FC12
+        - ref!! 23F02C3F-586D-5B68-BA52-28D5DE03F86A
+        - ref!! 86FBB244-0FF9-53B7-B75B-BF6AFCCB06A0
+        - ref!! EC4E01AB-3E4D-59CE-B226-3DC3E881782F
+        - ref!! 4644F91D-CAAC-5825-AC56-557A54503410
+        - ref!! F6FE6635-5D58-56BB-A055-624D30B42C99
+        - ref!! 8F9470DD-6139-5561-9944-DE833E24FBB9
+        - ref!! 6E5F2825-1ECA-5DB1-9DB5-DCDBC39C18CF
+        - ref!! EA90CC21-5724-5351-A4E1-2719AE11624C
+        - ref!! 89FB62FE-DFAE-5252-9710-6F8DE6629687
+        - ref!! 5404D22F-85BD-5891-8181-BFD9FA9C1D18
+        - ref!! 2EA2B94C-D555-5F24-B746-8C03123835B7
+        - ref!! C3E034A2-FC7F-50C8-B3AE-DA0EF20DCCA2
+        - ref!! 8F088C4E-344A-5DD1-AB41-445FD84FBDC9
+        - ref!! 150A6380-A178-5C36-AB0E-2D97D49598BB
+        - ref!! A22E6B2D-9B92-55C5-84DA-42A3DE90BEED
+        - ref!! 9C6ADFF4-27CA-58F8-98F1-CCD38EDEC548
+        - ref!! EFB6B392-DD31-5825-881C-0C8DAB0056A8
+        - ref!! F11EDB0F-E3CF-55CA-9ABC-1E192CC22EC1
+        - ref!! DAAF66AD-2805-5714-B469-F5D45E7AA559
+        - ref!! 9C177378-11C2-5296-9B7D-051495B53862
+        - ref!! 951471BF-73E9-5A64-AE4D-A2F1A0009066
+        - ref!! 51820763-44B6-5606-9C16-213458AD99AC
+        - ref!! 19EAC12F-5A74-576E-91F6-CE15FADC8310
+        - ref!! B95CA3B3-7E55-5BC8-BD9C-C9A5117271F5
+        - ref!! 4364FCCF-2943-50DE-9646-2C19DD451BDE
+        - ref!! DF71CC1C-0902-545A-980A-D143951A1107
+        - ref!! 92DC4771-ADE6-576F-95B3-ABF4EC10C011
+        - ref!! DEC07BCE-9192-51A3-ABFD-42D37F81C351
+        - ref!! D88DAD1A-D3FB-5030-9D9E-C6B1A0DC9197
+    Parts:
+        -   Entity:
+                Id: 3A5B678B-9969-52E5-8DEB-5DEFD8F9BF52
+                Name: Start
+                Components:
+                    b46acf01830187ce48bf302bda45ce76: !TransformComponent
+                        Id: ADA64FB9-1ABE-50DF-9132-52154CAB9C46
+                        Position: {X: 0.0, Y: -0.5, Z: -2.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    0a74474ede7f497fa2bf916175ffb3bd: !Stride.BepuPhysics.StaticComponent,Stride.BepuPhysics
+                        Id: 8F43BC89-F299-5056-A584-90D827F20C97
+                        Collider: !Stride.BepuPhysics.Definitions.Colliders.CompoundCollider,Stride.BepuPhysics
+                            Colliders:
+                                af675b0d93f90ffbad6f92b74bc193fd: !Stride.BepuPhysics.Definitions.Colliders.BoxCollider,Stride.BepuPhysics
+                                    Mass: 1.0
+                                    PositionLocal: {X: 0.0, Y: 0.0, Z: 0.0}
+                                    RotationLocal: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                    Size: {X: 4.0, Y: 1.0, Z: 8.0}
+                        CollisionGroup: {}
+                        ContactEventHandler: null
+        -   Entity:
+                Id: D6D5DB3C-C039-515C-91FB-B582F96C62B6
+                Name: Walk0
+                Components:
+                    736deb3ccda86683eadad1ed8e60579a: !TransformComponent
+                        Id: AC3150DD-F321-5B86-A951-80DE34D48BE4
+                        Position: {X: 0.0, Y: -0.5, Z: -10.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    7d119a153ef9b7c23eba0c9c3564aa5a: !Stride.BepuPhysics.StaticComponent,Stride.BepuPhysics
+                        Id: 0DE39F5A-AA71-51C5-A1CB-B3F69181E47A
+                        Collider: !Stride.BepuPhysics.Definitions.Colliders.CompoundCollider,Stride.BepuPhysics
+                            Colliders:
+                                76e0e77009b7f486e12bc74a9c3efea4: !Stride.BepuPhysics.Definitions.Colliders.BoxCollider,Stride.BepuPhysics
+                                    Mass: 1.0
+                                    PositionLocal: {X: 0.0, Y: 0.0, Z: 0.0}
+                                    RotationLocal: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                    Size: {X: 3.0, Y: 1.0, Z: 8.0}
+                        CollisionGroup: {}
+                        ContactEventHandler: null
+        -   Entity:
+                Id: 5132E1F4-08FC-5DF0-8C36-0791D381FA2C
+                Name: Walk1
+                Components:
+                    d26435e33e94b0e4064df6a9d67d5740: !TransformComponent
+                        Id: C52CD064-2889-5159-9A00-975F3A5D5A39
+                        Position: {X: 0.0, Y: -0.5, Z: -21.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    2ef853a4445c06927e9c9fbae9c99bf6: !Stride.BepuPhysics.StaticComponent,Stride.BepuPhysics
+                        Id: 089D1A95-5A0D-5705-B7EF-44D105CDCEFB
+                        Collider: !Stride.BepuPhysics.Definitions.Colliders.CompoundCollider,Stride.BepuPhysics
+                            Colliders:
+                                9523a72c3c7c42a5178de94e59c70394: !Stride.BepuPhysics.Definitions.Colliders.BoxCollider,Stride.BepuPhysics
+                                    Mass: 1.0
+                                    PositionLocal: {X: 0.0, Y: 0.0, Z: 0.0}
+                                    RotationLocal: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                    Size: {X: 3.0, Y: 1.0, Z: 14.0}
+                        CollisionGroup: {}
+                        ContactEventHandler: null
+        -   Entity:
+                Id: CA2716FA-9A81-5D13-8162-ABF88C57CD07
+                Name: JumpBlock
+                Components:
+                    a4c8fd88740ab1868204784f91cfd036: !TransformComponent
+                        Id: A9AE2745-DFAA-506B-A301-FCEAB9B54754
+                        Position: {X: 0.0, Y: 0.5, Z: -20.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    ff99dd7a4a0ed715041a659b963df683: !Stride.BepuPhysics.StaticComponent,Stride.BepuPhysics
+                        Id: 418F4723-8D62-5B07-B7FD-F89B2E732E94
+                        Collider: !Stride.BepuPhysics.Definitions.Colliders.CompoundCollider,Stride.BepuPhysics
+                            Colliders:
+                                83b60447ec1b4afbcbb528e906fb2f55: !Stride.BepuPhysics.Definitions.Colliders.BoxCollider,Stride.BepuPhysics
+                                    Mass: 1.0
+                                    PositionLocal: {X: 0.0, Y: 0.0, Z: 0.0}
+                                    RotationLocal: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                    Size: {X: 3.0, Y: 1.0, Z: 1.0}
+                        CollisionGroup: {}
+                        ContactEventHandler: null
+        -   Entity:
+                Id: 726C36AB-7E93-5E8B-8B1D-417B2B826054
+                Name: Walk2
+                Components:
+                    c416c6b949df701c4193af4e794449d2: !TransformComponent
+                        Id: FFB05B96-984B-55F3-A24E-8885B0C6B93D
+                        Position: {X: 0.0, Y: -0.5, Z: -35.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    5c5d9e70526772d0b9fe49cf9a5d2162: !Stride.BepuPhysics.StaticComponent,Stride.BepuPhysics
+                        Id: 3848EEB2-1893-5A10-979E-7EC86D5D7834
+                        Collider: !Stride.BepuPhysics.Definitions.Colliders.CompoundCollider,Stride.BepuPhysics
+                            Colliders:
+                                54aa53d8069fffe1c0c5bc72646f2d8e: !Stride.BepuPhysics.Definitions.Colliders.BoxCollider,Stride.BepuPhysics
+                                    Mass: 1.0
+                                    PositionLocal: {X: 0.0, Y: 0.0, Z: 0.0}
+                                    RotationLocal: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                    Size: {X: 3.0, Y: 1.0, Z: 14.0}
+                        CollisionGroup: {}
+                        ContactEventHandler: null
+        -   Entity:
+                Id: 9B04206F-5D96-528D-877C-F3A263A1F870
+                Name: SporeWall
+                Components:
+                    d8cb01a584f7e0bb8ba6a7125f6e1f14: !TransformComponent
+                        Id: 9736E9DD-C726-5E76-B38F-52BA54843AF2
+                        Position: {X: 0.0, Y: 1.2, Z: -35.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    540bf55fdfc732082933aa5534f68c5c: !Stride.BepuPhysics.StaticComponent,Stride.BepuPhysics
+                        Id: 0B016814-2171-5CD8-AA27-93B066DD29AD
+                        Collider: !Stride.BepuPhysics.Definitions.Colliders.CompoundCollider,Stride.BepuPhysics
+                            Colliders:
+                                b8d2c4bdc28a0ede8b41adeafb7d5bf2: !Stride.BepuPhysics.Definitions.Colliders.BoxCollider,Stride.BepuPhysics
+                                    Mass: 1.0
+                                    PositionLocal: {X: 0.0, Y: 0.0, Z: 0.0}
+                                    RotationLocal: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                    Size: {X: 3.0, Y: 2.4, Z: 1.5}
+                        CollisionGroup: {}
+                        ContactEventHandler: null
+        -   Entity:
+                Id: CDBC9676-85A3-5706-8E4B-2034D7C988F7
+                Name: Walk3
+                Components:
+                    fc4f56b1b171133d189958e4b5bf4d0a: !TransformComponent
+                        Id: 4356B3B3-1B36-51AC-A671-922F4DA3F297
+                        Position: {X: 0.0, Y: -0.5, Z: -50.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    81d959919d77e5140d7727b6c1355456: !Stride.BepuPhysics.StaticComponent,Stride.BepuPhysics
+                        Id: 824640D1-FE13-50FA-BF80-411B0D11ED4D
+                        Collider: !Stride.BepuPhysics.Definitions.Colliders.CompoundCollider,Stride.BepuPhysics
+                            Colliders:
+                                e6137240acef9101bb141da9dece0869: !Stride.BepuPhysics.Definitions.Colliders.BoxCollider,Stride.BepuPhysics
+                                    Mass: 1.0
+                                    PositionLocal: {X: 0.0, Y: 0.0, Z: 0.0}
+                                    RotationLocal: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                    Size: {X: 3.0, Y: 1.0, Z: 16.0}
+                        CollisionGroup: {}
+                        ContactEventHandler: null
+        -   Entity:
+                Id: D1C7F015-A24E-5F74-A52B-3B9F844E9B6A
+                Name: CrouchSlab
+                Components:
+                    640574feabdd146c23820c9382410d41: !TransformComponent
+                        Id: E0316C44-3118-5695-8908-7EA5D00C3A65
+                        Position: {X: 0.0, Y: 2.85, Z: -50.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    b4fbe06328fd86588a89588662c6b996: !Stride.BepuPhysics.StaticComponent,Stride.BepuPhysics
+                        Id: D1C41315-2409-5E10-8847-E22959BA2177
+                        Collider: !Stride.BepuPhysics.Definitions.Colliders.CompoundCollider,Stride.BepuPhysics
+                            Colliders:
+                                dc6171b116911cc639e629f988f7e252: !Stride.BepuPhysics.Definitions.Colliders.BoxCollider,Stride.BepuPhysics
+                                    Mass: 1.0
+                                    PositionLocal: {X: 0.0, Y: 0.0, Z: 0.0}
+                                    RotationLocal: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                    Size: {X: 3.0, Y: 3.5, Z: 4.0}
+                        CollisionGroup: {}
+                        ContactEventHandler: null
+        -   Entity:
+                Id: FA1A2805-15A2-58BE-A64C-2900DE164406
+                Name: Walk4
+                Components:
+                    301a58d1ef86a0565c3f5c2c59c5f2d7: !TransformComponent
+                        Id: 310CB34C-FF0B-54B9-AFB3-77A676587066
+                        Position: {X: 0.0, Y: -0.5, Z: -65.75}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    bb2e00eb6da07f4560a431d9a507047c: !Stride.BepuPhysics.StaticComponent,Stride.BepuPhysics
+                        Id: 3376154A-F8A2-583E-A7CD-D603A81B2F22
+                        Collider: !Stride.BepuPhysics.Definitions.Colliders.CompoundCollider,Stride.BepuPhysics
+                            Colliders:
+                                ae3f795f06e5107de880f6c1e1a3a6b8: !Stride.BepuPhysics.Definitions.Colliders.BoxCollider,Stride.BepuPhysics
+                                    Mass: 1.0
+                                    PositionLocal: {X: 0.0, Y: 0.0, Z: 0.0}
+                                    RotationLocal: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                    Size: {X: 3.0, Y: 1.0, Z: 15.5}
+                        CollisionGroup: {}
+                        ContactEventHandler: null
+        -   Entity:
+                Id: 991A84B2-B3B1-5130-BB0C-CA90A4F7A7AD
+                Name: SlideRoof
+                Components:
+                    9295312fcfc51a8a6165dea935ed7a3a: !TransformComponent
+                        Id: 8D5C55A3-4251-59DA-90E2-5EC5A03BE8B9
+                        Position: {X: 0.0, Y: 2.85, Z: -74.5}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    5b38042c6f1f0d21140e56e78bef44ab: !Stride.BepuPhysics.StaticComponent,Stride.BepuPhysics
+                        Id: BE3B65EF-6483-526C-918D-1C4D9E7DC385
+                        Collider: !Stride.BepuPhysics.Definitions.Colliders.CompoundCollider,Stride.BepuPhysics
+                            Colliders:
+                                b14be35fb0fc20165cd64eb9c4b0c36b: !Stride.BepuPhysics.Definitions.Colliders.BoxCollider,Stride.BepuPhysics
+                                    Mass: 1.0
+                                    PositionLocal: {X: 0.0, Y: 0.0, Z: 0.0}
+                                    RotationLocal: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                    Size: {X: 3.0, Y: 3.5, Z: 5.0}
+                        CollisionGroup: {}
+                        ContactEventHandler: null
+        -   Entity:
+                Id: 5CA50249-9ECC-5C45-9D7D-855D0D66158C
+                Name: SlideDeck
+                Components:
+                    b086e0b040eacaf8cd9099fd0004ade0: !TransformComponent
+                        Id: CF95C560-2F08-5520-828B-AF11EEF2BB77
+                        Position: {X: 0.0, Y: -1.3, Z: -76.95}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    ec94e8cae4d48d26d7f17e2bbffa897b: !Stride.BepuPhysics.StaticComponent,Stride.BepuPhysics
+                        Id: AAAC4145-525D-517B-B54C-D68E3F34C7EE
+                        Collider: !Stride.BepuPhysics.Definitions.Colliders.CompoundCollider,Stride.BepuPhysics
+                            Colliders:
+                                07d4d2c709fde139dc67db8c14b9a574: !Stride.BepuPhysics.Definitions.Colliders.BoxCollider,Stride.BepuPhysics
+                                    Mass: 1.0
+                                    PositionLocal: {X: 0.0, Y: 0.0, Z: 0.0}
+                                    RotationLocal: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                    Size: {X: 3.0, Y: 1.0, Z: 4.1}
+                        CollisionGroup: {}
+                        ContactEventHandler: null
+        -   Entity:
+                Id: ED7CA422-18E0-5F2A-80F8-E453AAFCCB4C
+                Name: SlideStep0
+                Components:
+                    cec8237873e95cd7ed42ff7937b999e9: !TransformComponent
+                        Id: 23AD2E48-9A31-521B-8647-2CF5E06C0611
+                        Position: {X: 0.0, Y: -0.7, Z: -79.3}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    87fa1200ffa79b4988c6f46088dabfc9: !Stride.BepuPhysics.StaticComponent,Stride.BepuPhysics
+                        Id: 363E3738-A6DA-552C-8D18-F7E9FFD6AA52
+                        Collider: !Stride.BepuPhysics.Definitions.Colliders.CompoundCollider,Stride.BepuPhysics
+                            Colliders:
+                                b23dcb859e5c0d1a722840f8b1c937f0: !Stride.BepuPhysics.Definitions.Colliders.BoxCollider,Stride.BepuPhysics
+                                    Mass: 1.0
+                                    PositionLocal: {X: 0.0, Y: 0.0, Z: 0.0}
+                                    RotationLocal: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                    Size: {X: 3.0, Y: 0.6, Z: 0.6}
+                        CollisionGroup: {}
+                        ContactEventHandler: null
+        -   Entity:
+                Id: E3971C12-4849-5013-AE12-5CFACE47AFAA
+                Name: Walk5a
+                Components:
+                    87e31a2764b2d98ec515995cd2343c48: !TransformComponent
+                        Id: EFCD27A5-24F8-5663-A65A-5B65AE166678
+                        Position: {X: 0.0, Y: -0.5, Z: -82.8}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    266c740097b506163a44a12a8fa80195: !Stride.BepuPhysics.StaticComponent,Stride.BepuPhysics
+                        Id: 97D6CF37-23B5-5582-9C1E-6634F3D5EB68
+                        Collider: !Stride.BepuPhysics.Definitions.Colliders.CompoundCollider,Stride.BepuPhysics
+                            Colliders:
+                                9323153ebccf384cd151dbe818042e86: !Stride.BepuPhysics.Definitions.Colliders.BoxCollider,Stride.BepuPhysics
+                                    Mass: 1.0
+                                    PositionLocal: {X: 0.0, Y: 0.0, Z: 0.0}
+                                    RotationLocal: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                    Size: {X: 3.0, Y: 1.0, Z: 6.4}
+                        CollisionGroup: {}
+                        ContactEventHandler: null
+        -   Entity:
+                Id: 0C812AF6-2D16-599B-A76C-1431D8132C05
+                Name: CaneDeck
+                Components:
+                    196162de86e0acaa2ccb5de074f16802: !TransformComponent
+                        Id: CE3772FF-D8DE-5B18-86EE-4CCEF51CA9F5
+                        Position: {X: 0.0, Y: -0.5, Z: -91.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    b71b27859123b3d1ec4e2504370e8e9c: !Stride.BepuPhysics.StaticComponent,Stride.BepuPhysics
+                        Id: A77DD52B-A37F-579A-A991-785AF7497A8D
+                        Collider: !Stride.BepuPhysics.Definitions.Colliders.CompoundCollider,Stride.BepuPhysics
+                            Colliders:
+                                33461ea04aad71b466e2d7e5a56e9599: !Stride.BepuPhysics.Definitions.Colliders.BoxCollider,Stride.BepuPhysics
+                                    Mass: 1.0
+                                    PositionLocal: {X: 0.0, Y: 0.0, Z: 0.0}
+                                    RotationLocal: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                    Size: {X: 5.0, Y: 1.0, Z: 10.0}
+                        CollisionGroup: {}
+                        ContactEventHandler: null
+        -   Entity:
+                Id: 1D2D799A-645D-5D0E-AB9C-93ECF558B987
+                Name: Walk5b
+                Components:
+                    610b0d5ef61a82824afa3783d4582fa2: !TransformComponent
+                        Id: 2F04BD3F-CB47-57D6-95B7-42D135F42241
+                        Position: {X: 0.0, Y: -0.5, Z: -100.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    a214f3bf45f06470b786d051e5d11b2e: !Stride.BepuPhysics.StaticComponent,Stride.BepuPhysics
+                        Id: D8C37E35-841E-528D-8A94-FE372CD73E83
+                        Collider: !Stride.BepuPhysics.Definitions.Colliders.CompoundCollider,Stride.BepuPhysics
+                            Colliders:
+                                8e9dd29ad77f93bf1e1de87abc86f277: !Stride.BepuPhysics.Definitions.Colliders.BoxCollider,Stride.BepuPhysics
+                                    Mass: 1.0
+                                    PositionLocal: {X: 0.0, Y: 0.0, Z: 0.0}
+                                    RotationLocal: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                    Size: {X: 3.0, Y: 1.0, Z: 8.0}
+                        CollisionGroup: {}
+                        ContactEventHandler: null
+        -   Entity:
+                Id: 009152AC-7CEB-5896-A750-59E7843347A9
+                Name: Gate5
+                Components:
+                    c8c868b40e203989433dd8a17a138964: !TransformComponent
+                        Id: A48159A0-6221-5191-99B4-7492270227BD
+                        Position: {X: 0.0, Y: 2.3, Z: -98.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    78448fd204a0b4eb6437ad1bd1a0a58a: !Stride.BepuPhysics.StaticComponent,Stride.BepuPhysics
+                        Id: F05EEA4C-23AF-580A-A1C7-A0605FB57AE4
+                        Collider: !Stride.BepuPhysics.Definitions.Colliders.CompoundCollider,Stride.BepuPhysics
+                            Colliders:
+                                f96ff785f7df15e43c497ae4cb461fc4: !Stride.BepuPhysics.Definitions.Colliders.BoxCollider,Stride.BepuPhysics
+                                    Mass: 1.0
+                                    PositionLocal: {X: 0.0, Y: 0.0, Z: 0.0}
+                                    RotationLocal: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                    Size: {X: 3.4, Y: 4.6, Z: 0.5}
+                        CollisionGroup: {}
+                        ContactEventHandler: null
+        -   Entity:
+                Id: 400B3F83-943D-52F9-A988-2D72490700FA
+                Name: BlasterDeck
+                Components:
+                    06d9d776b849fa5ba128f8251a25ca7c: !TransformComponent
+                        Id: A197FAAA-8E95-52C3-88FF-DAC9C8254594
+                        Position: {X: 0.0, Y: -0.5, Z: -107.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    ebd5303e25706fc61cf612fe8ccfaa0a: !Stride.BepuPhysics.StaticComponent,Stride.BepuPhysics
+                        Id: E8D8F347-D3F9-5B5E-AA03-0681C7F5D149
+                        Collider: !Stride.BepuPhysics.Definitions.Colliders.CompoundCollider,Stride.BepuPhysics
+                            Colliders:
+                                0964d17077336bb1bef549da2786b1da: !Stride.BepuPhysics.Definitions.Colliders.BoxCollider,Stride.BepuPhysics
+                                    Mass: 1.0
+                                    PositionLocal: {X: 0.0, Y: 0.0, Z: 0.0}
+                                    RotationLocal: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                    Size: {X: 3.5, Y: 1.0, Z: 6.0}
+                        CollisionGroup: {}
+                        ContactEventHandler: null
+        -   Entity:
+                Id: 2D6C89F6-0DFF-53AC-BCC9-FCA545F6D1C7
+                Name: Walk6
+                Components:
+                    b1d52ce6d044389ac422b863470858f2: !TransformComponent
+                        Id: BC4C0831-15F6-59FD-9391-F0076D819FCA
+                        Position: {X: 0.0, Y: -0.5, Z: -122.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    fe8fcad6ad6171b2c2d8564953c2857f: !Stride.BepuPhysics.StaticComponent,Stride.BepuPhysics
+                        Id: 909A852F-A794-5111-9B9A-10A2F0967497
+                        Collider: !Stride.BepuPhysics.Definitions.Colliders.CompoundCollider,Stride.BepuPhysics
+                            Colliders:
+                                2cf3f162951da6bd4a234163098a22c6: !Stride.BepuPhysics.Definitions.Colliders.BoxCollider,Stride.BepuPhysics
+                                    Mass: 1.0
+                                    PositionLocal: {X: 0.0, Y: 0.0, Z: 0.0}
+                                    RotationLocal: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                    Size: {X: 3.0, Y: 1.0, Z: 24.0}
+                        CollisionGroup: {}
+                        ContactEventHandler: null
+        -   Entity:
+                Id: DF16857F-D671-5742-854F-FEA92B2FE2F1
+                Name: Target6_0
+                Components:
+                    f2e1c779c675be5ae345827632993591: !TransformComponent
+                        Id: 3F6E9D8A-2515-59A1-9775-0A86091C932E
+                        Position: {X: -4.0, Y: 3.0, Z: -116.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    6bdd46c28f86ba167ef5e9571ac9c98f: !Stride.BepuPhysics.StaticComponent,Stride.BepuPhysics
+                        Id: 26091853-05F9-5114-BCE6-9D5620120829
+                        Collider: !Stride.BepuPhysics.Definitions.Colliders.CompoundCollider,Stride.BepuPhysics
+                            Colliders:
+                                d0deb2fd0bca484a19a14fa29f708b68: !Stride.BepuPhysics.Definitions.Colliders.BoxCollider,Stride.BepuPhysics
+                                    Mass: 1.0
+                                    PositionLocal: {X: 0.0, Y: 0.0, Z: 0.0}
+                                    RotationLocal: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                    Size: {X: 1.3, Y: 1.3, Z: 0.2}
+                        CollisionGroup: {}
+                        ContactEventHandler: null
+                    ab7410b8dfd450355b95c38a2f371834: !KotH.DamagePercent
+                        Id: 0CE53EED-D86B-502B-AB6A-A9641971BC50
+        -   Entity:
+                Id: A558095B-5B6C-5590-B109-8F0EDACB597F
+                Name: Target6_1
+                Components:
+                    5128b64b9e5070cfcfbcd01e660339b1: !TransformComponent
+                        Id: E10C5D98-92CD-5C08-A215-19C0BBB5C821
+                        Position: {X: 5.0, Y: 4.5, Z: -122.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    8e2352444fa2e1e13695125e02cea40d: !Stride.BepuPhysics.StaticComponent,Stride.BepuPhysics
+                        Id: CB529AC2-943C-55F1-A804-831ACE239A41
+                        Collider: !Stride.BepuPhysics.Definitions.Colliders.CompoundCollider,Stride.BepuPhysics
+                            Colliders:
+                                65d9b2613da2168d190185628a9b9f8a: !Stride.BepuPhysics.Definitions.Colliders.BoxCollider,Stride.BepuPhysics
+                                    Mass: 1.0
+                                    PositionLocal: {X: 0.0, Y: 0.0, Z: 0.0}
+                                    RotationLocal: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                    Size: {X: 1.3, Y: 1.3, Z: 0.2}
+                        CollisionGroup: {}
+                        ContactEventHandler: null
+                    b700ec4812d3c6467601e470a4f4f699: !KotH.DamagePercent
+                        Id: 1E55B582-F002-51AB-AC7F-EEB2292D185B
+        -   Entity:
+                Id: CC8AFE82-D4AD-5E28-8E03-D31BB09FD3F3
+                Name: Target6_2
+                Components:
+                    abf36e13b16b6edeced3532e4e9d2ebd: !TransformComponent
+                        Id: 7D6E2A1C-176F-53A7-8045-040DC456A141
+                        Position: {X: -3.5, Y: 6.0, Z: -128.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    1aea0e5ebaa33393f6991821411a25fc: !Stride.BepuPhysics.StaticComponent,Stride.BepuPhysics
+                        Id: B5C3FAC2-D6AC-5827-B2A4-A8E973E08C32
+                        Collider: !Stride.BepuPhysics.Definitions.Colliders.CompoundCollider,Stride.BepuPhysics
+                            Colliders:
+                                b78b9a8226416e9cf3a52c9d100be82a: !Stride.BepuPhysics.Definitions.Colliders.BoxCollider,Stride.BepuPhysics
+                                    Mass: 1.0
+                                    PositionLocal: {X: 0.0, Y: 0.0, Z: 0.0}
+                                    RotationLocal: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                    Size: {X: 1.3, Y: 1.3, Z: 0.2}
+                        CollisionGroup: {}
+                        ContactEventHandler: null
+                    d34d9ce0b29d6b7b99fa6a48335bba3a: !KotH.DamagePercent
+                        Id: B254FA1B-287B-5674-A262-09F0AE24E650
+        -   Entity:
+                Id: 93F38B9B-128A-5B0F-A11A-1A827FA4C6B0
+                Name: Gate6
+                Components:
+                    4a4b06b5e94d311d360e24ecad115216: !TransformComponent
+                        Id: F52472E5-11FE-564E-A1CD-384C5510FF45
+                        Position: {X: 0.0, Y: 2.3, Z: -132.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    0626eb7ee8eee5ff33cbbc504ba36053: !Stride.BepuPhysics.StaticComponent,Stride.BepuPhysics
+                        Id: 7EA2F76A-E77A-5043-80F5-BF354B3C282B
+                        Collider: !Stride.BepuPhysics.Definitions.Colliders.CompoundCollider,Stride.BepuPhysics
+                            Colliders:
+                                704f54630cd56e06ca14483982cba11d: !Stride.BepuPhysics.Definitions.Colliders.BoxCollider,Stride.BepuPhysics
+                                    Mass: 1.0
+                                    PositionLocal: {X: 0.0, Y: 0.0, Z: 0.0}
+                                    RotationLocal: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                    Size: {X: 3.4, Y: 4.6, Z: 0.5}
+                        CollisionGroup: {}
+                        ContactEventHandler: null
+        -   Entity:
+                Id: C9661FBE-385E-5530-A8C3-2AD7DDB70F56
+                Name: Walk7
+                Components:
+                    16129f3ad58ebcaf7936acd90ee42d3b: !TransformComponent
+                        Id: 7F6DF36E-DB7B-5E09-9BEF-2401D40FE711
+                        Position: {X: 0.0, Y: -0.5, Z: -135.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    0a2190613e58af9a9be793df0c27bc55: !Stride.BepuPhysics.StaticComponent,Stride.BepuPhysics
+                        Id: 7BFF9F7A-DFAC-529C-AAD7-680331D62541
+                        Collider: !Stride.BepuPhysics.Definitions.Colliders.CompoundCollider,Stride.BepuPhysics
+                            Colliders:
+                                e6ecad9a73659c3120d86760ed135fb7: !Stride.BepuPhysics.Definitions.Colliders.BoxCollider,Stride.BepuPhysics
+                                    Mass: 1.0
+                                    PositionLocal: {X: 0.0, Y: 0.0, Z: 0.0}
+                                    RotationLocal: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                    Size: {X: 3.0, Y: 1.0, Z: 2.0}
+                        CollisionGroup: {}
+                        ContactEventHandler: null
+        -   Entity:
+                Id: D6604443-F42C-5B05-9BC4-AD3D8BBA863C
+                Name: Stair0
+                Components:
+                    acdcc94edfa4cdb816c9d342f4b69f1d: !TransformComponent
+                        Id: C50712AD-733D-5CA9-BEA4-D15AE3878635
+                        Position: {X: 0.0, Y: -0.3, Z: -136.3}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    8220ddb1c0c667d74944d06e437bddde: !Stride.BepuPhysics.StaticComponent,Stride.BepuPhysics
+                        Id: DBE4DE6C-010E-58D2-90DE-54CFAA909BC0
+                        Collider: !Stride.BepuPhysics.Definitions.Colliders.CompoundCollider,Stride.BepuPhysics
+                            Colliders:
+                                ea70139af145d7c736b32674b8dd2b47: !Stride.BepuPhysics.Definitions.Colliders.BoxCollider,Stride.BepuPhysics
+                                    Mass: 1.0
+                                    PositionLocal: {X: 0.0, Y: 0.0, Z: 0.0}
+                                    RotationLocal: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                    Size: {X: 3.0, Y: 1.4, Z: 0.6}
+                        CollisionGroup: {}
+                        ContactEventHandler: null
+        -   Entity:
+                Id: 5F7907C2-EA99-5DAC-ADED-43E8C26D751F
+                Name: Stair1
+                Components:
+                    e09461bd2f5fd24ac7f07a1e703b0e96: !TransformComponent
+                        Id: E8FD57F4-A44B-56F4-87AE-69F1B958C77C
+                        Position: {X: 0.0, Y: -0.1, Z: -136.9}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    df3de0d21b850e7e04b6d30ebafa4911: !Stride.BepuPhysics.StaticComponent,Stride.BepuPhysics
+                        Id: 44529C02-6D4F-54ED-B57E-366F7C008926
+                        Collider: !Stride.BepuPhysics.Definitions.Colliders.CompoundCollider,Stride.BepuPhysics
+                            Colliders:
+                                2153c17a8390ad558d548f0503ce1673: !Stride.BepuPhysics.Definitions.Colliders.BoxCollider,Stride.BepuPhysics
+                                    Mass: 1.0
+                                    PositionLocal: {X: 0.0, Y: 0.0, Z: 0.0}
+                                    RotationLocal: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                    Size: {X: 3.0, Y: 1.8, Z: 0.6}
+                        CollisionGroup: {}
+                        ContactEventHandler: null
+        -   Entity:
+                Id: 5548C563-C7F9-5C65-9CA9-072AF8BADA9D
+                Name: Stair2
+                Components:
+                    da650651f1dcf61e7611ddb2b26f39c1: !TransformComponent
+                        Id: 272781F1-A95C-5D05-ADC6-0F3C742443FE
+                        Position: {X: 0.0, Y: 0.1, Z: -137.5}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    e9b5488803d68cbab6e640adbd43561b: !Stride.BepuPhysics.StaticComponent,Stride.BepuPhysics
+                        Id: 6FD94E82-482E-5674-B91B-A8B1DA5C7E9E
+                        Collider: !Stride.BepuPhysics.Definitions.Colliders.CompoundCollider,Stride.BepuPhysics
+                            Colliders:
+                                ba3b68cff9447059ec19b10c07385af5: !Stride.BepuPhysics.Definitions.Colliders.BoxCollider,Stride.BepuPhysics
+                                    Mass: 1.0
+                                    PositionLocal: {X: 0.0, Y: 0.0, Z: 0.0}
+                                    RotationLocal: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                    Size: {X: 3.0, Y: 2.2, Z: 0.6}
+                        CollisionGroup: {}
+                        ContactEventHandler: null
+        -   Entity:
+                Id: 691AB356-BFA3-5DE7-BFAD-6B608A5FE5EF
+                Name: Stair3
+                Components:
+                    787d7a3e118e113f1ceb7fa6bb0c4e2e: !TransformComponent
+                        Id: 35457C83-0FEA-55FB-A654-F8E8BF9E3CC5
+                        Position: {X: 0.0, Y: 0.3, Z: -138.1}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    a6ccb1a6c9b3f5706ea64af2897bfc24: !Stride.BepuPhysics.StaticComponent,Stride.BepuPhysics
+                        Id: 7A0834B6-A026-5238-81C8-9CDA8F653ECF
+                        Collider: !Stride.BepuPhysics.Definitions.Colliders.CompoundCollider,Stride.BepuPhysics
+                            Colliders:
+                                975d8c9a5cfeb9ee5ed1b0e6cffaa206: !Stride.BepuPhysics.Definitions.Colliders.BoxCollider,Stride.BepuPhysics
+                                    Mass: 1.0
+                                    PositionLocal: {X: 0.0, Y: 0.0, Z: 0.0}
+                                    RotationLocal: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                    Size: {X: 3.0, Y: 2.6, Z: 0.6}
+                        CollisionGroup: {}
+                        ContactEventHandler: null
+        -   Entity:
+                Id: 894641A6-B6BA-551B-8A07-02462CC034BB
+                Name: Stair4
+                Components:
+                    b97541ca41a3fbaae11d3ee51ab64166: !TransformComponent
+                        Id: 9AD034F3-8841-5E0E-979D-302884B6F540
+                        Position: {X: 0.0, Y: 0.5, Z: -138.7}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    5ec939ef01e500c84c9dcdd8f39182c9: !Stride.BepuPhysics.StaticComponent,Stride.BepuPhysics
+                        Id: 5E7A885D-F1BE-52EF-8C74-B1FD5C7B0BBA
+                        Collider: !Stride.BepuPhysics.Definitions.Colliders.CompoundCollider,Stride.BepuPhysics
+                            Colliders:
+                                705be0127b0b8fedc4274a736af96f8e: !Stride.BepuPhysics.Definitions.Colliders.BoxCollider,Stride.BepuPhysics
+                                    Mass: 1.0
+                                    PositionLocal: {X: 0.0, Y: 0.0, Z: 0.0}
+                                    RotationLocal: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                    Size: {X: 3.0, Y: 3.0, Z: 0.6}
+                        CollisionGroup: {}
+                        ContactEventHandler: null
+        -   Entity:
+                Id: B99FCF47-2B44-5222-AC39-9154680D58A6
+                Name: Stair5
+                Components:
+                    98afe50bae435df4872299f80de23176: !TransformComponent
+                        Id: 50117416-0EC0-5634-B190-F146307C2915
+                        Position: {X: 0.0, Y: 0.7, Z: -139.3}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    07ab921bdb38999a26b5c6c9e29ea12c: !Stride.BepuPhysics.StaticComponent,Stride.BepuPhysics
+                        Id: DB33D087-B929-5855-8A73-7FEAA6C3B264
+                        Collider: !Stride.BepuPhysics.Definitions.Colliders.CompoundCollider,Stride.BepuPhysics
+                            Colliders:
+                                1ef2fe9e48d74505f384d1a477580ee1: !Stride.BepuPhysics.Definitions.Colliders.BoxCollider,Stride.BepuPhysics
+                                    Mass: 1.0
+                                    PositionLocal: {X: 0.0, Y: 0.0, Z: 0.0}
+                                    RotationLocal: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                    Size: {X: 3.0, Y: 3.4, Z: 0.6}
+                        CollisionGroup: {}
+                        ContactEventHandler: null
+        -   Entity:
+                Id: 06BA1101-4C61-541E-B520-A77AAB61073B
+                Name: Ledge
+                Components:
+                    7d5dee93bd1142e950d74c19293e0a40: !TransformComponent
+                        Id: 8D7FF2EC-90BE-5E46-A42D-95CA475B6167
+                        Position: {X: 0.0, Y: 0.7, Z: -140.8}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    f13a6ab8b07c188f85242af110372ab6: !Stride.BepuPhysics.StaticComponent,Stride.BepuPhysics
+                        Id: 4EAA7E01-30EF-507A-A196-384782B23729
+                        Collider: !Stride.BepuPhysics.Definitions.Colliders.CompoundCollider,Stride.BepuPhysics
+                            Colliders:
+                                9be9e855790a91ea78b9130518aa8870: !Stride.BepuPhysics.Definitions.Colliders.BoxCollider,Stride.BepuPhysics
+                                    Mass: 1.0
+                                    PositionLocal: {X: 0.0, Y: 0.0, Z: 0.0}
+                                    RotationLocal: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                    Size: {X: 3.0, Y: 3.4, Z: 2.4}
+                        CollisionGroup: {}
+                        ContactEventHandler: null
+        -   Entity:
+                Id: 64B2E272-99C6-5934-81B1-58C29B315ABB
+                Name: DashDeck
+                Components:
+                    193b05fddfc713f332b6e7615892e50a: !TransformComponent
+                        Id: 885DFC36-C930-55EF-A970-A98406623A3E
+                        Position: {X: 0.0, Y: -0.5, Z: -146.5}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    a5859a3c8aaee5826a635c5675b0e91d: !Stride.BepuPhysics.StaticComponent,Stride.BepuPhysics
+                        Id: 7D359B8A-EBF8-56CE-935F-4CE56D187ADA
+                        Collider: !Stride.BepuPhysics.Definitions.Colliders.CompoundCollider,Stride.BepuPhysics
+                            Colliders:
+                                448a6409d857e1d93057836c281067ca: !Stride.BepuPhysics.Definitions.Colliders.BoxCollider,Stride.BepuPhysics
+                                    Mass: 1.0
+                                    PositionLocal: {X: 0.0, Y: 0.0, Z: 0.0}
+                                    RotationLocal: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                    Size: {X: 6.0, Y: 1.0, Z: 9.0}
+                        CollisionGroup: {}
+                        ContactEventHandler: null
+        -   Entity:
+                Id: D20A368C-4ADF-555B-9558-4DBFBFC12CDF
+                Name: Walk7b
+                Components:
+                    16303b1c4e6f95d3e6eb5f0db10cd9ad: !TransformComponent
+                        Id: ECE3B10C-7086-5467-834F-E61D3971FF46
+                        Position: {X: 0.0, Y: -0.5, Z: -155.5}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    6396b05d9e90e61d73b93074dd8b7f16: !Stride.BepuPhysics.StaticComponent,Stride.BepuPhysics
+                        Id: FC48068A-8BBF-5B6F-812A-E6579B95F321
+                        Collider: !Stride.BepuPhysics.Definitions.Colliders.CompoundCollider,Stride.BepuPhysics
+                            Colliders:
+                                e9600f60b1424431919954fccbe69084: !Stride.BepuPhysics.Definitions.Colliders.BoxCollider,Stride.BepuPhysics
+                                    Mass: 1.0
+                                    PositionLocal: {X: 0.0, Y: 0.0, Z: 0.0}
+                                    RotationLocal: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                    Size: {X: 3.0, Y: 1.0, Z: 9.0}
+                        CollisionGroup: {}
+                        ContactEventHandler: null
+        -   Entity:
+                Id: 4C6DE6CE-B218-520F-BBE6-8910840816C4
+                Name: Gate7
+                Components:
+                    699e3793336f404f192b36a826409da1: !TransformComponent
+                        Id: 0B61E5F4-131A-54AB-B593-FB1530D13729
+                        Position: {X: 0.0, Y: 2.3, Z: -153.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    976e7ffe986e2819d90e96725c908308: !Stride.BepuPhysics.StaticComponent,Stride.BepuPhysics
+                        Id: E12516FE-D043-5D7F-BF47-01203F199A3B
+                        Collider: !Stride.BepuPhysics.Definitions.Colliders.CompoundCollider,Stride.BepuPhysics
+                            Colliders:
+                                504d92ff24ec84bd6a7036e057c4c60b: !Stride.BepuPhysics.Definitions.Colliders.BoxCollider,Stride.BepuPhysics
+                                    Mass: 1.0
+                                    PositionLocal: {X: 0.0, Y: 0.0, Z: 0.0}
+                                    RotationLocal: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                    Size: {X: 3.4, Y: 4.6, Z: 0.5}
+                        CollisionGroup: {}
+                        ContactEventHandler: null
+        -   Entity:
+                Id: 09A87029-444E-5832-B341-59A6595A5E64
+                Name: ArchLeft
+                Components:
+                    5ec20c48c3873732fb1e3bf8066ffc26: !TransformComponent
+                        Id: 87EEBFD4-5561-53BE-9919-AE4056025FCC
+                        Position: {X: -1.6, Y: 1.8, Z: -158.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    a3f966e58e9f9d87f54dd35a2d194bd0: !Stride.BepuPhysics.StaticComponent,Stride.BepuPhysics
+                        Id: 94B710B5-B34F-59A9-8A5D-C8B063610BF0
+                        Collider: !Stride.BepuPhysics.Definitions.Colliders.CompoundCollider,Stride.BepuPhysics
+                            Colliders:
+                                5df4142ad31add8edacca49510016cba: !Stride.BepuPhysics.Definitions.Colliders.BoxCollider,Stride.BepuPhysics
+                                    Mass: 1.0
+                                    PositionLocal: {X: 0.0, Y: 0.0, Z: 0.0}
+                                    RotationLocal: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                    Size: {X: 0.5, Y: 3.6, Z: 0.6}
+                        CollisionGroup: {}
+                        ContactEventHandler: null
+        -   Entity:
+                Id: 4C90605B-094B-5478-9C87-8737BF3AC1B9
+                Name: ArchRight
+                Components:
+                    8c8a89688d2406947253e290045f6b5e: !TransformComponent
+                        Id: C0ABEC38-3425-5912-AAF6-594756276C8C
+                        Position: {X: 1.6, Y: 1.8, Z: -158.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    c75333243bc80bdb8528a24ce5e86de1: !Stride.BepuPhysics.StaticComponent,Stride.BepuPhysics
+                        Id: B6B2740A-2269-5017-92D3-D6F7BCE235D5
+                        Collider: !Stride.BepuPhysics.Definitions.Colliders.CompoundCollider,Stride.BepuPhysics
+                            Colliders:
+                                e7e6e0497fee858e85a0ec85804c5def: !Stride.BepuPhysics.Definitions.Colliders.BoxCollider,Stride.BepuPhysics
+                                    Mass: 1.0
+                                    PositionLocal: {X: 0.0, Y: 0.0, Z: 0.0}
+                                    RotationLocal: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                    Size: {X: 0.5, Y: 3.6, Z: 0.6}
+                        CollisionGroup: {}
+                        ContactEventHandler: null
+        -   Entity:
+                Id: 210C32C9-C36F-53E6-B8CB-246683629633
+                Name: ArchTop
+                Components:
+                    9e51a2d05504fd81eeb9d00351625dcd: !TransformComponent
+                        Id: C524D390-F98D-5045-85EF-B404E020CD52
+                        Position: {X: 0.0, Y: 3.85, Z: -158.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    6fc747845383d716ceac8a1d5bd20726: !Stride.BepuPhysics.StaticComponent,Stride.BepuPhysics
+                        Id: 8D6B6E8A-6086-51D4-B627-97D13DA66358
+                        Collider: !Stride.BepuPhysics.Definitions.Colliders.CompoundCollider,Stride.BepuPhysics
+                            Colliders:
+                                b6a76ebac61989dff6ab50f1a1b84d94: !Stride.BepuPhysics.Definitions.Colliders.BoxCollider,Stride.BepuPhysics
+                                    Mass: 1.0
+                                    PositionLocal: {X: 0.0, Y: 0.0, Z: 0.0}
+                                    RotationLocal: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                    Size: {X: 3.7, Y: 0.5, Z: 0.6}
+                        CollisionGroup: {}
+                        ContactEventHandler: null
+        -   Entity:
+                Id: DF08DA37-A017-5E6D-9B6F-3129903F5D45
+                Name: Walk8a
+                Components:
+                    0a78c90539600858b98ffe20e03cf93c: !TransformComponent
+                        Id: 6F5B752A-6F8C-55D1-8BBA-808B33D94895
+                        Position: {X: 0.0, Y: -0.5, Z: -174.25}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    6b9b421e7f7f1c8e7fafa540e52e701e: !Stride.BepuPhysics.StaticComponent,Stride.BepuPhysics
+                        Id: EF9E6B38-DF22-5914-BF98-70B3AFFF02B5
+                        Collider: !Stride.BepuPhysics.Definitions.Colliders.CompoundCollider,Stride.BepuPhysics
+                            Colliders:
+                                2531621701b0ae4da115fb1fa8da2edb: !Stride.BepuPhysics.Definitions.Colliders.BoxCollider,Stride.BepuPhysics
+                                    Mass: 1.0
+                                    PositionLocal: {X: 0.0, Y: 0.0, Z: 0.0}
+                                    RotationLocal: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                    Size: {X: 3.0, Y: 1.0, Z: 28.5}
+                        CollisionGroup: {}
+                        ContactEventHandler: null
+        -   Entity:
+                Id: CCD69593-63FD-582F-A595-CB2A95179A82
+                Name: ParkourJump
+                Components:
+                    f517e157d1ddbd0af624ba8a4aa6f273: !TransformComponent
+                        Id: 54811DB3-ABB4-5985-9117-189A41FAD410
+                        Position: {X: 0.0, Y: 0.5, Z: -164.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    f6e4e0352ad3d8982fa440e99d8da35e: !Stride.BepuPhysics.StaticComponent,Stride.BepuPhysics
+                        Id: 2B427B93-A455-595E-A7E1-70C3176E3C7C
+                        Collider: !Stride.BepuPhysics.Definitions.Colliders.CompoundCollider,Stride.BepuPhysics
+                            Colliders:
+                                77f9f1ac486447204619df814d88f4d3: !Stride.BepuPhysics.Definitions.Colliders.BoxCollider,Stride.BepuPhysics
+                                    Mass: 1.0
+                                    PositionLocal: {X: 0.0, Y: 0.0, Z: 0.0}
+                                    RotationLocal: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                    Size: {X: 3.0, Y: 1.0, Z: 1.0}
+                        CollisionGroup: {}
+                        ContactEventHandler: null
+        -   Entity:
+                Id: 6F34F381-AE19-54AA-A232-3949672B6F8E
+                Name: ParkourWall
+                Components:
+                    751de036f964be81e5f43fa0b0275a90: !TransformComponent
+                        Id: 4E83D1F3-8188-5ED7-992E-1A1AAE007244
+                        Position: {X: 0.0, Y: 1.2, Z: -171.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    8c15cc606988e34e6f19f8b6f02d0e2b: !Stride.BepuPhysics.StaticComponent,Stride.BepuPhysics
+                        Id: D16AED3B-0EEC-5819-B068-5E23A0E417DC
+                        Collider: !Stride.BepuPhysics.Definitions.Colliders.CompoundCollider,Stride.BepuPhysics
+                            Colliders:
+                                14eeb84564d3a46a0a2dbdf4739a10c1: !Stride.BepuPhysics.Definitions.Colliders.BoxCollider,Stride.BepuPhysics
+                                    Mass: 1.0
+                                    PositionLocal: {X: 0.0, Y: 0.0, Z: 0.0}
+                                    RotationLocal: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                    Size: {X: 3.0, Y: 2.4, Z: 1.0}
+                        CollisionGroup: {}
+                        ContactEventHandler: null
+        -   Entity:
+                Id: 41EF7149-674F-5585-B4B6-84D795B303AA
+                Name: ParkourSlab
+                Components:
+                    db72e347aacdd2f56609368a45b23f98: !TransformComponent
+                        Id: 53E77B51-DC96-565C-A998-ABDC8EF51D1F
+                        Position: {X: 0.0, Y: 2.85, Z: -179.5}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    3e27ac04b4ca7e44a7907edf3fbcbfa9: !Stride.BepuPhysics.StaticComponent,Stride.BepuPhysics
+                        Id: E470F744-91F3-5274-8B48-18C385F14244
+                        Collider: !Stride.BepuPhysics.Definitions.Colliders.CompoundCollider,Stride.BepuPhysics
+                            Colliders:
+                                72c73a089d88c9e5c112897e89f79a58: !Stride.BepuPhysics.Definitions.Colliders.BoxCollider,Stride.BepuPhysics
+                                    Mass: 1.0
+                                    PositionLocal: {X: 0.0, Y: 0.0, Z: 0.0}
+                                    RotationLocal: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                    Size: {X: 3.0, Y: 3.5, Z: 3.0}
+                        CollisionGroup: {}
+                        ContactEventHandler: null
+        -   Entity:
+                Id: 0DA2A733-272B-5518-8EA2-44064A036406
+                Name: ParkourRoof
+                Components:
+                    e258e4e6c83b26a0c793148052b2ea7a: !TransformComponent
+                        Id: C3D23B40-2B53-5B18-9DF5-8A2C1A7A4494
+                        Position: {X: 0.0, Y: 2.85, Z: -189.5}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    b002ba30dbd42d9a744af3e3dba09d60: !Stride.BepuPhysics.StaticComponent,Stride.BepuPhysics
+                        Id: 366F3E81-E84F-5E2D-B83B-2F708F069547
+                        Collider: !Stride.BepuPhysics.Definitions.Colliders.CompoundCollider,Stride.BepuPhysics
+                            Colliders:
+                                49f6e434736b38d1d80587d588167ed5: !Stride.BepuPhysics.Definitions.Colliders.BoxCollider,Stride.BepuPhysics
+                                    Mass: 1.0
+                                    PositionLocal: {X: 0.0, Y: 0.0, Z: 0.0}
+                                    RotationLocal: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                    Size: {X: 3.0, Y: 3.5, Z: 5.0}
+                        CollisionGroup: {}
+                        ContactEventHandler: null
+        -   Entity:
+                Id: BDE39097-A3E7-528A-8C86-62CFD139FC12
+                Name: ParkourDeck
+                Components:
+                    6affe59adcf9eab85d87fb3c0d822f14: !TransformComponent
+                        Id: 3559FB86-2B42-5169-9453-1C7F97C0BF29
+                        Position: {X: 0.0, Y: -1.3, Z: -191.95}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    85675953a1d097d40b94d9a5d00feb3a: !Stride.BepuPhysics.StaticComponent,Stride.BepuPhysics
+                        Id: 11E03488-3240-5472-8A0D-63D465CCFAE6
+                        Collider: !Stride.BepuPhysics.Definitions.Colliders.CompoundCollider,Stride.BepuPhysics
+                            Colliders:
+                                34bb4b80d362b65cf1884960735832bd: !Stride.BepuPhysics.Definitions.Colliders.BoxCollider,Stride.BepuPhysics
+                                    Mass: 1.0
+                                    PositionLocal: {X: 0.0, Y: 0.0, Z: 0.0}
+                                    RotationLocal: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                    Size: {X: 3.0, Y: 1.0, Z: 4.1}
+                        CollisionGroup: {}
+                        ContactEventHandler: null
+        -   Entity:
+                Id: 23F02C3F-586D-5B68-BA52-28D5DE03F86A
+                Name: ParkourStep0
+                Components:
+                    02b92af8ff64cca60ddacf1d6232dec1: !TransformComponent
+                        Id: EAEB2352-BB60-53A4-830E-FE3BFCFE3DC4
+                        Position: {X: 0.0, Y: -0.7, Z: -194.3}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    0e6e80435a5fde2fb823b9ac9a81aea5: !Stride.BepuPhysics.StaticComponent,Stride.BepuPhysics
+                        Id: 7F6AB14B-34CE-59BF-B5C4-2499B7C78DB5
+                        Collider: !Stride.BepuPhysics.Definitions.Colliders.CompoundCollider,Stride.BepuPhysics
+                            Colliders:
+                                9ccd81d41d3d1bc7919ebf05e0638f38: !Stride.BepuPhysics.Definitions.Colliders.BoxCollider,Stride.BepuPhysics
+                                    Mass: 1.0
+                                    PositionLocal: {X: 0.0, Y: 0.0, Z: 0.0}
+                                    RotationLocal: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                    Size: {X: 3.0, Y: 0.6, Z: 0.6}
+                        CollisionGroup: {}
+                        ContactEventHandler: null
+        -   Entity:
+                Id: 86FBB244-0FF9-53B7-B75B-BF6AFCCB06A0
+                Name: ParkourStep1
+                Components:
+                    8b302480396a5ddbc268ba7270bcb529: !TransformComponent
+                        Id: 4830211A-CEB7-5BF8-B74E-B36CAE530706
+                        Position: {X: 0.0, Y: -0.5, Z: -195.3}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    8fb8a8b422b51fa78024928ce42de701: !Stride.BepuPhysics.StaticComponent,Stride.BepuPhysics
+                        Id: B1A9BBE0-0BC1-505F-8796-FFC661BD2265
+                        Collider: !Stride.BepuPhysics.Definitions.Colliders.CompoundCollider,Stride.BepuPhysics
+                            Colliders:
+                                6d8efc58421733462aec53e10917c0d1: !Stride.BepuPhysics.Definitions.Colliders.BoxCollider,Stride.BepuPhysics
+                                    Mass: 1.0
+                                    PositionLocal: {X: 0.0, Y: 0.0, Z: 0.0}
+                                    RotationLocal: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                    Size: {X: 3.0, Y: 1.0, Z: 1.4}
+                        CollisionGroup: {}
+                        ContactEventHandler: null
+        -   Entity:
+                Id: EC4E01AB-3E4D-59CE-B226-3DC3E881782F
+                Name: Bridge
+                Components:
+                    e2d8b2f7a0074f9c3fbb9216d41006f2: !TransformComponent
+                        Id: 2AF5F8A8-B824-539E-B5CD-6429DDC85D4D
+                        Position: {X: 0.0, Y: -0.5, Z: -201.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    5c22407491928051bdd0c457e786280c: !Stride.BepuPhysics.StaticComponent,Stride.BepuPhysics
+                        Id: 7964EC15-9FCF-547B-BE42-0AE4EB4059E9
+                        Collider: !Stride.BepuPhysics.Definitions.Colliders.CompoundCollider,Stride.BepuPhysics
+                            Colliders:
+                                df1214e0bcb10cde37b5cd774d8847f0: !Stride.BepuPhysics.Definitions.Colliders.BoxCollider,Stride.BepuPhysics
+                                    Mass: 1.0
+                                    PositionLocal: {X: 0.0, Y: 0.0, Z: 0.0}
+                                    RotationLocal: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                    Size: {X: 1.2, Y: 1.0, Z: 10.0}
+                        CollisionGroup: {}
+                        ContactEventHandler: null
+        -   Entity:
+                Id: 4644F91D-CAAC-5825-AC56-557A54503410
+                Name: Walk8b
+                Components:
+                    d83e471d2eab525e5275a5da6394e738: !TransformComponent
+                        Id: FEFF42B9-677A-52F1-903E-A87148B39215
+                        Position: {X: 0.0, Y: -0.5, Z: -211.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    f33f849cdcdd1d75f09d7e748cbf9992: !Stride.BepuPhysics.StaticComponent,Stride.BepuPhysics
+                        Id: 303B86BF-4F7C-5CDB-986D-98A2B40870BC
+                        Collider: !Stride.BepuPhysics.Definitions.Colliders.CompoundCollider,Stride.BepuPhysics
+                            Colliders:
+                                a2f6e068ef040153a53b6230d490fc00: !Stride.BepuPhysics.Definitions.Colliders.BoxCollider,Stride.BepuPhysics
+                                    Mass: 1.0
+                                    PositionLocal: {X: 0.0, Y: 0.0, Z: 0.0}
+                                    RotationLocal: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                    Size: {X: 3.0, Y: 1.0, Z: 10.0}
+                        CollisionGroup: {}
+                        ContactEventHandler: null
+        -   Entity:
+                Id: F6FE6635-5D58-56BB-A055-624D30B42C99
+                Name: Target8_0
+                Components:
+                    57022c832f8a92c8c0c73de0665891f7: !TransformComponent
+                        Id: 16B14338-F8F8-5063-A72B-B3BC410F8306
+                        Position: {X: -4.0, Y: 3.0, Z: -208.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    d488daa5e85f66a39996a818972e1212: !Stride.BepuPhysics.StaticComponent,Stride.BepuPhysics
+                        Id: DC61946C-8EB3-53CF-91BC-EE3528E23DF5
+                        Collider: !Stride.BepuPhysics.Definitions.Colliders.CompoundCollider,Stride.BepuPhysics
+                            Colliders:
+                                e536bcc8d59b5f76309ad95ec3f13085: !Stride.BepuPhysics.Definitions.Colliders.BoxCollider,Stride.BepuPhysics
+                                    Mass: 1.0
+                                    PositionLocal: {X: 0.0, Y: 0.0, Z: 0.0}
+                                    RotationLocal: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                    Size: {X: 1.3, Y: 1.3, Z: 0.2}
+                        CollisionGroup: {}
+                        ContactEventHandler: null
+                    c3fd5ea254747c4847df42567b85a4de: !KotH.DamagePercent
+                        Id: 106BFF40-1D2A-57F7-8EEF-A900BADF2E7A
+        -   Entity:
+                Id: 8F9470DD-6139-5561-9944-DE833E24FBB9
+                Name: Target8_1
+                Components:
+                    2dcadd53a984ccf0359493032f2f3d80: !TransformComponent
+                        Id: 50D7FFE2-F178-5E28-8AE1-13293838AF4D
+                        Position: {X: 4.0, Y: 3.5, Z: -210.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    1b2598913a6898698eaff94e249c1c42: !Stride.BepuPhysics.StaticComponent,Stride.BepuPhysics
+                        Id: 5F339FDC-7357-5A32-A97C-3A46FC86C76A
+                        Collider: !Stride.BepuPhysics.Definitions.Colliders.CompoundCollider,Stride.BepuPhysics
+                            Colliders:
+                                7eb063bf85616b453d0d8d5abf0dfeeb: !Stride.BepuPhysics.Definitions.Colliders.BoxCollider,Stride.BepuPhysics
+                                    Mass: 1.0
+                                    PositionLocal: {X: 0.0, Y: 0.0, Z: 0.0}
+                                    RotationLocal: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                    Size: {X: 1.3, Y: 1.3, Z: 0.2}
+                        CollisionGroup: {}
+                        ContactEventHandler: null
+                    dd93f5b87f12a01210456454c378427b: !KotH.DamagePercent
+                        Id: C9CFB5E2-2308-5187-BFE7-AADEE9092925
+        -   Entity:
+                Id: 6E5F2825-1ECA-5DB1-9DB5-DCDBC39C18CF
+                Name: Gate8
+                Components:
+                    444056dafd481dd387d40013a5d6d317: !TransformComponent
+                        Id: EA05F6DD-1963-56FF-A1F8-AD6FF5D2F7F4
+                        Position: {X: 0.0, Y: 2.3, Z: -213.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    1d512bef145f8b1cde2069f4b9e59719: !Stride.BepuPhysics.StaticComponent,Stride.BepuPhysics
+                        Id: 3B6F98BE-967C-5FD6-AED6-6AF71D4D2950
+                        Collider: !Stride.BepuPhysics.Definitions.Colliders.CompoundCollider,Stride.BepuPhysics
+                            Colliders:
+                                f403bfdddc2325cf27f1d94062ec3c6e: !Stride.BepuPhysics.Definitions.Colliders.BoxCollider,Stride.BepuPhysics
+                                    Mass: 1.0
+                                    PositionLocal: {X: 0.0, Y: 0.0, Z: 0.0}
+                                    RotationLocal: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                    Size: {X: 3.4, Y: 4.6, Z: 0.5}
+                        CollisionGroup: {}
+                        ContactEventHandler: null
+        -   Entity:
+                Id: EA90CC21-5724-5351-A4E1-2719AE11624C
+                Name: FinalWall
+                Components:
+                    3fb5d109a3570dac535352f7903ce317: !TransformComponent
+                        Id: 6F10CFA6-38A8-57A9-8BEF-4D2B5E299DF4
+                        Position: {X: 0.0, Y: 0.7, Z: -216.75}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    df9bca302b3724322cbc2ecde8a987b6: !Stride.BepuPhysics.StaticComponent,Stride.BepuPhysics
+                        Id: 096AE716-9E8E-5EB3-AEAB-F67624FA092A
+                        Collider: !Stride.BepuPhysics.Definitions.Colliders.CompoundCollider,Stride.BepuPhysics
+                            Colliders:
+                                d5cfd7b7b8993e324525af182f61e269: !Stride.BepuPhysics.Definitions.Colliders.BoxCollider,Stride.BepuPhysics
+                                    Mass: 1.0
+                                    PositionLocal: {X: 0.0, Y: 0.0, Z: 0.0}
+                                    RotationLocal: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                    Size: {X: 3.0, Y: 3.4, Z: 1.5}
+                        CollisionGroup: {}
+                        ContactEventHandler: null
+        -   Entity:
+                Id: 89FB62FE-DFAE-5252-9710-6F8DE6629687
+                Name: FinalLedge
+                Components:
+                    a98c665dd09245243c8b5a56231b13f2: !TransformComponent
+                        Id: 7A3C1763-293C-5BBA-85A7-7586BDD2A901
+                        Position: {X: 0.0, Y: 0.7, Z: -218.5}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    d3e1fcfd66413d20ab5c3e1b8f883f6f: !Stride.BepuPhysics.StaticComponent,Stride.BepuPhysics
+                        Id: 2B32D8DF-A80F-5286-915C-C95AACA028B2
+                        Collider: !Stride.BepuPhysics.Definitions.Colliders.CompoundCollider,Stride.BepuPhysics
+                            Colliders:
+                                73e18b8b54d7931fcd2be59c4c5181bb: !Stride.BepuPhysics.Definitions.Colliders.BoxCollider,Stride.BepuPhysics
+                                    Mass: 1.0
+                                    PositionLocal: {X: 0.0, Y: 0.0, Z: 0.0}
+                                    RotationLocal: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                    Size: {X: 3.0, Y: 3.4, Z: 2.0}
+                        CollisionGroup: {}
+                        ContactEventHandler: null
+        -   Entity:
+                Id: 5404D22F-85BD-5891-8181-BFD9FA9C1D18
+                Name: FinalDeck
+                Components:
+                    d12d1f4db5dbf23d0f9119dfc9d7d4ac: !TransformComponent
+                        Id: A46B0471-CEAB-592E-A24E-77D1BAAF3DB4
+                        Position: {X: 0.0, Y: -0.5, Z: -226.75}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    2e190efafa5ba417ef21abaaa9408444: !Stride.BepuPhysics.StaticComponent,Stride.BepuPhysics
+                        Id: FD282C8F-9DE3-579F-9D23-DD9ACB8646B8
+                        Collider: !Stride.BepuPhysics.Definitions.Colliders.CompoundCollider,Stride.BepuPhysics
+                            Colliders:
+                                eaadac752f53e49a43eeba08b941d4a1: !Stride.BepuPhysics.Definitions.Colliders.BoxCollider,Stride.BepuPhysics
+                                    Mass: 1.0
+                                    PositionLocal: {X: 0.0, Y: 0.0, Z: 0.0}
+                                    RotationLocal: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                    Size: {X: 5.0, Y: 1.0, Z: 14.5}
+                        CollisionGroup: {}
+                        ContactEventHandler: null
+        -   Entity:
+                Id: 2EA2B94C-D555-5F24-B746-8C03123835B7
+                Name: PlayerSpawn
+                Components:
+                    c2269f01d625ff3d6cd04dd24b3088c9: !TransformComponent
+                        Id: DBFB6BC2-74CF-5BF4-BC8A-06FA59CD68B9
+                        Position: {X: 0.0, Y: 0.9, Z: -2.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+        -   Entity:
+                Id: C3E034A2-FC7F-50C8-B3AE-DA0EF20DCCA2
+                Name: Checkpoint0
+                Components:
+                    57e1460c009bc72236efaf8adacfbc74: !TransformComponent
+                        Id: 3ABA452C-7B4F-59F1-BEFD-1E0E1D03D27F
+                        Position: {X: 0.0, Y: 0.9, Z: -2.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+        -   Entity:
+                Id: 8F088C4E-344A-5DD1-AB41-445FD84FBDC9
+                Name: Checkpoint1
+                Components:
+                    5bbc211bab1229bf8140e9e90a402eb1: !TransformComponent
+                        Id: 414B3A9F-AE58-5A91-B39A-DBB03397A263
+                        Position: {X: 0.0, Y: 0.9, Z: -14.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+        -   Entity:
+                Id: 150A6380-A178-5C36-AB0E-2D97D49598BB
+                Name: Checkpoint2
+                Components:
+                    408d4bdf2d5d5cba0f089ca1eeb9ecc7: !TransformComponent
+                        Id: CFA932E8-0ADF-5F01-8C8E-46782134A49F
+                        Position: {X: 0.0, Y: 0.9, Z: -28.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+        -   Entity:
+                Id: A22E6B2D-9B92-55C5-84DA-42A3DE90BEED
+                Name: Checkpoint3
+                Components:
+                    699a4bfd3961a772b0c6b067f674b9c5: !TransformComponent
+                        Id: 5E5F0970-68A1-5C87-BFA9-9703E57647F9
+                        Position: {X: 0.0, Y: 0.9, Z: -42.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+        -   Entity:
+                Id: 9C6ADFF4-27CA-58F8-98F1-CCD38EDEC548
+                Name: Checkpoint4
+                Components:
+                    600a41355471976c35c4c4c99e9c98cc: !TransformComponent
+                        Id: D04D6AF8-9CD1-5C54-AC26-75233C0A2683
+                        Position: {X: 0.0, Y: 0.9, Z: -58.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+        -   Entity:
+                Id: EFB6B392-DD31-5825-881C-0C8DAB0056A8
+                Name: Checkpoint5
+                Components:
+                    8ba98fb2fb47e55d6b1f4df645066234: !TransformComponent
+                        Id: B63B9401-5400-528C-97C2-C88111493AF7
+                        Position: {X: 0.0, Y: 0.9, Z: -82.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+        -   Entity:
+                Id: F11EDB0F-E3CF-55CA-9ABC-1E192CC22EC1
+                Name: Dummy5_0
+                Components:
+                    dc6e9f08afa914cf5c939cdbaa7603cf: !TransformComponent
+                        Id: 7BE6E2A4-1DE4-550A-8FAE-665FCC93141D
+                        Position: {X: 0.0, Y: 0.9, Z: -91.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+        -   Entity:
+                Id: DAAF66AD-2805-5714-B469-F5D45E7AA559
+                Name: Checkpoint6
+                Components:
+                    9b50d5440ec1dee6b1bd62396209cfe2: !TransformComponent
+                        Id: F2EB07B1-D27B-5B46-A3D4-A65FE5E812AA
+                        Position: {X: 0.0, Y: 0.9, Z: -104.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+        -   Entity:
+                Id: 9C177378-11C2-5296-9B7D-051495B53862
+                Name: Checkpoint7
+                Components:
+                    bc3bfc54e4b0c803c2cdc878e7908c79: !TransformComponent
+                        Id: 681A5FBC-CE1E-5835-9AD2-454D7657BAB0
+                        Position: {X: 0.0, Y: 0.9, Z: -134.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+        -   Entity:
+                Id: 951471BF-73E9-5A64-AE4D-A2F1A0009066
+                Name: Dummy7_0
+                Components:
+                    317108eb7e4e5eba3c1425a64d6ffef4: !TransformComponent
+                        Id: F61CD928-92A6-5C32-B44A-153B86E7C8D2
+                        Position: {X: -1.2, Y: 0.9, Z: -144.5}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+        -   Entity:
+                Id: 51820763-44B6-5606-9C16-213458AD99AC
+                Name: Dummy7_1
+                Components:
+                    1c43e38854c6f052cf409ae9ddcda83d: !TransformComponent
+                        Id: D7A50BF7-330E-54DA-ACC6-D265C2F61133
+                        Position: {X: 1.2, Y: 0.9, Z: -144.5}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+        -   Entity:
+                Id: 19EAC12F-5A74-576E-91F6-CE15FADC8310
+                Name: Dummy7_2
+                Components:
+                    58bc5c3d2b46c9833972c755791fcd59: !TransformComponent
+                        Id: A8D1FD5A-C563-5B18-802E-56135327317B
+                        Position: {X: 0.0, Y: 0.9, Z: -146.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+        -   Entity:
+                Id: B95CA3B3-7E55-5BC8-BD9C-C9A5117271F5
+                Name: Checkpoint8
+                Components:
+                    944084bbb24f1d50debb27ba7f94ad94: !TransformComponent
+                        Id: 083FE6CF-E1FF-5A7A-9709-8E451EC1BA51
+                        Position: {X: 0.0, Y: 0.9, Z: -156.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+        -   Entity:
+                Id: 4364FCCF-2943-50DE-9646-2C19DD451BDE
+                Name: ParkourStart
+                Components:
+                    cfe8a7dee9d413b1c3ecd0fd7b28c6a5: !TransformComponent
+                        Id: 4FD6A4CA-4FC6-50CC-A757-193BB6F19531
+                        Position: {X: 0.0, Y: 0.0, Z: -158.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+        -   Entity:
+                Id: DF71CC1C-0902-545A-980A-D143951A1107
+                Name: Dummy8_0
+                Components:
+                    204c85685ed09d67e6bd19839542e518: !TransformComponent
+                        Id: 54291AAF-07C9-5AF4-8C7C-056B0E1B441D
+                        Position: {X: 0.0, Y: 0.9, Z: -201.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+        -   Entity:
+                Id: 92DC4771-ADE6-576F-95B3-ABF4EC10C011
+                Name: Dummy8_1
+                Components:
+                    806cd1ef85b2d185035e79c0cf3090f1: !TransformComponent
+                        Id: 39F686EF-565D-5EDA-A1AE-3B0033F0EE97
+                        Position: {X: -1.2, Y: 0.9, Z: -223.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+        -   Entity:
+                Id: DEC07BCE-9192-51A3-ABFD-42D37F81C351
+                Name: Dummy8_2
+                Components:
+                    eafc56310223ca3da00274da7f8f5749: !TransformComponent
+                        Id: B8036B91-9C93-545F-AC70-20BC8497F4C2
+                        Position: {X: 1.2, Y: 0.9, Z: -223.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+        -   Entity:
+                Id: D88DAD1A-D3FB-5030-9D9E-C6B1A0DC9197
+                Name: CaptureZone
+                Components:
+                    20df6a036160b1b96767b01480af6fb4: !TransformComponent
+                        Id: 2E35A6F7-BAC5-5DD7-AE2D-684DD6D8DDE7
+                        Position: {X: 0.0, Y: 1.5, Z: -229.5}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    ed450e2b938f23bbe195be4d7d990649: !KotH.CaptureZone
+                        Id: 185D2232-DD99-5905-9D53-CCD949019EC2
+                        Size: {X: 4.0, Y: 3.0, Z: 5.0}
+                        WarmupSeconds: 3.0
