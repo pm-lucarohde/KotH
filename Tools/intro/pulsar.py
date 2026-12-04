@@ -22,6 +22,7 @@ SPIN = 0.9375                   # turns a second: a pulse every 1.07 s
 TILT = math.radians(60)         # magnetic axis to spin axis
 MISS = math.radians(6)          # the near beam passes the camera this close
 PULSE_AT = 2.4                  # seconds: a pulse as the name appears
+BOLD = 0.012                    # text outline offset, per unit of text size
 TEXT_IN, FADE_IN, FADE_OUT = (2.35, 2.85), (0.0, 0.6), (7.2, 8.0)
 
 random.seed(7)
@@ -257,6 +258,7 @@ track.up_axis = "UP_Y"
 
 font = bpy.data.fonts.load(font_path)
 text_mat = glow_material("Name", (0.96, 0.97, 1.0), 0.0)
+# Accuratist has no bold: the outline grown by Offset, 1.2 % of the size (Luca's pick, 04.12.).
 for body, size, y, spacing in (("AstroSphere", 0.27, -0.40, 1.0), ("Studios", 0.1, -0.63, 1.6)):
     data = bpy.data.curves.new(body, "FONT")
     data.body = body
@@ -266,6 +268,7 @@ for body, size, y, spacing in (("AstroSphere", 0.27, -0.40, 1.0), ("Studios", 0.
     data.align_y = "CENTER"
     data.space_character = spacing
     data.extrude = 0.0
+    data.offset = BOLD * size
     ob = bpy.data.objects.new(body, data)
     scene.collection.objects.link(ob)
     ob.data.materials.append(text_mat)
