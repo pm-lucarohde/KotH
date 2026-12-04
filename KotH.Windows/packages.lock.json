@@ -1270,6 +1270,7 @@
           "Stride.Engine": "[4.4.1, )",
           "Stride.Particles": "[4.4.1, )",
           "Stride.UI": "[4.4.1, )",
+          "Stride.Video": "[4.4.1, )",
           "Stride.Voxels": "[1.0.0, )",
           "Vortice.Vulkan": "[3.0.3, )"
         }
