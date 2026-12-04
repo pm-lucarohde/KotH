@@ -57,7 +57,7 @@ namespace KotH.Client.Tutorial
         Act act;
         float clock, actClock, bubbleClock, flightClock;
         int line;
-        bool finished, skipWanted;
+        bool finished, skipWanted, mouseWanted, padShown;
         Vector3 figureHome;
         Quaternion figureTurn;
 
@@ -141,7 +141,7 @@ namespace KotH.Client.Tutorial
                 case Act.Closing:
                     throttle?.SetBackdrop(1f, new Color4(0f, 0f, 0f, 1f));
                     page.Visible = pointerPart.Visible = false;
-                    Game.IsMouseVisible = true;
+                    mouseWanted = true;
                     if (Flight != null)
                         Flight.Scripted = false;
                     ShowFigure(true);
@@ -180,6 +180,17 @@ namespace KotH.Client.Tutorial
                 overlay.Place(screen);
             float scale = screen.Y / (float)MenuOverlay.DesignHeight;
 
+            // With the pad in hand no pointer, and the hints name its buttons (Luca).
+            if (Pad.Active != padShown)
+            {
+                padShown = Pad.Active;
+                talk.ApplyLanguage(padShown);
+            }
+            if (Game.IsMouseVisible != (mouseWanted && !padShown))
+            {
+                Game.IsMouseVisible = mouseWanted && !padShown;
+                pointer.Reset();
+            }
             if (Game.IsMouseVisible)
                 pointer.Update(Input, screen, pointed);
             bool overSkip = skip.Visible && Input.HasMouse && skip.Contains(Input.MousePosition * screen);
@@ -365,7 +376,7 @@ namespace KotH.Client.Tutorial
         void OnLanguageChanged()
         {
             doogle.ApplyLanguage();
-            talk.ApplyLanguage();
+            talk.ApplyLanguage(padShown);
         }
 
         public override void Cancel()

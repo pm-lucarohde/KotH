@@ -505,7 +505,7 @@ tutorial.settings.play = Пройти снова
 tutorial.settings.menu_only = только из главного меню
 
 # Tutorial: the cutscene's search page (a parody; Doogle, Json, Clientus, Server, Toml stay as they are)
-tutorial.skip = Пропустить (Esc)
+tutorial.skip = Пропустить ({0})
 tutorial.next = Клик / Пробел / Enter ▸
 tutorial.doogle.search = Поиск в Doogle
 tutorial.doogle.lucky = Мне повезёт в спорте
@@ -555,8 +555,10 @@ tutorial.station.4.title = Подкат
 tutorial.station.4.text = Беги ({0}) и нажми {1}, чтобы проскользить.
 tutorial.station.5.title = Бамбуковая трость
 tutorial.station.5.text = Выбери её ({0}) и ударь манекен ({1}).
+tutorial.station.5.held = Она уже в руке: ударь манекен ({1}).
 tutorial.station.6.title = Споровый бластер
 tutorial.station.6.text = Выбери его ({0}) и порази все три мишени ({1}).
+tutorial.station.6.held = Он уже в руке: порази все три мишени ({1}).
 tutorial.station.7.title = Рывок
 tutorial.station.7.text = Прыгни с уступа и рвани вниз ({0}).
 tutorial.station.8.title = Паркур
@@ -580,4 +582,4 @@ tutorial.result.time = Твоё время: {0}
 tutorial.result.best = Рекорд: {0}
 tutorial.result.new_best = Новый рекорд!
 tutorial.result.again = {0}: ещё раз
-tutorial.result.leave = Esc: выйти из обучения
+tutorial.result.leave = {0}: выйти из обучения

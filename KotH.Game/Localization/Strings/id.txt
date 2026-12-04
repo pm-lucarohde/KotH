@@ -505,7 +505,7 @@ tutorial.settings.play = Main lagi
 tutorial.settings.menu_only = hanya dari menu utama
 
 # Tutorial: the cutscene's search page (a parody; Doogle, Json, Clientus, Server, Toml stay as they are)
-tutorial.skip = Lewati (Esc)
+tutorial.skip = Lewati ({0})
 tutorial.next = Klik / Spasi / Enter ▸
 tutorial.doogle.search = Penelusuran Doogle
 tutorial.doogle.lucky = Saya Lagi Sporty
@@ -555,8 +555,10 @@ tutorial.station.4.title = Meluncur
 tutorial.station.4.text = Lari cepat dengan {0}, tekan {1} untuk meluncur.
 tutorial.station.5.title = Tongkat bambu
 tutorial.station.5.text = Pilih dengan {0}, pukul boneka dengan {1}.
+tutorial.station.5.held = Sudah kamu pegang: pukul boneka dengan {1}.
 tutorial.station.6.title = Blaster spora
 tutorial.station.6.text = Pilih dengan {0}, kenai ketiga sasaran dengan {1}.
+tutorial.station.6.held = Sudah kamu pegang: kenai ketiga sasaran dengan {1}.
 tutorial.station.7.title = Melesat
 tutorial.station.7.text = Lompat dari tepian, lalu dash ke bawah dengan {0}.
 tutorial.station.8.title = Parkour
@@ -580,4 +582,4 @@ tutorial.result.time = Waktumu: {0}
 tutorial.result.best = Terbaik: {0}
 tutorial.result.new_best = Rekor baru!
 tutorial.result.again = {0}: sekali lagi
-tutorial.result.leave = Esc: keluar dari tutorial
+tutorial.result.leave = {0}: keluar dari tutorial

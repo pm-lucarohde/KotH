@@ -505,7 +505,7 @@ tutorial.settings.play = เล่นอีกครั้ง
 tutorial.settings.menu_only = จากเมนูหลักเท่านั้น
 
 # Tutorial: the cutscene's search page (a parody; Doogle, Json, Clientus, Server, Toml stay as they are)
-tutorial.skip = ข้าม (Esc)
+tutorial.skip = ข้าม ({0})
 tutorial.next = คลิก / Space / Enter ▸
 tutorial.doogle.search = ค้นหาด้วย Doogle
 tutorial.doogle.lucky = วันนี้รู้สึกสปอร์ต
@@ -555,8 +555,10 @@ tutorial.station.4.title = การสไลด์
 tutorial.station.4.text = วิ่งด้วย {0} กด {1} เพื่อสไลด์
 tutorial.station.5.title = ไม้เท้าไผ่
 tutorial.station.5.text = เลือกด้วย {0} ตีหุ่นซ้อมด้วย {1}
+tutorial.station.5.held = ถืออยู่แล้ว ตีหุ่นซ้อมด้วย {1}
 tutorial.station.6.title = บลาสเตอร์สปอร์
 tutorial.station.6.text = เลือกด้วย {0} ยิงเป้าทั้งสามด้วย {1}
+tutorial.station.6.held = ถืออยู่แล้ว ยิงเป้าทั้งสามด้วย {1}
 tutorial.station.7.title = พุ่งตัว
 tutorial.station.7.text = กระโดดจากขอบ แล้วพุ่งลงด้วย {0}
 tutorial.station.8.title = พาร์คัวร์
@@ -580,4 +582,4 @@ tutorial.result.time = เวลาของคุณ: {0}
 tutorial.result.best = ดีที่สุด: {0}
 tutorial.result.new_best = สถิติใหม่!
 tutorial.result.again = {0}: อีกครั้ง
-tutorial.result.leave = Esc: ออกจากบทฝึกสอน
+tutorial.result.leave = {0}: ออกจากบทฝึกสอน

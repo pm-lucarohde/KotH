@@ -1,8 +1,7 @@
 #!/usr/bin/env -S dotnet run
-// The tutorial's short sounds, synthesised (Luca may swap any file): a mouse click, the speech bubble's
-// pop, a target's bell, a gate's chime, the countdown's tick and the finish fanfare.
-// 48 kHz 16 bit mono, peaks at -3 dB, seeded -> KotH.Game/Resources/Tutorial/NAME.wav. Key1-6 there are
-// recordings instead: CC0 keypresses (OpenGameArt "Keyboard Soundpack #1", unicaegames), trimmed and levelled.
+// The tutorial's short sounds, synthesised (Luca may swap any file): click, bubble pop, target bell, gate chime,
+// countdown tick, finish fanfare; 48 kHz 16 bit mono, -3 dB peaks, seeded -> KotH.Game/Resources/Tutorial/NAME.wav.
+// Key1-6 there are recordings: CC0 keypresses (OpenGameArt "Keyboard Soundpack #1", unicaegames), trimmed, levelled.
 //   dotnet run Tools/audio/TutorialSounds.cs
 using System;
 using System.IO;

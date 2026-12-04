@@ -505,7 +505,7 @@ tutorial.settings.play = العب مجددًا
 tutorial.settings.menu_only = من القائمة الرئيسية فقط
 
 # Tutorial: the cutscene's search page (a parody; Doogle, Json, Clientus, Server, Toml stay as they are)
-tutorial.skip = تخطٍّ (Esc)
+tutorial.skip = تخطٍّ ({0})
 tutorial.next = نقرة / مسافة / Enter ◂
 tutorial.doogle.search = بحث Doogle
 tutorial.doogle.lucky = أشعر بروح رياضية
@@ -555,8 +555,10 @@ tutorial.station.4.title = الانزلاق
 tutorial.station.4.text = اركض بسرعة باستخدام {0} واضغط {1} للانزلاق.
 tutorial.station.5.title = عصا الخيزران
 tutorial.station.5.text = اخترها باستخدام {0} واضرب الدمية باستخدام {1}.
+tutorial.station.5.held = إنها في يدك بالفعل: اضرب الدمية باستخدام {1}.
 tutorial.station.6.title = قاذف الأبواغ
 tutorial.station.6.text = اختره باستخدام {0} وأصب الأهداف الثلاثة باستخدام {1}.
+tutorial.station.6.held = إنه في يدك بالفعل: أصب الأهداف الثلاثة باستخدام {1}.
 tutorial.station.7.title = الاندفاع
 tutorial.station.7.text = اقفز من الحافة ثم انقضّ للأسفل باستخدام {0}.
 tutorial.station.8.title = الباركور
@@ -580,4 +582,4 @@ tutorial.result.time = وقتك: {0}
 tutorial.result.best = الأفضل: {0}
 tutorial.result.new_best = رقم قياسي جديد!
 tutorial.result.again = {0}: مرة أخرى
-tutorial.result.leave = Esc: مغادرة الدرس التعليمي
+tutorial.result.leave = {0}: مغادرة الدرس التعليمي

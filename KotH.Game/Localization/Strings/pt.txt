@@ -505,7 +505,7 @@ tutorial.settings.play = Jogar de novo
 tutorial.settings.menu_only = só pelo menu principal
 
 # Tutorial: the cutscene's search page (a parody; Doogle, Json, Clientus, Server, Toml stay as they are)
-tutorial.skip = Pular (Esc)
+tutorial.skip = Pular ({0})
 tutorial.next = Clique / Espaço / Enter ▸
 tutorial.doogle.search = Pesquisa Doogle
 tutorial.doogle.lucky = Estou com sorte no esporte
@@ -555,8 +555,10 @@ tutorial.station.4.title = Deslizar
 tutorial.station.4.text = Corra com {0}, toque {1} para deslizar.
 tutorial.station.5.title = Bengala de bambu
 tutorial.station.5.text = Selecione com {0}, acerte o boneco com {1}.
+tutorial.station.5.held = Você já está segurando: acerte o boneco com {1}.
 tutorial.station.6.title = Blaster de esporos
 tutorial.station.6.text = Selecione com {0}, acerte os três alvos com {1}.
+tutorial.station.6.held = Você já está segurando: acerte os três alvos com {1}.
 tutorial.station.7.title = Arrancada
 tutorial.station.7.text = Pule da borda e desça em dash com {0}.
 tutorial.station.8.title = Parkour
@@ -580,4 +582,4 @@ tutorial.result.time = Seu tempo: {0}
 tutorial.result.best = Recorde: {0}
 tutorial.result.new_best = Novo recorde!
 tutorial.result.again = {0}: mais uma vez
-tutorial.result.leave = Esc: sair do tutorial
+tutorial.result.leave = {0}: sair do tutorial

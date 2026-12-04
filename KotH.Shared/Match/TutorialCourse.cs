@@ -9,11 +9,10 @@ using Stride.Engine;
 
 namespace KotH.Shared.Match
 {
-    /// <summary>The tutorial's course (map Tutorial, Tools/maps/Tutorial.cs), ticked by the simulation after the
-    /// round: the station reached, back to its checkpoint after a fall, gates opened by their tasks, shots and
-    /// dashes refilled, dummies put back, the parkour's countdown and its zone (the map's CaptureZone, taken
-    /// alone as in a round, but no HillMatch). Places come from the map's markers by name.
-    /// One player, offline, nothing in a snapshot; gates change in SyncGates, on the game thread.</summary>
+    /// <summary>The tutorial's course (map Tutorial), ticked by the simulation after the round: the station reached,
+    /// back to its checkpoint after a fall, gates opened by their tasks, shots and dashes refilled, dummies put back,
+    /// the parkour's countdown and its zone (the map's CaptureZone, taken alone, no HillMatch). Places from the map's
+    /// markers by name; one player, offline, nothing in a snapshot; gates change in SyncGates, on the game thread.</summary>
     public sealed class TutorialCourse
     {
         /// <summary>Walk, jump, spore jump, crouch, slide, cane, blaster, dash, parkour.</summary>
@@ -241,6 +240,9 @@ namespace KotH.Shared.Match
             if ((Station == DashStation || Station == ParkourStation) && player.Motor.IsGrounded)
                 player.Entity.Get<Combat.Dash>()?.Refund();
         }
+
+        /// <summary>Test aid (KOTH_SHOT_TUTORIAL=finish): the dummies before the zone count as dashed away.</summary>
+        public void DashedForShot() => Array.Fill(dashed, true);
 
         // The countdown from the arch on; the zone taken stops it, the end of the time starts the parkour over.
         void Time(Vector3 at, int tick)

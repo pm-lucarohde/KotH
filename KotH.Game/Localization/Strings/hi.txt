@@ -505,7 +505,7 @@ tutorial.settings.play = फिर से खेलें
 tutorial.settings.menu_only = केवल मुख्य मेनू से
 
 # Tutorial: the cutscene's search page (a parody; Doogle, Json, Clientus, Server, Toml stay as they are)
-tutorial.skip = छोड़ें (Esc)
+tutorial.skip = छोड़ें ({0})
 tutorial.next = क्लिक / स्पेस / Enter ▸
 tutorial.doogle.search = Doogle खोज
 tutorial.doogle.lucky = मैं स्पोर्टी महसूस कर रहा हूँ
@@ -555,8 +555,10 @@ tutorial.station.4.title = स्लाइड
 tutorial.station.4.text = {0} से दौड़ें, {1} दबाकर फिसलें।
 tutorial.station.5.title = बाँस की छड़ी
 tutorial.station.5.text = {0} से चुनें, {1} से डमी को मारें।
+tutorial.station.5.held = यह पहले से आपके हाथ में है: {1} से डमी को मारें।
 tutorial.station.6.title = स्पोर ब्लास्टर
 tutorial.station.6.text = {0} से चुनें, {1} से तीनों निशानों पर वार करें।
+tutorial.station.6.held = यह पहले से आपके हाथ में है: {1} से तीनों निशानों पर वार करें।
 tutorial.station.7.title = डैश
 tutorial.station.7.text = किनारे से कूदें, फिर {0} से नीचे डैश करें।
 tutorial.station.8.title = पार्कौर
@@ -580,4 +582,4 @@ tutorial.result.time = आपका समय: {0}
 tutorial.result.best = सर्वश्रेष्ठ: {0}
 tutorial.result.new_best = नया सर्वश्रेष्ठ!
 tutorial.result.again = {0}: एक बार और
-tutorial.result.leave = Esc: ट्यूटोरियल छोड़ें
+tutorial.result.leave = {0}: ट्यूटोरियल छोड़ें

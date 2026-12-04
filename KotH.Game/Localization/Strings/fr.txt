@@ -505,7 +505,7 @@ tutorial.settings.play = Rejouer
 tutorial.settings.menu_only = seulement depuis le menu principal
 
 # Tutorial: the cutscene's search page (a parody; Doogle, Json, Clientus, Server, Toml stay as they are)
-tutorial.skip = Passer (Échap)
+tutorial.skip = Passer ({0})
 tutorial.next = Clic / Espace / Entrée ▸
 tutorial.doogle.search = Recherche Doogle
 tutorial.doogle.lucky = J'ai l'âme sportive
@@ -555,8 +555,10 @@ tutorial.station.4.title = Glissade
 tutorial.station.4.text = Sprinte avec {0}, appuie sur {1} pour glisser.
 tutorial.station.5.title = Canne en bambou
 tutorial.station.5.text = Sélectionne-la avec {0}, frappe le mannequin avec {1}.
+tutorial.station.5.held = Tu la tiens déjà : frappe le mannequin avec {1}.
 tutorial.station.6.title = Blaster à spores
 tutorial.station.6.text = Sélectionne-le avec {0}, touche les trois cibles avec {1}.
+tutorial.station.6.held = Tu le tiens déjà : touche les trois cibles avec {1}.
 tutorial.station.7.title = Ruée
 tutorial.station.7.text = Saute du rebord, puis plonge avec {0}.
 tutorial.station.8.title = Parkour
@@ -580,4 +582,4 @@ tutorial.result.time = Ton temps : {0}
 tutorial.result.best = Record : {0}
 tutorial.result.new_best = Nouveau record !
 tutorial.result.again = {0} : encore une fois
-tutorial.result.leave = Échap : quitter le tutoriel
+tutorial.result.leave = {0} : quitter le tutoriel

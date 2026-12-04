@@ -505,7 +505,7 @@ tutorial.settings.play = Speel weer
 tutorial.settings.menu_only = slegs uit die hoofkieslys
 
 # Tutorial: the cutscene's search page (a parody; Doogle, Json, Clientus, Server, Toml stay as they are)
-tutorial.skip = Slaan oor (Esc)
+tutorial.skip = Slaan oor ({0})
 tutorial.next = Klik / Spasie / Enter ▸
 tutorial.doogle.search = Doogle-soektog
 tutorial.doogle.lucky = Ek voel sportief
@@ -555,8 +555,10 @@ tutorial.station.4.title = Gly
 tutorial.station.4.text = Hardloop met {0}, tik {1} om te gly.
 tutorial.station.5.title = Bamboeskierie
 tutorial.station.5.text = Kies dit met {0}, slaan die pop met {1}.
+tutorial.station.5.held = Jy hou dit reeds: slaan die pop met {1}.
 tutorial.station.6.title = Spoorblaster
 tutorial.station.6.text = Kies dit met {0}, tref al drie teikens met {1}.
+tutorial.station.6.held = Jy hou dit reeds: tref al drie teikens met {1}.
 tutorial.station.7.title = Blits
 tutorial.station.7.text = Spring van die rand af en dash dan met {0} af.
 tutorial.station.8.title = Parkour
@@ -580,4 +582,4 @@ tutorial.result.time = Jou tyd: {0}
 tutorial.result.best = Beste: {0}
 tutorial.result.new_best = 'n Nuwe rekord!
 tutorial.result.again = {0}: nog een keer
-tutorial.result.leave = Esc: verlaat die tutoriaal
+tutorial.result.leave = {0}: verlaat die tutoriaal

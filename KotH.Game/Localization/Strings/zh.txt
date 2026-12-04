@@ -505,7 +505,7 @@ tutorial.settings.play = 再玩一次
 tutorial.settings.menu_only = 仅限主菜单
 
 # Tutorial: the cutscene's search page (a parody; Doogle, Json, Clientus, Server, Toml stay as they are)
-tutorial.skip = 跳过 (Esc)
+tutorial.skip = 跳过 ({0})
 tutorial.next = 点击 / 空格 / Enter ▸
 tutorial.doogle.search = Doogle 搜索
 tutorial.doogle.lucky = 手气运动一下
@@ -555,8 +555,10 @@ tutorial.station.4.title = 滑铲
 tutorial.station.4.text = 用 {0} 冲刺，按 {1} 滑铲。
 tutorial.station.5.title = 竹杖
 tutorial.station.5.text = 按 {0} 选中，用 {1} 击打假人。
+tutorial.station.5.held = 已经拿在手里了，用 {1} 击打假人。
 tutorial.station.6.title = 孢子发射器
 tutorial.station.6.text = 按 {0} 选中，用 {1} 击中三个靶子。
+tutorial.station.6.held = 已经拿在手里了，用 {1} 击中三个靶子。
 tutorial.station.7.title = 冲刺
 tutorial.station.7.text = 从边缘跳下，再用 {0} 向下冲刺。
 tutorial.station.8.title = 跑酷
@@ -580,4 +582,4 @@ tutorial.result.time = 你的用时：{0}
 tutorial.result.best = 最佳：{0}
 tutorial.result.new_best = 新纪录！
 tutorial.result.again = {0}：再来一次
-tutorial.result.leave = Esc：退出教程
+tutorial.result.leave = {0}：退出教程

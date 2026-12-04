@@ -1,8 +1,7 @@
 #!/usr/bin/env -S dotnet run
-// The tutorial's course: a dark grey catwalk along -Z as wide as its obstacles (red as Json's cap), one station
-// per technique (walk, jump, spore jump, crouch, slide, cane, blaster, dash), a parkour on time to a zone. Writes
-// the Game Studio prefabs TutorialCollision (KotH.Shared: boxes, markers, gates, targets, the zone) and
-// TutorialVisual (KotH.Game: the boxes, discs, light). Ids hashed from names: a rerun changes only what moved.
+// The tutorial's course: a dark grey catwalk along -Z as wide as its obstacles (red as Json's cap), one station per
+// technique, a parkour on time to a zone. Writes the Game Studio prefabs TutorialCollision (KotH.Shared: boxes, markers,
+// gates, targets, the zone) and TutorialVisual (KotH.Game: boxes, discs, light); ids hashed from names (reruns stable).
 //   dotnet run Tools/maps/Tutorial.cs        Measures: KotH.Probes tutorial
 using System;
 using System.Collections.Generic;

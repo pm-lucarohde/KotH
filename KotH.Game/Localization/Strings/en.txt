@@ -505,7 +505,7 @@ tutorial.settings.play = Play again
 tutorial.settings.menu_only = only from the main menu
 
 # Tutorial: the cutscene's search page (a parody; Doogle, Json, Clientus, Server, Toml stay as they are)
-tutorial.skip = Skip (Esc)
+tutorial.skip = Skip ({0})
 tutorial.next = Click / Space / Enter ▸
 tutorial.doogle.search = Doogle Search
 tutorial.doogle.lucky = I'm Feeling Sporty
@@ -555,8 +555,10 @@ tutorial.station.4.title = Sliding
 tutorial.station.4.text = Sprint with {0}, tap {1} to slide.
 tutorial.station.5.title = Bamboo cane
 tutorial.station.5.text = Select it with {0}, hit the dummy with {1}.
+tutorial.station.5.held = You already hold it: hit the dummy with {1}.
 tutorial.station.6.title = Spore blaster
 tutorial.station.6.text = Select it with {0}, hit all three targets with {1}.
+tutorial.station.6.held = You already hold it: hit all three targets with {1}.
 tutorial.station.7.title = Dash
 tutorial.station.7.text = Jump off the ledge, then dash down with {0}.
 tutorial.station.8.title = Parkour
@@ -580,4 +582,4 @@ tutorial.result.time = Your time: {0}
 tutorial.result.best = Best: {0}
 tutorial.result.new_best = A new best!
 tutorial.result.again = {0}: once more
-tutorial.result.leave = Esc: leave the tutorial
+tutorial.result.leave = {0}: leave the tutorial

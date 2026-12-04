@@ -505,7 +505,7 @@ tutorial.settings.play = Laruin ulit
 tutorial.settings.menu_only = mula lang sa main menu
 
 # Tutorial: the cutscene's search page (a parody; Doogle, Json, Clientus, Server, Toml stay as they are)
-tutorial.skip = Laktawan (Esc)
+tutorial.skip = Laktawan ({0})
 tutorial.next = Click / Space / Enter ▸
 tutorial.doogle.search = Doogle Search
 tutorial.doogle.lucky = Pakiramdam Ko'y Sporty
@@ -555,8 +555,10 @@ tutorial.station.4.title = Pag-slide
 tutorial.station.4.text = Tumakbo gamit ang {0}, pindutin ang {1} para mag-slide.
 tutorial.station.5.title = Tungkod na kawayan
 tutorial.station.5.text = Piliin gamit ang {0}, hampasin ang dummy gamit ang {1}.
+tutorial.station.5.held = Hawak mo na ito: hampasin ang dummy gamit ang {1}.
 tutorial.station.6.title = Spore blaster
 tutorial.station.6.text = Piliin gamit ang {0}, tamaan ang tatlong target gamit ang {1}.
+tutorial.station.6.held = Hawak mo na ito: tamaan ang tatlong target gamit ang {1}.
 tutorial.station.7.title = Dash
 tutorial.station.7.text = Tumalon mula sa gilid, tapos mag-dash pababa gamit ang {0}.
 tutorial.station.8.title = Parkour
@@ -580,4 +582,4 @@ tutorial.result.time = Oras mo: {0}
 tutorial.result.best = Pinakamahusay: {0}
 tutorial.result.new_best = Bagong record!
 tutorial.result.again = {0}: isa pa
-tutorial.result.leave = Esc: umalis sa tutorial
+tutorial.result.leave = {0}: umalis sa tutorial

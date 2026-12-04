@@ -505,7 +505,7 @@ tutorial.settings.play = もう一度プレイ
 tutorial.settings.menu_only = メインメニューからのみ
 
 # Tutorial: the cutscene's search page (a parody; Doogle, Json, Clientus, Server, Toml stay as they are)
-tutorial.skip = スキップ (Esc)
+tutorial.skip = スキップ ({0})
 tutorial.next = クリック / スペース / Enter ▸
 tutorial.doogle.search = Doogle 検索
 tutorial.doogle.lucky = I'm Feeling Sporty
@@ -555,8 +555,10 @@ tutorial.station.4.title = スライド
 tutorial.station.4.text = {0} でダッシュし、{1} を押してスライディング。
 tutorial.station.5.title = 竹の杖
 tutorial.station.5.text = {0} で選び、{1} でダミーを叩こう。
+tutorial.station.5.held = もう持っているよ。{1} でダミーを叩こう。
 tutorial.station.6.title = 胞子ブラスター
 tutorial.station.6.text = {0} で選び、{1} で 3 つの的に当てよう。
+tutorial.station.6.held = もう持っているよ。{1} で 3 つの的に当てよう。
 tutorial.station.7.title = ダッシュ
 tutorial.station.7.text = 縁から跳び、{0} で下へダッシュ。
 tutorial.station.8.title = パルクール
@@ -580,4 +582,4 @@ tutorial.result.time = タイム: {0}
 tutorial.result.best = ベスト: {0}
 tutorial.result.new_best = 新記録！
 tutorial.result.again = {0}: もう一度
-tutorial.result.leave = Esc: チュートリアルをやめる
+tutorial.result.leave = {0}: チュートリアルをやめる

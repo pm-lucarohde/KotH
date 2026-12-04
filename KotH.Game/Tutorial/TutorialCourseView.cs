@@ -8,6 +8,7 @@ using KotH.Client.Menu;
 using KotH.Client.Player;
 using KotH.Client.Rendering;
 using KotH.Client.Settings;
+using KotH.Shared.Combat;
 using KotH.Shared.Match;
 using KotH.Shared.Simulation;
 using Stride.Core;
@@ -40,7 +41,8 @@ namespace KotH.Client.Tutorial
         MenuOverlay[] overlays;
         int bannerStation = -1, bannerLanguage = -1, clockTenths = -1;
         long goalKey = -1;
-        bool bannerPad;
+        bool bannerPad, bannerHeld;
+        Blaster blaster;
         PlayerSettings bannerKeys;
         float bannerAge;
         int checkpointSeen = -1, gateSeen = -1, targetSeen = -1, failSeen = -1, secondSeen = -1;
@@ -128,15 +130,16 @@ namespace KotH.Client.Tutorial
             int station = course.Station == TutorialCourse.DashStation && course.IsOpen(TutorialCourse.DashStation)
                 ? TutorialCourse.ParkourStation : course.Station;
             PlayerSettings keys = ClientSettings.Applied;
-            if (station != bannerStation || Loc.Version != bannerLanguage || Pad.Active != bannerPad || keys != bannerKeys)
+            bool held = Pad.Active && Held(station);
+            if (station != bannerStation || Loc.Version != bannerLanguage || Pad.Active != bannerPad || keys != bannerKeys || held != bannerHeld)
             {
                 bannerAge = station != bannerStation ? 0f : bannerAge;
-                (bannerStation, bannerLanguage, bannerPad, bannerKeys) = (station, Loc.Version, Pad.Active, keys);
+                (bannerStation, bannerLanguage, bannerPad, bannerKeys, bannerHeld) = (station, Loc.Version, Pad.Active, keys, held);
                 goalKey = -1;
                 view.Banner(Loc.F("tutorial.step", station + 1, TutorialCourse.Stations), Loc.T($"tutorial.station.{station}.title"),
-                            Loc.F($"tutorial.station.{station}.text", First(station, keys), Second(station, keys)));
-                view.Result(Loc.T("tutorial.result.title"), "", "", Loc.F("tutorial.result.again", Pad.Active ? Loc.PadName(PadButton.Y, Pad.Style) : Loc.KeyName(Keys.Enter)),
-                            Loc.T("tutorial.result.leave"));
+                            Loc.F(held ? $"tutorial.station.{station}.held" : $"tutorial.station.{station}.text", First(station, keys), Second(station, keys)));
+                // The result card filled anew below with the times, its hints for the device in hand.
+                result.Visible = false;
             }
             // A new station's banner grows in.
             bannerAge += dt;
@@ -162,7 +165,7 @@ namespace KotH.Client.Tutorial
                 view.Result(Loc.T("tutorial.result.title"), Loc.F("tutorial.result.time", Time(LastSeconds)),
                             NewBest ? Loc.T("tutorial.result.new_best") : Loc.F("tutorial.result.best", Time(best)),
                             Loc.F("tutorial.result.again", Pad.Active ? Loc.PadName(PadButton.Y, Pad.Style) : Loc.KeyName(Keys.Enter)),
-                            Loc.T("tutorial.result.leave"));
+                            Leave());
             }
             result.Visible = course.Finished;
             bool paused = pause?.Open == true;
@@ -202,6 +205,21 @@ namespace KotH.Client.Tutorial
             };
             view.Goal(goal);
         }
+
+        // Whether the station's weapon is already in hand: the pad's button only toggles, so the text
+        // must not ask for it then (Luca: Y at the cane station drew the blaster).
+        bool Held(int station)
+        {
+            if (station != TutorialCourse.CaneStation && station != TutorialCourse.BlasterStation)
+                return false;
+            if (blaster?.Entity != Body?.Entity)
+                blaster = Body?.Entity.Get<Blaster>();
+            bool drawn = blaster != null && blaster.State.Selected;
+            return (station == TutorialCourse.BlasterStation) == drawn;
+        }
+
+        // Start on the pad leaves (PauseMenu.EscapeLeaves), Escape on the keyboard.
+        static string Leave() => Loc.F("tutorial.result.leave", Pad.Active ? Loc.PadName(PadButton.Start, Pad.Style) : Loc.T("common.esc"));
 
         // The keys as bound (keyboard) or the buttons (gamepad) the station's text names.
         static string First(int station, PlayerSettings keys) => station switch

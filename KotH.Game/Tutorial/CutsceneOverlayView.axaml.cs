@@ -1,5 +1,6 @@
 using System;
 using Avalonia.Controls;
+using KotH.Client.Gamepad;
 using KotH.Client.Localization;
 
 namespace KotH.Client.Tutorial
@@ -14,13 +15,14 @@ namespace KotH.Client.Tutorial
         {
             InitializeComponent();
             Skip.Click += (_, _) => Skipped?.Invoke();
-            ApplyLanguage();
+            ApplyLanguage(false);
         }
 
-        public void ApplyLanguage()
+        /// <summary>The texts in the current language, the hints for the pad (A goes on, B skips) or the keys.</summary>
+        public void ApplyLanguage(bool pad)
         {
-            Skip.Content = Loc.T("tutorial.skip");
-            Hint.Text = Loc.T("tutorial.next");
+            Skip.Content = Loc.F("tutorial.skip", pad ? Loc.PadName(PadButton.B, Pad.Style) : Loc.T("common.esc"));
+            Hint.Text = pad ? Loc.PadName(PadButton.A, Pad.Style) + " ▸" : Loc.T("tutorial.next");
             Words.FlowDirection = Loc.IsRtl ? Avalonia.Media.FlowDirection.RightToLeft : Avalonia.Media.FlowDirection.LeftToRight;
         }
 

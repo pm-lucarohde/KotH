@@ -505,7 +505,7 @@ tutorial.settings.play = Tekrar oyna
 tutorial.settings.menu_only = yalnızca ana menüden
 
 # Tutorial: the cutscene's search page (a parody; Doogle, Json, Clientus, Server, Toml stay as they are)
-tutorial.skip = Geç (Esc)
+tutorial.skip = Geç ({0})
 tutorial.next = Tıkla / Boşluk / Enter ▸
 tutorial.doogle.search = Doogle'da Ara
 tutorial.doogle.lucky = Kendimi Sportif Hissediyorum
@@ -555,8 +555,10 @@ tutorial.station.4.title = Kayma
 tutorial.station.4.text = {0} ile koş, kaymak için {1}.
 tutorial.station.5.title = Bambu baston
 tutorial.station.5.text = {0} ile seç, {1} ile kuklaya vur.
+tutorial.station.5.held = Zaten elinde: {1} ile kuklaya vur.
 tutorial.station.6.title = Spor blaster
 tutorial.station.6.text = {0} ile seç, {1} ile üç hedefi de vur.
+tutorial.station.6.held = Zaten elinde: {1} ile üç hedefi de vur.
 tutorial.station.7.title = Atılma
 tutorial.station.7.text = Kenardan atla, sonra {0} ile aşağı dash yap.
 tutorial.station.8.title = Parkur
@@ -580,4 +582,4 @@ tutorial.result.time = Süren: {0}
 tutorial.result.best = Rekor: {0}
 tutorial.result.new_best = Yeni rekor!
 tutorial.result.again = {0}: bir daha
-tutorial.result.leave = Esc: eğitimden çık
+tutorial.result.leave = {0}: eğitimden çık

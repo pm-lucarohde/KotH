@@ -406,6 +406,8 @@ namespace KotH.Client
             Entity player = builder.SpawnBody(WorldBuilder.PlayerBodyUrl, at, marker.Transform.Rotation, reader, new DamagePercent());
             player.Name = Loc.T("common.player");
             course.SpawnDummies();
+            if (shot == "finish")
+                course.DashedForShot();
             FigureLook dummyLook = FigureLook.Default;
             dummyLook.Become(FigureLook.Champignon);
             foreach (SimulationBody body in simulation.Bodies)

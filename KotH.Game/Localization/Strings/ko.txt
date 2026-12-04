@@ -505,7 +505,7 @@ tutorial.settings.play = 다시 하기
 tutorial.settings.menu_only = 메인 메뉴에서만
 
 # Tutorial: the cutscene's search page (a parody; Doogle, Json, Clientus, Server, Toml stay as they are)
-tutorial.skip = 건너뛰기 (Esc)
+tutorial.skip = 건너뛰기 ({0})
 tutorial.next = 클릭 / 스페이스 / Enter ▸
 tutorial.doogle.search = Doogle 검색
 tutorial.doogle.lucky = 오늘은 운동 운이 좋아
@@ -555,8 +555,10 @@ tutorial.station.4.title = 슬라이드
 tutorial.station.4.text = {0}(으)로 달리다 {1}(으)로 슬라이딩.
 tutorial.station.5.title = 대나무 지팡이
 tutorial.station.5.text = {0}(으)로 선택하고 {1}(으)로 더미를 치세요.
+tutorial.station.5.held = 이미 들고 있어요. {1}(으)로 더미를 치세요.
 tutorial.station.6.title = 포자 블래스터
 tutorial.station.6.text = {0}(으)로 선택하고 {1}(으)로 과녁 세 개를 맞히세요.
+tutorial.station.6.held = 이미 들고 있어요. {1}(으)로 과녁 세 개를 맞히세요.
 tutorial.station.7.title = 대시
 tutorial.station.7.text = 턱에서 뛰어내린 뒤 {0}(으)로 내려찍으세요.
 tutorial.station.8.title = 파쿠르
@@ -580,4 +582,4 @@ tutorial.result.time = 기록: {0}
 tutorial.result.best = 최고 기록: {0}
 tutorial.result.new_best = 신기록!
 tutorial.result.again = {0}: 한 번 더
-tutorial.result.leave = Esc: 튜토리얼 나가기
+tutorial.result.leave = {0}: 튜토리얼 나가기
