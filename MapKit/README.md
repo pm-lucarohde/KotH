@@ -3,6 +3,7 @@
 Build a KotH map in **Stride Game Studio 4.4** or **Unity** (2022.3 LTS or 6), export it as a map package, play it
 and share it on the Steam Workshop. Sky and sun are the game's unless you add a Map sky; per object you choose whether its
 shadow is baked or live.
+New to it? [GUIDE.pdf](GUIDE.pdf) walks through a first map step by step, with pictures.
 
 ## Setup
 - **Stride:** Game Studio 4.4.1 and the .NET 11 SDK; open `Stride/KotHMapKit.slnx`.
