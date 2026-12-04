@@ -157,6 +157,15 @@ namespace KotH.Client
         {
             StartLog.Mark("game root starts");
             Loc.EnsureInitialized();
+            // Test aid: KOTH_SHOT_TO_MENU=S leaves the round for the main menu S seconds after the start.
+            if (float.TryParse(Environment.GetEnvironmentVariable("KOTH_SHOT_TO_MENU"), System.Globalization.NumberStyles.Float,
+                               System.Globalization.CultureInfo.InvariantCulture, out float toMenu))
+                Script.AddTask(async () =>
+                {
+                    while (Game.UpdateTime.Total.TotalSeconds < toMenu)
+                        await Script.NextFrame();
+                    ReturnToMenu();
+                });
             Stride.Rendering.Voxels.VoxelStorageSparse.Report = StartLog.Mark;
             ClientSettings.Changed += ApplyTextures;
             FigureShadowMasks.Install(SceneSystem);
@@ -828,6 +837,9 @@ namespace KotH.Client
             foreach (TransformComponent child in root.Transform.Children)
                 if (child.Entity.Name == "GI" && look.Bounds.Minimum.X <= look.Bounds.Maximum.X)
                     child.Position = look.Bounds.Center;
+            // Before the bake: the lightmap and the static sun map see the map's own sky and sun.
+            sky ??= CustomSky.Of(Entity.Scene);
+            sky.Apply(package, root, GraphicsDevice);
             var (objects, models, triangles) = look.Counts;
             StartLog.Took($"custom map {package.Manifest.Title}: {objects} objects in {models} models, {triangles} triangles", at);
             return look.Wading;
@@ -848,6 +860,7 @@ namespace KotH.Client
             TreeBillboardFeature.Clear();
             if (Content.IsLoaded(VisualUrl(map)))
                 Content.Unload(VisualUrl(map));
+            sky?.Restore();
             builder.UnloadArena();
             simulation.Match = null;
             simulation.Course = null;
@@ -1273,6 +1286,7 @@ namespace KotH.Client
         BotDirector botDirector;
         LoadScreen cover;
         readonly List<Entity> mapVisuals = new List<Entity>();
+        CustomSky sky;
         Entity menu;
         Entity menuFigure;
         Entity cutscene, courseView;

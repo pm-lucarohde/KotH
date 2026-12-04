@@ -1,7 +1,7 @@
 # KotH map kit
 
 Build a KotH map in **Stride Game Studio 4.4** or **Unity** (2022.3 LTS or 6), export it as a map package, play it
-and share it on the Steam Workshop. Light, sky and fog are always the game's; per object you choose whether its
+and share it on the Steam Workshop. Sky and sun are the game's unless you add a Map sky; per object you choose whether its
 shadow is baked or live.
 
 ## Setup
@@ -24,6 +24,7 @@ Add the **KotH map** components:
 | Map trampoline | an empty at its foot on the ground | bounces whoever lands on its top (diameter, height, bounce); the game's model or your own |
 | Map lava | the pit, once per pit | position = centre, scale = size, top = surface; burns in waves (damage, wave time, respawn) |
 | Map bots | any object, optional | bot tuning by name (see the component's description) |
+| Map sky | the directional light, optional | your panorama as sky and light; the sun from the light (direction, colour), its strength, clouds, fog colour |
 | Map ignore | helpers | never exported (scale figures; Unity: also EditorOnly and inactive objects) |
 
 - **Templates:** Surface (colour and texture by UVs), Terrain (texture projected from the sides, `TextureScale`
@@ -36,6 +37,8 @@ Add the **KotH map** components:
 - **Collision** is the drawn mesh itself. Decoration you walk through: None. Invisible walls: InvisibleWall.
 - **Unity terrains** export as one mesh with their first layer's texture; place trees as objects.
 - **Stride textures:** untick **Stream** in each texture asset, else the export keeps only the colour.
+- **Sky:** an equirectangular panorama (2:1, at most 8192 × 4096), middle = forward (Stride −Z; Unity as
+  Skybox/Panoramic shows it). Fog and cloud shade follow its horizon; Clouds off for night or space.
 - **Scale:** a player is 1.8 m tall and 0.8 m wide, jumps 1.6 m (double jump +1.1 m). Bots find their own way.
 - **Limits:** static geometry only (no scripts, nothing that moves; maps with ladders, trampolines or lava need an
   up-to-date game), at most 256 m on every axis

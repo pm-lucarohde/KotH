@@ -26,6 +26,7 @@ namespace KotH.MapKit.Editor
         readonly List<MapLadder> ladders = new List<MapLadder>();
         readonly List<MapTrampoline> trampolines = new List<MapTrampoline>();
         readonly List<MapLava> lava = new List<MapLava>();
+        readonly List<MapSky> skies = new List<MapSky>();
 
         /// <summary>Exports into mapsRoot/NAME; the result's errors and warnings plus this run's notes.</summary>
         public MapBuilder.Result Export(Scene scene, string mapsRoot, byte[] previewPng, out List<string> notes)
@@ -40,6 +41,8 @@ namespace KotH.MapKit.Editor
                 fail.Errors.Add(zones.Count == 0 ? "No Map zone component: add one to the zone's object." : "More than one Map zone component.");
             if (bots.Count > 1)
                 fail.Errors.Add("More than one Map bots component.");
+            if (skies.Count > 1)
+                fail.Errors.Add("More than one Map sky component.");
             if (!fail.Ok)
                 return fail;
 
@@ -94,6 +97,7 @@ namespace KotH.MapKit.Editor
                         fail.Errors.Add($"Map bots: unknown setting {kv.name}.");
                     manifest.Bots[kv.name ?? ""] = kv.value;
                 }
+            byte[] skyPng = skies.Count == 1 ? Sky(skies[0], manifest, fail) : null;
             if (!fail.Ok)
                 return fail;
 
@@ -109,7 +113,78 @@ namespace KotH.MapKit.Editor
                 {
                 }
             return MapBuilder.Write(folder, manifest, model, previewPng,
-                                    baked => LightmapAtlas.Run(baked, lightmapUvs, this.notes), info.changeNote);
+                                    baked => LightmapAtlas.Run(baked, lightmapUvs, this.notes), info.changeNote, skyPng);
+        }
+
+        // [sky] from the component; the sun from its directional light (it shines along its forward).
+        byte[] Sky(MapSky c, MapManifest manifest, MapBuilder.Result fail)
+        {
+            if (c.panorama == null)
+            {
+                fail.Errors.Add("Map sky: no panorama texture.");
+                return null;
+            }
+            byte[] png = TextureExport.Png(c.panorama, out string problem);
+            if (png == null)
+            {
+                fail.Errors.Add($"Map sky {c.panorama.name}: {problem}");
+                return null;
+            }
+            png = AsGameSees(png, SkyboxRotation(c.panorama));
+            Color fog = c.fogColor.linear;
+            var sky = manifest.Sky = new MapFormat.MapSky
+            {
+                Texture = "sky.png", Intensity = c.intensity, SunIntensity = c.sunIntensity, Clouds = c.clouds,
+                FogColor = c.ownFogColor ? new[] { fog.r, fog.g, fog.b } : null,
+            };
+            if (c.sunFromLight && c.TryGetComponent(out Light light) && light.type == LightType.Directional)
+            {
+                Vector3 toSun = Game(-c.transform.forward);
+                float height = Mathf.Asin(Mathf.Clamp(toSun.y, -1f, 1f)) * Mathf.Rad2Deg;
+                if (height < 1f)
+                    notes.Add("Map sky: the light points up or along the horizon; the sun stands 1 degree high.");
+                sky.SunHeight = (float)Math.Round(Mathf.Clamp(height, 1f, 90f), 2);
+                sky.SunYaw = (float)Math.Round(Math.Atan2(-toSun.x, -toSun.z) * 180.0 / Math.PI, 2);
+                Color sun = light.color.linear;
+                sky.SunColor = new[] { sun.r, sun.g, sun.b };
+            }
+            else if (c.sunFromLight)
+                notes.Add("Map sky: not on a directional light, the game's sun stays.");
+            return png;
+        }
+
+        // The scene's Skybox/Panoramic rotation when it shows this panorama (its preview), else 0.
+        static float SkyboxRotation(Texture panorama)
+        {
+            Material m = RenderSettings.skybox;
+            return m != null && m.HasProperty("_MainTex") && m.GetTexture("_MainTex") == panorama && m.HasProperty("_Rotation")
+                ? m.GetFloat("_Rotation") : 0f;
+        }
+
+        // Unity's Skybox/Panoramic has the picture's middle at its +X (u = 0.5 - atan2(z, x) / 2π, turned by
+        // _Rotation); the game at -Z (Unity's +Z): the columns move a quarter on, and by the rotation.
+        static byte[] AsGameSees(byte[] png, float rotation)
+        {
+            var source = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            var turned = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            try
+            {
+                source.LoadImage(png);
+                int w = source.width, h = source.height;
+                Color32[] from = source.GetPixels32(), to = new Color32[from.Length];
+                int shift = (int)Math.Round((0.25 + rotation / 360.0) * w);
+                for (int y = 0; y < h; y++)
+                    for (int x = 0; x < w; x++)
+                        to[y * w + x] = from[y * w + ((x - shift) % w + w) % w];
+                turned.Reinitialize(w, h);
+                turned.SetPixels32(to);
+                return turned.EncodeToPNG();
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(source);
+                UnityEngine.Object.DestroyImmediate(turned);
+            }
         }
 
         /// <summary>The game's yaw of the object's forward: 0 looks along its −Z (Unity's +Z), 90 along −X.</summary>
@@ -187,6 +262,8 @@ namespace KotH.MapKit.Editor
                 ladders.Add(ladder);
             if (go.TryGetComponent(out MapTrampoline trampoline))
                 trampolines.Add(trampoline);
+            if (go.TryGetComponent(out MapSky sky))
+                skies.Add(sky);
             if (go.TryGetComponent(out MapLava pit))
             {
                 lava.Add(pit);

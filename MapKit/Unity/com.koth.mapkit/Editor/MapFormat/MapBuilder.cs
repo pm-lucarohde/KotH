@@ -37,9 +37,11 @@ namespace KotH.MapFormat
         public delegate void Unwrap(List<MapMesh> baked);
 
         public static Result Write(string folder, MapManifest manifest, MapModel model, byte[] previewPng, Unwrap unwrap,
-                                   string changeNote = "")
+                                   string changeNote = "", byte[] skyPng = null)
         {
             var r = new Result();
+            if (manifest.Sky != null)
+                CheckSky(manifest.Sky, skyPng, r);
             if (!MapManifest.ValidName(manifest.Name))
                 r.Errors.Add($"Map name \"{manifest.Name}\": only letters, digits, '-' and '_' (1 to 64).");
             if (manifest.Spawns.Count == 0)
@@ -154,10 +156,30 @@ namespace KotH.MapFormat
             string preview = Path.Combine(folder, MapPackage.PreviewFile);
             if (previewPng != null)
                 File.WriteAllBytes(preview, previewPng);
+            if (manifest.Sky != null)
+                File.WriteAllBytes(Path.Combine(folder, manifest.Sky.Texture), skyPng);
             r.Package = MapPackage.Open(folder);
             r.Vdf = Path.GetFullPath(folder).TrimEnd(Path.DirectorySeparatorChar) + ".workshop.vdf";
             File.WriteAllText(r.Vdf, Vdf(r.Package, changeNote, ReadPublished(r.Vdf)), new UTF8Encoding(false));
             return r;
+        }
+
+        // The sky's panorama: a PNG within the game's limits, ideally twice as wide as high (equirectangular).
+        static void CheckSky(MapSky sky, byte[] png, Result r)
+        {
+            if (!MapManifest.ValidSkyFile(sky.Texture))
+                r.Errors.Add($"Sky texture \"{sky.Texture}\": a .png name of letters, digits, '-' and '_'.");
+            if (png == null || png.Length < 24 || png[1] != 'P' || png[2] != 'N' || png[3] != 'G')
+            {
+                r.Errors.Add("Map sky: its panorama is missing or not a PNG.");
+                return;
+            }
+            int width = png[16] << 24 | png[17] << 16 | png[18] << 8 | png[19];
+            int height = png[20] << 24 | png[21] << 16 | png[22] << 8 | png[23];
+            if (width < 4 || height < 2 || width > MapPackage.MaxSkyWidth || height > MapPackage.MaxSkyHeight)
+                r.Errors.Add($"Map sky: the panorama is {width} × {height}, at most {MapPackage.MaxSkyWidth} × {MapPackage.MaxSkyHeight}.");
+            else if (width != 2 * height)
+                r.Warnings.Add($"Map sky: the panorama is {width} × {height}; an equirectangular one is twice as wide as high.");
         }
 
         /// <summary>The height of the highest solid triangle straight below a point, null if none.</summary>

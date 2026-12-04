@@ -8,8 +8,8 @@ namespace KotH.MapFormat
 {
     /// <summary>A map package: a folder with map.toml, map.glb, collision.bin and preview.png. Its
     /// id names it for every peer: "ws:ITEM@HASH" once uploaded, else "local:NAME@HASH"; HASH is
-    /// the first 16 bytes of a SHA-256 over toml, collision and glb, so the same id means the same
-    /// map to the byte.</summary>
+    /// the first 16 bytes of a SHA-256 over toml, collision, glb and the sky's PNG if it names one,
+    /// so the same id means the same map to the byte.</summary>
     public sealed class MapPackage
     {
         public const string ManifestFile = "map.toml";
@@ -31,6 +31,13 @@ namespace KotH.MapFormat
         public string ModelPath => Path.Combine(Folder, ModelFile);
         public string CollisionPath => Path.Combine(Folder, CollisionFile);
         public string PreviewPath => Path.Combine(Folder, PreviewFile);
+
+        /// <summary>The sky's panorama, null for the game's sky.</summary>
+        public string SkyPath => Manifest.Sky != null ? Path.Combine(Folder, Manifest.Sky.Texture) : null;
+
+        /// <summary>The largest sky panorama: 8192 × 4096 (128 MB decoded).</summary>
+        public const int MaxSkyWidth = 8192, MaxSkyHeight = 4096;
+        const long MaxSkyBytes = 64L << 20;
 
         /// <summary>Reads map.toml and hashes the package; throws with a reason a map maker can act on.
         /// The item comes from Steam for an installed one, else from map.toml or the vdf beside it.</summary>
@@ -57,7 +64,9 @@ namespace KotH.MapFormat
             {
                 throw new FormatException($"{manifest}: {e.Message}");
             }
-            string hash = HashOf(folder);
+            if (m.Sky != null)
+                CheckSky(Path.Combine(folder, m.Sky.Texture));
+            string hash = HashOf(folder, m.Sky?.Texture);
             ulong item = workshopItem != 0 ? workshopItem : m.WorkshopId != 0 ? m.WorkshopId
                        : MapBuilder.ReadPublished(folder.TrimEnd(Path.DirectorySeparatorChar) + ".workshop.vdf");
             return new MapPackage
@@ -76,11 +85,32 @@ namespace KotH.MapFormat
             (ManifestFile, 1L << 20), (CollisionFile, 64L << 20), (ModelFile, 512L << 20), (PreviewFile, 8L << 20),
         };
 
-        public static string HashOf(string folder)
+        // The sky's PNG: there, not too heavy, its size (IHDR) within the largest.
+        static void CheckSky(string path)
+        {
+            var file = new FileInfo(path);
+            if (!file.Exists)
+                throw new FileNotFoundException($"{path}: the sky's texture is missing");
+            if (file.Length > MaxSkyBytes)
+                throw new InvalidDataException($"{path}: {file.Length >> 20} MB, at most {MaxSkyBytes >> 20} MB");
+            var head = new byte[24];
+            using (FileStream f = file.OpenRead())
+                if (f.Read(head, 0, head.Length) != head.Length || head[1] != 'P' || head[2] != 'N' || head[3] != 'G')
+                    throw new InvalidDataException($"{path}: the sky's texture is not a PNG");
+            long width = (long)head[16] << 24 | (long)head[17] << 16 | (long)head[18] << 8 | head[19];
+            long height = (long)head[20] << 24 | (long)head[21] << 16 | (long)head[22] << 8 | head[23];
+            if (width < 4 || height < 2 || width > MaxSkyWidth || height > MaxSkyHeight)
+                throw new InvalidDataException($"{path}: {width} × {height} pixels, the sky takes 4 × 2 to {MaxSkyWidth} × {MaxSkyHeight}");
+        }
+
+        /// <summary>The package's hash; with a sky (its file named in map.toml) that file too, so maps
+        /// without one keep the hash they had before skies.</summary>
+        public static string HashOf(string folder, string skyFile = null)
         {
             using (SHA256 sha = SHA256.Create())
             {
-                foreach (string name in Hashed)
+                string[] names = skyFile == null ? Hashed : new[] { ManifestFile, CollisionFile, ModelFile, skyFile };
+                foreach (string name in names)
                 {
                     string path = Path.Combine(folder, name);
                     byte[] bytes = File.Exists(path) ? File.ReadAllBytes(path) : new byte[0];

@@ -8,6 +8,8 @@ using Stride.Core.Serialization.Contents;
 using Stride.Engine;
 using Stride.Graphics;
 using Stride.Rendering;
+using Stride.Rendering.Colors;
+using Stride.Rendering.Lights;
 using Stride.Rendering.Materials;
 
 namespace KotH.MapKit
@@ -31,6 +33,7 @@ namespace KotH.MapKit
         readonly List<MapLadderComponent> ladders = new List<MapLadderComponent>();
         readonly List<MapTrampolineComponent> trampolines = new List<MapTrampolineComponent>();
         readonly List<MapLavaComponent> lava = new List<MapLavaComponent>();
+        readonly List<MapSkyComponent> skies = new List<MapSkyComponent>();
 
         public MapExporter(IServiceRegistry services)
         {
@@ -50,6 +53,8 @@ namespace KotH.MapKit
                 fail.Errors.Add(zones.Count == 0 ? "No Map zone component: add one to the zone's entity." : "More than one Map zone component.");
             if (bots.Count > 1)
                 fail.Errors.Add("More than one Map bots component.");
+            if (skies.Count > 1)
+                fail.Errors.Add("More than one Map sky component.");
             if (!fail.Ok)
                 return fail;
 
@@ -104,6 +109,7 @@ namespace KotH.MapKit
                         fail.Errors.Add($"Map bots: unknown setting {kv.Key}.");
                     manifest.Bots[kv.Key] = kv.Value;
                 }
+            byte[] skyPng = skies.Count == 1 ? Sky(skies[0], manifest, fail) : null;
             if (!fail.Ok)
                 return fail;
 
@@ -118,7 +124,48 @@ namespace KotH.MapKit
                 catch (FormatException)
                 {
                 }
-            return MapBuilder.Write(folder, manifest, model, previewPng, LightmapUnwrap.Run, info.ChangeNote);
+            return MapBuilder.Write(folder, manifest, model, previewPng, LightmapUnwrap.Run, info.ChangeNote, skyPng);
+        }
+
+        // [sky] from the component; the sun from its directional light (pointing where the light shines).
+        byte[] Sky(MapSkyComponent c, MapManifest manifest, MapBuilder.Result fail)
+        {
+            if (c.Panorama == null || !content.TryGetAssetUrl(c.Panorama, out string url))
+            {
+                fail.Errors.Add("Map sky: no panorama texture (an asset).");
+                return null;
+            }
+            byte[] png;
+            try
+            {
+                using Image image = TextureReader.Load(content, url);
+                byte[] rgba = TextureReader.Rgba(image, out int w, out int h);
+                png = TextureReader.Png(rgba, w, h);
+            }
+            catch (InvalidDataException e)
+            {
+                fail.Errors.Add($"Map sky {url}: {e.Message}");
+                return null;
+            }
+            var sky = manifest.Sky = new MapFormat.MapSky
+            {
+                Texture = "sky.png", Intensity = c.Intensity, SunIntensity = c.SunIntensity, Clouds = c.Clouds,
+                FogColor = c.OwnFogColor ? new[] { c.FogColor.R, c.FogColor.G, c.FogColor.B } : null,
+            };
+            if (c.SunFromLight && c.Entity.Get<LightComponent>() is { Type: LightDirectional light })
+            {
+                Vector3 toSun = -Vector3.Normalize(Vector3.TransformNormal(-Vector3.UnitZ, c.Entity.Transform.WorldMatrix));
+                float height = MathF.Asin(Math.Clamp(toSun.Y, -1f, 1f)) * 180f / MathF.PI;
+                if (height < 1f)
+                    notes.Add("Map sky: the light points up or along the horizon; the sun stands 1 degree high.");
+                sky.SunHeight = MathF.Round(Math.Clamp(height, 1f, 90f), 2);
+                sky.SunYaw = MathF.Round(MathF.Atan2(-toSun.X, -toSun.Z) * 180f / MathF.PI, 2);
+                if (light.Color is ColorRgbProvider rgb)
+                    sky.SunColor = new[] { rgb.Value.R, rgb.Value.G, rgb.Value.B };
+            }
+            else if (c.SunFromLight)
+                notes.Add("Map sky: not on a directional light, the game's sun stays.");
+            return png;
         }
 
         /// <summary>The game's yaw of the entity's forward (-Z), in degrees.</summary>
@@ -193,6 +240,7 @@ namespace KotH.MapKit
                     case MapLadderComponent l: ladders.Add(l); break;
                     case MapTrampolineComponent t: trampolines.Add(t); break;
                     case MapLavaComponent v: lava.Add(v); marker = true; break;
+                    case MapSkyComponent k: skies.Add(k); break;
                 }
             geometry &= !marker;
             if (geometry)

@@ -58,6 +58,20 @@ namespace KotH.MapFormat
         public float DamagePerWave = 10f, WaveSeconds = 1f, RespawnAbove = 100f;
     }
 
+    /// <summary>The map's own sky: an equirectangular PNG in the package, shown as the background and lighting
+    /// the map; the sun turned and tinted to match. Unset values keep the game's sky and sun.</summary>
+    public sealed class MapSky
+    {
+        public string Texture = "sky.png";
+        public float Intensity = 1f;
+        /// <summary>Degrees as a spawn's yaw (where the sun stands seen from the map); null keeps the game's.</summary>
+        public float? SunYaw, SunHeight;
+        public float[] SunColor;   // linear r, g, b; null keeps the game's
+        public float SunIntensity = 1f;
+        public float[] FogColor;   // linear r, g, b; null takes the horizon's
+        public bool Clouds = true;
+    }
+
     /// <summary>map.toml: what the map is and how it plays. The geometry is in map.glb (seen) and
     /// collision.bin (solid); this file holds the rest.</summary>
     public sealed class MapManifest
@@ -93,6 +107,9 @@ namespace KotH.MapFormat
         public readonly List<MapLadder> Ladders = new List<MapLadder>();
         public readonly List<MapTrampoline> Trampolines = new List<MapTrampoline>();
         public readonly List<MapLava> Lava = new List<MapLava>();
+
+        /// <summary>The map's own sky, null for the game's.</summary>
+        public MapSky Sky;
 
         bool HasObjects => Ladders.Count > 0 || Trampolines.Count > 0 || Lava.Count > 0;
 
@@ -186,6 +203,8 @@ namespace KotH.MapFormat
                     throw new FormatException($"lava shape \"{lava.Shape}\": box or cylinder");
                 m.Lava.Add(lava);
             }
+            if (t.Table("sky") is TomlTable k)
+                m.Sky = ReadSky(k);
             if (t.Table("bots") is TomlTable b)
                 foreach (KeyValuePair<string, object> kv in b.Values)
                     if (kv.Value is double v)
@@ -193,6 +212,43 @@ namespace KotH.MapFormat
             m.Check();
             return m;
         }
+
+        static MapSky ReadSky(TomlTable k)
+        {
+            var sky = new MapSky
+            {
+                Texture = k.String("texture", "sky.png"),
+                Intensity = (float)Num(k, "intensity", 1),
+                SunYaw = k.Has("sun_yaw") ? (float)Num(k, "sun_yaw", 0) : (float?)null,
+                SunHeight = k.Has("sun_height") ? (float)Num(k, "sun_height", 45) : (float?)null,
+                SunColor = Colour(k, "sun_color"),
+                SunIntensity = (float)Num(k, "sun_intensity", 1),
+                FogColor = Colour(k, "fog_color"),
+                Clouds = k.Bool("clouds", true),
+            };
+            if (!ValidSkyFile(sky.Texture))
+                throw new FormatException($"sky texture \"{sky.Texture}\": a .png file name in the package folder (letters, digits, '-', '_')");
+            if (sky.Intensity < 0 || sky.Intensity > 100 || sky.SunIntensity < 0 || sky.SunIntensity > 100)
+                throw new FormatException("sky intensity and sun_intensity: 0 to 100");
+            if (sky.SunHeight.HasValue && (sky.SunHeight.Value < 1 || sky.SunHeight.Value > 90))
+                throw new FormatException("sky sun_height: 1 to 90 degrees above the horizon");
+            return sky;
+        }
+
+        // A colour as [r, g, b], each 0 to 100 (linear, above 1 brighter than white).
+        static float[] Colour(TomlTable t, string key)
+        {
+            double[] c = Nums(t, key, 3);
+            if (c == null)
+                return null;
+            if (Array.Exists(c, v => v < 0 || v > 100))
+                throw new FormatException($"sky {key} = [r, g, b]: each 0 to 100");
+            return Array.ConvertAll(c, v => (float)v);
+        }
+
+        /// <summary>A plain file name: letters, digits, '-' and '_', ending in .png.</summary>
+        public static bool ValidSkyFile(string name)
+            => name != null && name.Length > 4 && name.EndsWith(".png", StringComparison.Ordinal) && ValidName(name.Substring(0, name.Length - 4));
 
         static MapSpawn Spawn(TomlTable s, string what)
         {
@@ -261,6 +317,21 @@ namespace KotH.MapFormat
                 w.Key("corners", Array.ConvertAll(z.Corners, c => (double)c));
             if (Dummies != null)
                 WriteSpawn(w.Table("dummies"), Dummies);
+            if (Sky != null)
+            {
+                MapSky k = Sky;
+                w.Table("sky").Key("texture", k.Texture).Key("intensity", k.Intensity);
+                if (k.SunYaw.HasValue)
+                    w.Key("sun_yaw", k.SunYaw.Value);
+                if (k.SunHeight.HasValue)
+                    w.Key("sun_height", k.SunHeight.Value);
+                if (k.SunColor != null)
+                    w.Key("sun_color", Array.ConvertAll(k.SunColor, c => (double)c));
+                w.Key("sun_intensity", k.SunIntensity);
+                if (k.FogColor != null)
+                    w.Key("fog_color", Array.ConvertAll(k.FogColor, c => (double)c));
+                w.Key("clouds", k.Clouds);
+            }
             if (Bots.Count > 0)
             {
                 w.Table("bots");

@@ -74,8 +74,8 @@ namespace KotH.Client.CustomMaps
             return dst;
         }
 
-        /// <summary>RGBA8 pixels of an 8-bit PNG.</summary>
-        public static byte[] Decode(byte[] file, out int width, out int height)
+        /// <summary>RGBA8 pixels of an 8-bit PNG, at most maxSize a side.</summary>
+        public static byte[] Decode(byte[] file, out int width, out int height, int maxSize = MaxSize)
         {
             if (file.Length < 8 || !file.AsSpan(0, 8).SequenceEqual(Signature))
                 throw new InvalidDataException("texture is not a PNG");
@@ -104,8 +104,8 @@ namespace KotH.Client.CustomMaps
                 }
                 at += 12 + length;
             }
-            if (width <= 0 || height <= 0 || width > MaxSize || height > MaxSize)
-                throw new InvalidDataException($"PNG {width}×{height}: 1 to {MaxSize} pixels a side");
+            if (width <= 0 || height <= 0 || width > maxSize || height > maxSize)
+                throw new InvalidDataException($"PNG {width}×{height}: 1 to {maxSize} pixels a side");
             int channels = type switch { 0 => 1, 4 => 2, 2 => 3, 6 => 4, 3 => 1, _ => throw new InvalidDataException($"PNG colour type {type}") };
             if (type == 3 && palette == null)
                 throw new InvalidDataException("PNG palette missing");

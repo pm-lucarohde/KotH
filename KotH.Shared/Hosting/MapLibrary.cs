@@ -89,7 +89,8 @@ namespace KotH.Shared.Hosting
             }
         }
 
-        /// <summary>Write time and size of each hashed file (and the vdf's time): a change opens it again.</summary>
+        /// <summary>Write time and size of each hashed file and of the PNGs (a sky among them), and the vdf's
+        /// time: a change opens it again.</summary>
         static string Stamp(string folder)
         {
             var sb = new System.Text.StringBuilder();
@@ -99,6 +100,13 @@ namespace KotH.Shared.Hosting
                 if (file.Exists)
                     sb.Append(file.LastWriteTimeUtc.Ticks).Append(':').Append(file.Length);
                 sb.Append('|');
+            }
+            string[] pngs = Directory.GetFiles(folder, "*.png");
+            Array.Sort(pngs, StringComparer.Ordinal);
+            foreach (string png in pngs)
+            {
+                var file = new FileInfo(png);
+                sb.Append(file.Name).Append(':').Append(file.LastWriteTimeUtc.Ticks).Append(':').Append(file.Length).Append('|');
             }
             var vdf = new FileInfo(folder.TrimEnd(Path.DirectorySeparatorChar) + ".workshop.vdf");
             if (vdf.Exists)
