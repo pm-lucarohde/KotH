@@ -52,7 +52,7 @@ Add the **KotH map** components:
   go to the Console. Command line: `Unity -batchmode -quit -projectPath P -executeMethod KotH.MapKit.Editor.MapKitMenu.Batch`.
 - The package lands in the game's maps folder (`~/.local/share/KotH/maps/NAME`, Windows `%LOCALAPPDATA%\KotH\maps`;
   under Proton the Linux folder). Test it in the game: **Host server**, then in the lobby **Esc → Map**
-  (or alone with bots: `KotH --offline --map-file FOLDER`).
+  (or alone with bots: `KotH --offline --map-file FOLDER`, `KotH.exe` on Windows).
 
 ## Upload
 - **SteamCMD:** the export writes `NAME.workshop.vdf` beside the folder (visibility, title, description and change
