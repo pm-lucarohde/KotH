@@ -14,9 +14,9 @@ namespace KotH.MapKit
         [Tooltip("Box: the scale's box. Cylinder: the ellipse in the scale's X and Z.")]
         public MapLavaShape shape = MapLavaShape.Box;
         [Tooltip("Damage percent of each wave's hit.")]
-        public float damagePerWave = 10f;
+        public float damagePerWave = 5f;
         [Tooltip("Seconds from one wave to the next.")]
-        public float waveSeconds = 1f;
+        public float waveSeconds = 0.5f;
         [Tooltip("Whoever is in the lava with more percent than this respawns.")]
         public float respawnAbove = 100f;
 

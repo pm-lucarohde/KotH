@@ -55,7 +55,7 @@ namespace KotH.MapFormat
         public float X, Y, Z, Yaw;
         public float SizeX = 4f, SizeY = 1f, SizeZ = 4f;
         public string Shape = "box";
-        public float DamagePerWave = 10f, WaveSeconds = 1f, RespawnAbove = 100f;
+        public float DamagePerWave = 5f, WaveSeconds = 0.5f, RespawnAbove = 100f;
     }
 
     /// <summary>The map's own sky: an equirectangular PNG in the package, shown as the background and lighting
@@ -196,7 +196,7 @@ namespace KotH.MapFormat
                 {
                     X = (float)p[0], Y = (float)p[1], Z = (float)p[2], Yaw = (float)Num(v, "yaw", 0),
                     SizeX = (float)extent[0], SizeY = (float)extent[1], SizeZ = (float)extent[2], Shape = v.String("shape", "box"),
-                    DamagePerWave = (float)Num(v, "damage_per_wave", 10), WaveSeconds = (float)Num(v, "wave_seconds", 1),
+                    DamagePerWave = (float)Num(v, "damage_per_wave", 5), WaveSeconds = (float)Num(v, "wave_seconds", 0.5),
                     RespawnAbove = (float)Num(v, "respawn_above", 100),
                 };
                 if (lava.Shape != "box" && lava.Shape != "cylinder")

@@ -19,10 +19,10 @@ namespace KotH.Shared.Match
         [Display("Surface (m)", "Magma")] public float Surface = 0f;
 
         /// <userdoc>Damage percent of each wave's hit in the magma.</userdoc>
-        [Display("Damage per wave (%)", "Magma")] public float DamagePerWave = 10f;
+        [Display("Damage per wave (%)", "Magma")] public float DamagePerWave = 5f;
 
         /// <userdoc>Seconds from one wave to the next, on the round's clock (the same beat for everyone).</userdoc>
-        [Display("Wave every (s)", "Magma")] public float WaveSeconds = 1f;
+        [Display("Wave every (s)", "Magma")] public float WaveSeconds = 0.5f;
 
         /// <userdoc>Whoever is in the magma with more percent than this respawns at a spawn point, as after a fall. Percent and points stay.</userdoc>
         [Display("Respawn above (%)", "Magma")] public float RespawnAbove = 100f;

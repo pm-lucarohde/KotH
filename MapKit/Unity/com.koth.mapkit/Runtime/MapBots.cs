@@ -6,7 +6,7 @@ namespace KotH.MapKit
 {
     /// <summary>Optional bot tuning for this map, by name: ThinkTicks, AimError, BlasterAimError,
     /// TurnRate, EngageRange, BlasterRange, Randomness, Persistence, StartWait, CellSize,
-    /// RouteVariants, RouteDetour, JumpUp, DoubleJumpUp, GapMax.</summary>
+    /// RouteVariants, RouteDetour, JumpUp, DoubleJumpUp, GapMax, FloorsPerColumn.</summary>
     [AddComponentMenu("KotH map/Map bots")]
     [DisallowMultipleComponent]
     public sealed class MapBots : MonoBehaviour
@@ -15,6 +15,7 @@ namespace KotH.MapKit
         {
             "ThinkTicks", "AimError", "BlasterAimError", "TurnRate", "EngageRange", "BlasterRange", "Randomness",
             "Persistence", "StartWait", "CellSize", "RouteVariants", "RouteDetour", "JumpUp", "DoubleJumpUp", "GapMax",
+            "FloorsPerColumn",
         };
 
         [Serializable]

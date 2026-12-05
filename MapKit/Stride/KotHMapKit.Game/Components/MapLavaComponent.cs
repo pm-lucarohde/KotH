@@ -17,9 +17,9 @@ namespace KotH.MapKit
         /// <userdoc>Box: the scale's box. Cylinder: the ellipse in the scale's X and Z.</userdoc>
         [DataMember(10)] public MapLavaShape Shape { get; set; } = MapLavaShape.Box;
         /// <userdoc>Damage percent of each wave's hit.</userdoc>
-        [DataMember(20)] public float DamagePerWave { get; set; } = 10f;
+        [DataMember(20)] public float DamagePerWave { get; set; } = 5f;
         /// <userdoc>Seconds from one wave to the next.</userdoc>
-        [DataMember(30)] public float WaveSeconds { get; set; } = 1f;
+        [DataMember(30)] public float WaveSeconds { get; set; } = 0.5f;
         /// <userdoc>Whoever is in the lava with more percent than this respawns.</userdoc>
         [DataMember(40)] public float RespawnAbove { get; set; } = 100f;
     }

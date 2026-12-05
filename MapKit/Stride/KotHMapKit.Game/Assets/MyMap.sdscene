@@ -689,8 +689,8 @@ Hierarchy:
                     9f413f38a62343bba6adc8743619851e: !KotH.MapKit.MapLava
                         Id: 9D66CC30-A9BE-42DD-810B-2DF00D97EE1F
                         Shape: Box
-                        DamagePerWave: 10.0
-                        WaveSeconds: 1.0
+                        DamagePerWave: 5.0
+                        WaveSeconds: 0.5
                         RespawnAbove: 100.0
         -   Entity:
                 Id: B8E43C82-4A3B-42B1-9AE7-28FFDD836587

@@ -27,10 +27,10 @@ namespace KotH.Shared.Match
         [Display("Cylinder", "Lava")] public bool Cylinder;
 
         /// <userdoc>Damage percent of each wave's hit in the lava.</userdoc>
-        [Display("Damage per wave (%)", "Lava")] public float DamagePerWave = 10f;
+        [Display("Damage per wave (%)", "Lava")] public float DamagePerWave = 5f;
 
         /// <userdoc>Seconds from one wave to the next, on the round's clock.</userdoc>
-        [Display("Wave every (s)", "Lava")] public float WaveSeconds = 1f;
+        [Display("Wave every (s)", "Lava")] public float WaveSeconds = 0.5f;
 
         /// <userdoc>Whoever is in the lava with more percent than this respawns, as after a fall.</userdoc>
         [Display("Respawn above (%)", "Lava")] public float RespawnAbove = 100f;

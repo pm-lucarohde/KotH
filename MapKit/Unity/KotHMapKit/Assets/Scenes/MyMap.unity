@@ -1827,8 +1827,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   shape: 0
-  damagePerWave: 10
-  waveSeconds: 1
+  damagePerWave: 5
+  waveSeconds: 0.5
   respawnAbove: 100
 --- !u!4 &1387018510
 Transform:

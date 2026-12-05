@@ -8,7 +8,8 @@ namespace KotH.MapFormat
     /// so every kit draws the same ones. A trampoline's solid is a block under its top.</summary>
     public static class MapProps
     {
-        // Linear colours: wood, the trampoline's rim, its mat and its stone foot.
+        // Linear colours: ladder iron (SpeicherIron), trampoline wood legs, rim, mat and stone foot.
+        static readonly float[] Iron = { 0.024f, 0.027f, 0.033f, 1f };
         static readonly float[] Wood = { 0.30f, 0.17f, 0.08f, 1f };
         static readonly float[] Rim = { 0.62f, 0.10f, 0.06f, 1f };
         static readonly float[] Mat = { 0.03f, 0.03f, 0.035f, 1f };
@@ -23,26 +24,27 @@ namespace KotH.MapFormat
             all.Materials.AddRange(model.Materials);
             all.Textures.AddRange(model.Textures);
             all.Meshes.AddRange(model.Meshes);
-            int wood = Material(all, "KotH ladder wood", Wood, 0.85f);
+            int iron = Material(all, "KotH ladder iron", Iron, 0.62f, 0.78f);
+            int wood = Material(all, "KotH trampoline wood", Wood, 0.85f);
             int rim = Material(all, "KotH trampoline rim", Rim, 0.5f);
             int mat = Material(all, "KotH trampoline mat", Mat, 0.7f);
             int stone = Material(all, "KotH trampoline stone", Stone, 0.9f);
             for (int i = 0; i < manifest.Ladders.Count; i++)
                 if (manifest.Ladders[i].Model)
-                    all.Meshes.Add(Ladder(manifest.Ladders[i], $"Ladder {i + 1}", wood));
+                    all.Meshes.Add(Ladder(manifest.Ladders[i], $"Ladder {i + 1}", iron));
             for (int i = 0; i < manifest.Trampolines.Count; i++)
                 if (manifest.Trampolines[i].Model)
                     Trampoline(all, manifest.Trampolines[i], $"Trampoline {i + 1}", rim, mat, stone, wood);
             return all;
         }
 
-        static int Material(MapModel m, string name, float[] color, float roughness)
+        static int Material(MapModel m, string name, float[] color, float roughness, float metalness = 0f)
         {
-            m.Materials.Add(new MapMaterial { Name = name, Template = "Surface", Color = color, Roughness = roughness });
+            m.Materials.Add(new MapMaterial { Name = name, Template = "Surface", Color = color, Roughness = roughness, Metalness = metalness });
             return m.Materials.Count - 1;
         }
 
-        /// <summary>Two rails along the strip's edges and rungs 0.3 m apart, 5 cm off the wall; seen only.</summary>
+        /// <summary>Two iron rails along the strip's edges and rungs 0.32 m apart, 4.5 cm off the wall; seen only.</summary>
         static MapMesh Ladder(MapLadder l, string name, int material)
         {
             float yaw = l.Yaw * (float)(Math.PI / 180);
@@ -50,12 +52,12 @@ namespace KotH.MapFormat
             var along = new V(-out_.Z, 0f, out_.X);
             var foot = new V(l.X, l.Y, l.Z);
             float top = l.Y + l.Height, half = 0.3f * l.Width;
-            V Face(float across, float y) => new V(foot.X, y, foot.Z) + out_ * 0.05f + along * across;
+            V Face(float across, float y) => new V(foot.X, y, foot.Z) + out_ * 0.045f + along * across;
             var b = new Builder();
             foreach (int side in new[] { -1, 1 })
-                b.Bar(Face(side * half, l.Y + 0.01f), Face(side * half, top), 0.06f, out_);
-            for (float y = l.Y + 0.15f; y < top - 0.05f; y += 0.3f)
-                b.Bar(Face(-half + 0.02f, y), Face(half - 0.02f, y), 0.045f, out_);
+                b.Bar(Face(side * half, l.Y + 0.02f), Face(side * half, top - 0.01f), 0.056f, out_);
+            for (float y = l.Y + 0.16f; y < top - 0.08f; y += 0.32f)
+                b.Bar(Face(-half + 0.028f, y), Face(half - 0.028f, y), 0.04f, out_);
             return b.Mesh(name, material, MapCollide.None);
         }
 

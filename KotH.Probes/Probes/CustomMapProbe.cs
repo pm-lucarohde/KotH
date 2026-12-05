@@ -59,7 +59,7 @@ namespace KotH.Probes.Probes
                   ring.Hole == 2f, "ring (cylinder with a hole)");
         }
 
-        /// <summary>Magma over the whole ground (MagmaPool on the zone): a hit of 10 % each second
+        /// <summary>Magma over the whole ground (MagmaPool on the zone): two hits of 5 % each second
         /// (shake and recoil by LastHitTick), and the first wave over 100 % respawns, percent kept.</summary>
         void Magma(HeadlessWorld world)
         {
@@ -74,8 +74,8 @@ namespace KotH.Probes.Probes
             int moved = body.MovedTick;
             for (int t = 1; t < 40; t++)
                 world.Simulation.Tick();
-            Check(damage.Percent == 10f && damage.LastHitTick >= 0 && damage.LastHitTick % 40 == 0,
-                  $"magma: one wave of 10 % in a second, as a hit ({damage.Percent:F2}, tick {damage.LastHitTick})");
+            Check(damage.Percent == 10f && damage.LastHitTick >= 0 && damage.LastHitTick % 20 == 0,
+                  $"magma: two waves of 5 % in a second, as hits ({damage.Percent:F2}, tick {damage.LastHitTick})");
             float at = -1f;
             for (int t = 0; t < 40 * 14 && at < 0f; t++)
             {
@@ -84,7 +84,7 @@ namespace KotH.Probes.Probes
                 if (body.MovedTick != moved)
                     at = before;
             }
-            Check(at == 110f && damage.Percent == 120f, $"magma: respawn at the first wave over 100 %, percent kept ({at:F2})");
+            Check(at == 105f && damage.Percent == 110f, $"magma: respawn at the first wave over 100 %, percent kept ({at:F2})");
             world.Zone.Entity.Remove(pool);
             world.Simulation.Unregister(body);
             world.Scene.Entities.Remove(body.Entity);
@@ -172,7 +172,7 @@ namespace KotH.Probes.Probes
             for (int t = 0; t < 80; t++)
                 world.Simulation.Tick();
             float burnt = damage.Percent - before;
-            Check(burnt == 20f && damage.LastHitTick % 40 == 0, $"objects: two lava waves in two seconds (+{burnt:F2} %)");
+            Check(burnt == 20f && damage.LastHitTick % 20 == 0, $"objects: four lava waves in two seconds (+{burnt:F2} %)");
             body.Motor.Teleport(new Vector3(0f, 0.95f, 5f));
             before = damage.Percent;
             for (int t = 0; t < 80; t++)
