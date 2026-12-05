@@ -18,6 +18,9 @@ namespace KotH.Shared.Combat
         /// <userdoc>Upper limit. Above it the body takes nothing more.</userdoc>
         [Display("Maximum", "Damage percent")] public float MaxPercent = 1000f;
 
+        /// <userdoc>Minimum percent a hit computes knockback from: 0-10 % all push as at 10 %.</userdoc>
+        [Display("Min knock as at %", "Damage percent")] public float KnockFloor = 10f;
+
         /// <userdoc>Hits push as if the body had this many percent more: 0 leaves the
         /// knockback curve unshifted (0 % stays 0 %, 10 % stays 10 %).</userdoc>
         [Display("Knock as from %", "Damage percent")] public float KnockOffset = 0f;
@@ -26,8 +29,8 @@ namespace KotH.Shared.Combat
 
         [DataMemberIgnore] public float Percent => percent;
 
-        /// <summary>The percent a hit's knock is computed from (Percent plus KnockOffset).</summary>
-        [DataMemberIgnore] public float KnockPercent => percent + KnockOffset;
+        /// <summary>The percent a hit's knock is computed from (at least KnockFloor, plus KnockOffset).</summary>
+        [DataMemberIgnore] public float KnockPercent => UMath.Max(percent + KnockOffset, KnockFloor);
         [DataMemberIgnore] public bool IsCapped => percent >= MaxPercent;
 
         /// <summary>The tick of the last hit taken, also at the cap; -1 for none. For the

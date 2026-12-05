@@ -57,7 +57,9 @@ namespace KotH.Probes.Probes
             // DamagePercent here, the game gives one only to the dummy.
             victimInput = new ScriptedBody();
             damage = new DamagePercent();
-            damage.KnockOffset = 0f;   // the Unity reference knew no offset
+            float defaultFloor = damage.KnockFloor;
+            damage.KnockOffset = 0f;   // the Unity reference knew no offset or floor
+            damage.KnockFloor = 0f;
             Entity body = world.SpawnBody(HeadlessWorld.PlayerBodyUrl, Ref.Pos(VictimSpot),
                                           Quaternion.Identity, victimInput, damage);
             body.Name = "Victim";
@@ -195,6 +197,23 @@ namespace KotH.Probes.Probes
                 Log($"[knockback] == 100.0 %, {j.what}: own speed upwards {f.Climb:F3} m/s (carried {own:F3}), " +
                     $"height {f.Rise:F3} m (want {want:F3}, standing {attack.KnockbackHeight:F3}), distance {f.Distance:F3} m" +
                     (hit ? "" : ", NOT HIT") + " -> " + (ok ? "ok" : "ABWEICHUNG"));
+            }
+
+            // Default knock floor (10 %): 0-10 % all receive the 10 % knockback; above 10 % stays unchanged.
+            damage.KnockFloor = defaultFloor;
+            foreach (float percent in new[] { 0f, 5f, 10f, 15f })
+            {
+                Flight f = Hit(percent, 0f);
+                float eff = MathF.Max(percent, defaultFloor);
+                float wantDistance = attack.KnockbackDistance * eff / 100f;
+                float wantRise = attack.KnockbackHeight * eff / 100f;
+                bool ok = MathF.Abs(f.Distance - wantDistance) <= MathF.Max(0.02f, wantDistance * 0.01f)
+                    && MathF.Abs(f.Rise - wantRise) <= MathF.Max(0.002f, wantRise * 0.02f)
+                    && MathF.Abs(f.After - (percent + attack.DamagePercent)) < 1e-3f;
+                if (!ok)
+                    failures++;
+                Log($"[knockback] == floor {defaultFloor:F0} % at {percent,4:F1} %: distance {f.Distance:F3} m (want {wantDistance:F3}), " +
+                    $"height {f.Rise:F3} m (want {wantRise:F3}), then {f.After:F1} % -> {(ok ? "ok" : "ABWEICHUNG")}");
             }
 
             Log(failures == 0 ? "[knockback] KNOCKBACK AS SPECIFIED" : $"[knockback] {failures} CASES DIFFER");

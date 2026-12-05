@@ -49,7 +49,8 @@ namespace KotH.Probes.Probes
 
             victimInput = new ScriptedBody();
             damage = new DamagePercent();
-            damage.KnockOffset = 0f;   // the Unity reference knew no offset
+            damage.KnockOffset = 0f;   // the Unity reference knew no offset or floor
+            damage.KnockFloor = 0f;
             Entity body = world.SpawnBody(HeadlessWorld.PlayerBodyUrl, Ref.Pos(VictimSpot),
                                           Quaternion.Identity, victimInput, damage);
             body.Name = "Victim";
