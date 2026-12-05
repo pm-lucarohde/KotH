@@ -44,6 +44,9 @@ var painters = new (string Name, Func<PyRandom, (PilImage Image, double[] Relief
     // Maya Pyramid (Yucatan limestone, Puuc carved frieze, red stucco, basalt, flagstones, jade), last again.
     ("MayaLimestone", Flat(MayaLimestone)), ("MayaCarved", Flat(MayaCarved)), ("MayaStucco", Flat(MayaStucco)),
     ("MayaBasalt", Flat(MayaBasalt)), ("MayaFlagstone", Flat(MayaFlagstone)), ("MayaJade", Flat(MayaJade)),
+    // Hamburg Speicherstadt (North German clinker brick, verdigris copper, sandstone, cobble, oak), last again.
+    ("SpeicherBrick", Flat(SpeicherBrick)), ("SpeicherCopper", Flat(SpeicherCopper)), ("SpeicherStone", Flat(SpeicherStone)),
+    ("SpeicherCobble", Flat(SpeicherCobble)), ("SpeicherTimber", Flat(SpeicherTimber)),
 };
 Directory.CreateDirectory(outDir);
 var painted = new List<PilImage>();
@@ -1174,6 +1177,81 @@ static PilImage MayaJade(PyRandom rng)
     PilImage img = Tinted([44, 128, 94], [64, 156, 116], [28, 92, 68], Clouds(rng, Small, 4, 65, 195));
     Brush(img, rng, 90, [[82, 174, 132, 60], [22, 74, 54, 65]], (50, 140), (12, 26), 0.0, 1.5);
     Veins(img, rng, 14, [136, 206, 168, 115]);
+    return img.Convert("RGB");
+}
+
+// Hamburg Speicherstadt clinker brick: deep red-brown bricks with dark-fired accents and pale lime mortar.
+static PilImage SpeicherBrick(PyRandom rng)
+{
+    int[][] tones = [[158, 66, 48], [142, 58, 42], [168, 76, 54], [126, 52, 40], [150, 62, 46], [96, 46, 38]];
+    PilImage img = Ashlar(rng, [182, 174, 160], tones, [0.105, 0.11, 0.115], (0.20, 0.34), 5, 6);
+    Brush(img, rng, 140, [[178, 86, 62, 55], [96, 40, 32, 60]], (30, 90), (6, 14), 0.0, 0.2);
+    Specks(img, rng, 280, [[74, 34, 28, 100], [198, 186, 170, 85]], (0.8, 2.2));
+    Cracks(img, rng, 2, [68, 32, 26, 180], [194, 124, 96, 110]);
+    return img.Convert("RGB");
+}
+
+// Patinated Hamburg verdigris standing-seam copper roof sheets with vertical seams and weathered streaks.
+static PilImage SpeicherCopper(PyRandom rng)
+{
+    int size = Small;
+    PilImage img = Tinted([78, 146, 128], [104, 170, 150], [54, 112, 98], Clouds(rng, size, 5, 65, 195));
+    var (lay, d) = Layer(size);
+    double seam = size / 8.0;
+    for (int i = 0; i < 8; i++)
+    {
+        double x = i * seam;
+        d.Rectangle(x, 0, x + 5 * K, size, Ink([42, 86, 76, 220]));
+        d.Rectangle(x + 5 * K, 0, x + 9 * K, size, Ink([126, 192, 172, 195]));
+        d.Rectangle(x + 9 * K, 0, x + 12 * K, size, Ink([56, 106, 94, 160]));
+    }
+    img.AlphaComposite(Blur(lay, Edge));
+    Brush(img, rng, 130, [[118, 184, 164, 55], [46, 94, 82, 60]], (40, 140), (8, 20), Math.PI / 2, 0.15);
+    Specks(img, rng, 220, [[146, 206, 186, 85], [38, 76, 66, 95]], (1.0, 2.8));
+    return img.Convert("RGB");
+}
+
+// Pale North German sandstone & quay ashlar for cornices, gable copings, sills and plinths.
+static PilImage SpeicherStone(PyRandom rng)
+{
+    int[][] tones = [[204, 198, 186], [194, 188, 176], [212, 206, 195], [184, 178, 166]];
+    PilImage img = Ashlar(rng, [134, 128, 118], tones, [0.22, 0.28], (0.36, 0.68), 6, 8);
+    Brush(img, rng, 110, [[220, 214, 204, 60], [164, 158, 148, 55]], (40, 110), (10, 20), 0.0, 0.25);
+    Specks(img, rng, 260, [[142, 136, 126, 100], [226, 222, 212, 95]], (0.8, 2.0));
+    Cracks(img, rng, 3, [120, 114, 106, 185], [226, 220, 210, 130]);
+    return img.Convert("RGB");
+}
+
+// Blue-grey Hamburg harbour cobblestones in dense rows over dark mortar for quays and galleries.
+static PilImage SpeicherCobble(PyRandom rng)
+{
+    int[][] tones = [[118, 122, 128], [104, 108, 114], [128, 132, 138], [94, 98, 104], [112, 114, 118]];
+    PilImage img = Ashlar(rng, [56, 58, 62], tones, [0.11, 0.125], (0.12, 0.20), 5, 6);
+    Brush(img, rng, 110, [[144, 148, 154, 55], [72, 76, 82, 60]], (25, 75), (8, 16), 0.0, 0.35);
+    Specks(img, rng, 260, [[156, 160, 166, 85], [48, 50, 54, 105]], (0.8, 2.0));
+    return img.Convert("RGB");
+}
+
+// Dark weathered warehouse oak planks for loading decks, timber beams and shutters.
+static PilImage SpeicherTimber(PyRandom rng)
+{
+    int size = Small;
+    PilImage img = Tinted([78, 54, 38], [94, 66, 46], [62, 42, 28], Clouds(rng, size, 4, 70, 190));
+    var (lay, d) = Layer(size);
+    double row = size / 6.0;
+    int[][] tones = [[96, 68, 48], [84, 58, 40], [106, 76, 54], [74, 50, 34]];
+    for (int j = 0; j < 6; j++)
+    {
+        double y = j * row;
+        int[] c = Shade(rng.Choice(tones), rng.Uniform(0.95, 1.05));
+        d.Rectangle(0, y + 3 * K, size, y + row - 3 * K, Ink(c));
+        d.Rectangle(0, y + 3 * K, size, y + 7 * K, Ink(Shade(c, 1.12)));
+        d.Rectangle(0, y + row - 4 * K, size, y + row, Ink([42, 28, 18, 235]));
+        double x = rng.Uniform(0, size);
+        d.Rectangle(x, y, x + 4 * K, y + row, Ink([42, 28, 18, 220]));
+    }
+    img.AlphaComposite(Blur(lay, Edge));
+    Brush(img, rng, 240, [[118, 86, 60, 85], [52, 34, 22, 95]], (70, 190), (3, 7), 0.0, 0.04, 0.02);
     return img.Convert("RGB");
 }
 

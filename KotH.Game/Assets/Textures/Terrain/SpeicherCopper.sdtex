@@ -1,0 +1,8 @@
+!Texture
+Id: C3A7E033-9D4C-4FA3-B053-300000000002
+SerializedVersion: {Stride: 2.0.0.0}
+Tags: []
+Source: !file ../../../Resources/Textures/Terrain/SpeicherCopper.png
+IsCompressed: true
+Type: !ColorTextureType
+    ColorKeyColor: {R: 255, G: 0, B: 255, A: 255}

@@ -14,7 +14,7 @@ namespace KotH.Shared.Hosting
         /// <summary>Shotbow's Smash map from Minecraft in Roman dress (Tools/maps/Domus.cs).</summary>
         public const string Domus = "Domus";
 
-        /// <summary>The tower of "The Ultimate King of the Ladder" from Minecraft (Tools/maps/Ladder.cs).</summary>
+        /// <summary>A North German brick &amp; Speicherstadt tower climb (Tools/maps/Ladder.cs).</summary>
         public const string TheLadder = "TheLadder";
 
         /// <summary>A Mexican Maya step pyramid in a walled garden (Tools/maps/Pyramid.cs).</summary>

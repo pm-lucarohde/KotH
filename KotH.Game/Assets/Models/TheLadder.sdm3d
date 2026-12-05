@@ -5,30 +5,50 @@ Tags: []
 Source: !file ../../Resources/Models/TheLadder.glb
 PivotPosition: {X: 0.0, Y: 0.0, Z: 0.0}
 Materials:
-    e511256694bf459d8755a644065995d0:
-        Name: Glass
+    8a3edcb116c24570ac6cc1bc0ed9179b:
+        Name: Glow
         MaterialInstance:
-            Material: C51614D4-40C4-46E3-812D-C1F0A3BAB531:Materials/Masonry/Glass
+            Material: 6B0C613C-28CA-4781-B146-DF561A8ECA1E:Materials/Masonry/Glow
             IsShadowCaster: false
-    bb401ca531b156ec92dcf0f662f925dc:
-        Name: Marble
-        MaterialInstance:
-            Material: 0621B7AD-DD21-5139-B493-E553F01BF3CE:Materials/Ladder/Marble
-            IsShadowCaster: true
     4eca0ba187a757d48a597560968e93b2:
         Name: Mat
         MaterialInstance:
             Material: DC1F1D0F-9034-5099-9DCB-C78996FB953A:Materials/Ladder/Mat
             IsShadowCaster: true
-    67db3c5582bc592a828bb41f7e3ab053:
-        Name: Paving
-        MaterialInstance:
-            Material: 1EF5F471-C895-5D6A-B29D-BB8F0CD4DD03:Materials/Ladder/Paving
-            IsShadowCaster: true
     2b5e078c22f64bfd85706ed79f22cf55:
         Name: Planks
         MaterialInstance:
             Material: 758240C0-D685-4A7A-B529-797CC0282586:Materials/Masonry/Planks
+            IsShadowCaster: true
+    d4b8f044ae5d40b49164400000000001:
+        Name: SpeicherBrick
+        MaterialInstance:
+            Material: D4B8F044-AE5D-40B4-9164-400000000001:Materials/Ladder/SpeicherBrick
+            IsShadowCaster: true
+    d4b8f044ae5d40b49164400000000004:
+        Name: SpeicherCobble
+        MaterialInstance:
+            Material: D4B8F044-AE5D-40B4-9164-400000000004:Materials/Ladder/SpeicherCobble
+            IsShadowCaster: true
+    d4b8f044ae5d40b49164400000000002:
+        Name: SpeicherCopper
+        MaterialInstance:
+            Material: D4B8F044-AE5D-40B4-9164-400000000002:Materials/Ladder/SpeicherCopper
+            IsShadowCaster: true
+    d4b8f044ae5d40b49164400000000006:
+        Name: SpeicherIron
+        MaterialInstance:
+            Material: D4B8F044-AE5D-40B4-9164-400000000006:Materials/Ladder/SpeicherIron
+            IsShadowCaster: true
+    d4b8f044ae5d40b49164400000000003:
+        Name: SpeicherStone
+        MaterialInstance:
+            Material: D4B8F044-AE5D-40B4-9164-400000000003:Materials/Ladder/SpeicherStone
+            IsShadowCaster: true
+    d4b8f044ae5d40b49164400000000005:
+        Name: SpeicherTimber
+        MaterialInstance:
+            Material: D4B8F044-AE5D-40B4-9164-400000000005:Materials/Ladder/SpeicherTimber
             IsShadowCaster: true
     d46095df76b8445c954c15e6ea0811e1:
         Name: Tinted
