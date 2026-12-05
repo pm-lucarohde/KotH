@@ -1,3 +1,19 @@
+diff --git a/sources/core/Stride.Core/Diagnostics/Profiler.cs b/sources/core/Stride.Core/Diagnostics/Profiler.cs
+index b96fac1..6b55698 100644
+--- a/sources/core/Stride.Core/Diagnostics/Profiler.cs
++++ b/sources/core/Stride.Core/Diagnostics/Profiler.cs
+@@ -259,8 +259,10 @@ public static class Profiler
+     {
+         ArgumentNullException.ThrowIfNull(profilingKey);
+ 
+-        var localProfileId = Interlocked.Increment(ref profileId) - 1;
++        // KotH patch: the id only when profiling (it is only logged); every worker's increment made the shared
++        // counter's cache line ping-pong, together with the class's init check on it.
+         var isProfileActive = IsEnabled(profilingKey);
++        var localProfileId = isProfileActive ? Interlocked.Increment(ref profileId) - 1 : -1;
+ 
+         return new ProfilingState(localProfileId, profilingKey, isProfileActive);
+     }
 diff --git a/sources/core/Stride.Core/Threading/Dispatcher.cs b/sources/core/Stride.Core/Threading/Dispatcher.cs
 index 3c81cd0..c124758 100644
 --- a/sources/core/Stride.Core/Threading/Dispatcher.cs
