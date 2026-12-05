@@ -7,6 +7,12 @@ shader TreeBillboard : TransformationBase, PositionStream4, NormalStream, Transf
     stage stream float4 LeafData : COLOR0;
     stage stream float3 TreeFoot;
 
+    // Where the quad faces, along the ground (TreeBillboardSun: the sun).
+    stage float2 Towards(float3 foot)
+    {
+        return Eye.xz - foot.xz;
+    }
+
     stage override void PreTransformPosition()
     {
         base.PreTransformPosition();
@@ -15,7 +21,7 @@ shader TreeBillboard : TransformationBase, PositionStream4, NormalStream, Transf
         float side = frac(streams.TexCoord.x * 2.0) < 0.5 ? -1.0 : 1.0;
         float reach = side * streams.LeafData.z * 10.0;
         float3 foot = p - float3(reach, 0.0, 0.0);
-        float2 toEye = Eye.xz - foot.xz;
+        float2 toEye = Towards(foot);
         float far = length(toEye);
         float2 facing = far > 1e-3 ? toEye / far : float2(0.0, 1.0);
         // Right of a face looking along facing (x, z): (z, -x), as +X is right of +Z.

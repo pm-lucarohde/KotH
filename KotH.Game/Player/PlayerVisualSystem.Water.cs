@@ -10,25 +10,30 @@ using Stride.Particles.Spawners;
 
 namespace KotH.Client.Player
 {
-    /// <summary>Wading (Pyramid's pond, where the surface map has water): rings spread on the water
-    /// round a figure's legs, more the faster it goes, and steps and landings splash. Visual
-    /// only, nothing is read back into the simulation.</summary>
+    /// <summary>Wading (Pyramid's pond, where the surface map has water): round ripples stay where they
+    /// rose and spread, so a moving figure leaves a trail that widens behind it, a bow wave runs ahead
+    /// of it, and a landing throws rings out from where it fell in. Visual only.</summary>
     public sealed partial class PlayerVisualSystem
     {
-        /// <userdoc>Wakes on the water behind a wading figure; rate and heading follow its velocity.</userdoc>
+        /// <userdoc>Bow wave, round ripples and landing rings of a wading figure (emitters in that order).</userdoc>
         [Display("Water ripples", "Effects")] public Prefab WaterRipples;
 
-        /// <userdoc>Wakes a second for a figure standing in the water (0: only while moving).</userdoc>
-        [Display("Ripples standing (1/s)", "Effects")] public float RipplesStanding = 0f;
+        /// <userdoc>Round ripples a second for a figure standing in the water.</userdoc>
+        [Display("Ripples standing (1/s)", "Effects")] public float RipplesStanding = 0.4f;
 
-        /// <userdoc>Wakes a second added per metre a second of walking speed.</userdoc>
-        [Display("Ripples per speed", "Effects")] public float RipplesPerSpeed = 1.25f;
+        /// <userdoc>Bow waves a second added per metre a second of walking speed.</userdoc>
+        [Display("Ripples per speed", "Effects")] public float RipplesPerSpeed = 0.625f;
 
-        // Wakes lie this far over the water, clear of its waves; below MinMoveSpeed no wake spawns.
+        /// <userdoc>Round ripples a second added per metre a second of walking speed (0.3: about one every second step).</userdoc>
+        [Display("Round ripples per speed", "Effects")] public float CirclesPerSpeed = 0.3f;
+
+        // Ripples lie this far over the water, clear of its waves; below MinMoveSpeed no bow wave.
         const float RippleLift = 0.02f, MinMoveSpeed = 0.35f;
+        const int Bow = 0, Circles = 1, SplashRings = 2;
 
-        /// <summary>Wading or not from the feet (centre less half the height); while moving in the water
-        /// the wake emitter follows the figure facing its velocity, standing still or leaving stops it.</summary>
+        /// <summary>Wading or not from the feet (centre less half the height). In the water the emitters
+        /// follow the figure: the bow wave turned along its velocity while it moves, round ripples by its
+        /// speed, a landing's rings once (more for a longer fall). Out of it they stop, the rest fades.</summary>
         void Wade(Figure f, PlayerMotor motor, Vector3 center)
         {
             Vector3 feet = center - new Vector3(0f, 0.5f * motor.Height, 0f);
@@ -36,32 +41,49 @@ namespace KotH.Client.Player
             f.Wet = Surface != null && Surface.InWater(feet, out level) && feet.Y > level - 2f;
             Vector3 v = motor.Velocity;
             float speed = MathF.Sqrt(v.X * v.X + v.Z * v.Z);
-            bool moving = speed > MinMoveSpeed;
-            if (!f.Wet || !moving)
+            var emitters = f.Ripples?.Get<ParticleSystemComponent>()?.ParticleSystem.Emitters;
+            if (!f.Wet)
             {
-                if (f.Ripples?.Get<ParticleSystemComponent>()?.ParticleSystem.Emitters[0] is { } idle)
-                    idle.CanEmitParticles = false;
+                f.Splash = 0f;
+                if (emitters != null)
+                    for (int i = 0; i < emitters.Count; i++)
+                        emitters[i].CanEmitParticles = false;
                 return;
             }
             if (WaterRipples == null)
                 return;
-            bool fresh = f.Ripples == null;
-            f.Ripples ??= WaterRipples.Instantiate()[0];
+            if (f.Ripples == null)
+            {
+                f.Ripples = WaterRipples.Instantiate()[0];
+                Entity.Scene.Entities.Add(f.Ripples);
+                emitters = f.Ripples.Get<ParticleSystemComponent>()?.ParticleSystem.Emitters;
+            }
             f.Ripples.Transform.Position = new Vector3(feet.X, level + RippleLift, feet.Z);
             // Local +Z of ShapeBuilderQuad is UV v = 0 (the bow of Ripple.png); turn it along velocity.
-            f.Ripples.Transform.Rotation = Quaternion.RotationY(MathF.Atan2(v.X, v.Z));
-            if (fresh)
-                Entity.Scene.Entities.Add(f.Ripples);
-            if (f.Ripples.Get<ParticleSystemComponent>()?.ParticleSystem.Emitters[0] is not { } emitter)
+            if (speed > MinMoveSpeed)
+                f.Ripples.Transform.Rotation = Quaternion.RotationY(MathF.Atan2(v.X, v.Z));
+            if (emitters == null || emitters.Count <= SplashRings)
                 return;
-            emitter.CanEmitParticles = true;
-            // A new rate rebuilds the spawner's carry, so only in steps of half a wake a second.
-            float rate = RipplesStanding + RipplesPerSpeed * speed;
-            if (emitter.Spawners[0] is SpawnerPerSecond spawner && MathF.Abs(spawner.SpawnCount - rate) > 0.5f)
+            Rate(emitters[Bow], speed > MinMoveSpeed, RipplesPerSpeed * speed);
+            Rate(emitters[Circles], true, RipplesStanding + CirclesPerSpeed * speed);
+            emitters[SplashRings].CanEmitParticles = true;
+            if (f.Splash > 0f)
+            {
+                // One ring for a step down, up to three for a long fall.
+                emitters[SplashRings].EmitParticles(1 + (int)MathF.Min(f.Splash / 2f, 2f));
+                f.Splash = 0f;
+            }
+        }
+
+        // A new rate rebuilds the spawner's carry, so only in steps of a fifth of a ripple a second.
+        static void Rate(ParticleEmitter emitter, bool on, float rate)
+        {
+            emitter.CanEmitParticles = on;
+            if (on && emitter.Spawners[0] is SpawnerPerSecond spawner && MathF.Abs(spawner.SpawnCount - rate) > 0.2f)
                 spawner.SpawnCount = rate;
         }
 
-        /// <summary>Removes a figure's ring emitter from the scene.</summary>
+        /// <summary>Removes a figure's ripple emitters from the scene.</summary>
         static void DropRipples(Entity ripples) => ripples?.Scene?.Entities.Remove(ripples);
     }
 }

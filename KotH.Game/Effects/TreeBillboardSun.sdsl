@@ -1,0 +1,22 @@
+/// <summary>TreeBillboard in the sun's static shadow map (TreeBillboardFeature mixes it into that pass
+/// only): each quad turns to the sun, so its whole outline falls on the hills, baked once. Pushed back
+/// along the light (its shadow stays put) by Behind x its height share: none at the foot, so the shadow
+/// meets the trunk, and the crown far enough that the flat cards cut no hard wedges into crowns in front.</summary>
+shader TreeBillboardSun : TreeBillboard
+{
+    static const float Behind = 5.0;
+
+    // An ortho view looks along -Z of its rows everywhere: towards the light is ViewInverse[2].
+    stage override float2 Towards(float3 foot)
+    {
+        return ViewInverse[2].xz;
+    }
+
+    stage override void PreTransformPosition()
+    {
+        base.PreTransformPosition();
+        // Within a tile of the 2 x 2 atlas v runs from 1 at the foot to 0 at the top.
+        float up = 1.0 - frac(streams.TexCoord.y * 2.0);
+        streams.PositionWS.xyz -= ViewInverse[2].xyz * Behind * up;
+    }
+};

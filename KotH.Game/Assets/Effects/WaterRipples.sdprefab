@@ -162,3 +162,222 @@ Hierarchy:
                                                             TangentType: Linear
                                             SamplerOptional: null
                                             SeedOffset: 0
+                                a6a6647ef83c535686fe489bd3df0498:
+                                    EmitterName: circles
+                                    MaxParticlesOverride: 48
+                                    ParticleLifetime: {X: 1.4, Y: 1.9}
+                                    ShapeBuilder: !ShapeBuilderQuad
+                                        SamplerPosition: null
+                                        SamplerSize: null
+                                        SamplerRotation: null
+                                    Material: !ParticleMaterialComputeColor
+                                        AlphaAdditive: 0.0
+                                        ComputeColor: !ComputeBinaryColor
+                                            Operator: Multiply
+                                            LeftChild: !ComputeTextureColor
+                                                Texture: D90EEA9D-B2DA-5BD7-B3D6-096C60107B25:Textures/RippleRing
+                                                FallbackValue:
+                                                    Value: {R: 1.0, G: 1.0, B: 1.0, A: 1.0}
+                                                Scale: {X: 1.0, Y: 1.0}
+                                                Offset: {X: 0.0, Y: 0.0}
+                                                Swizzle: null
+                                            RightChild: !ComputeVertexStreamColor
+                                                Stream: !ColorVertexStreamDefinition {}
+                                        UVBuilder: null
+                                        ForceTexCoords: false
+                                    Spawners:
+                                        fb00552d728a58b2893aa9f23b31417e: !SpawnerPerSecond
+                                            LoopCondition: Looping
+                                            Delay: {X: 0.0, Y: 0.0}
+                                            Duration: {X: 1.0, Y: 1.0}
+                                            SpawnCount: 0.0
+                                    Initializers:
+                                        7689423206d45331b8f8e9365c8fcb0e: !InitialPositionSeed
+                                            InheritPosition: true
+                                            Position: {X: 0.0, Y: 0.0, Z: 0.0}
+                                            InheritRotation: true
+                                            Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                            InheritScale: true
+                                            Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                                            ScaleUniform: 1.0
+                                            SeedOffset: 0
+                                            DisplayParticlePosition: false
+                                            DisplayParticleRotation: false
+                                            DisplayParticleScale: false
+                                            DisplayParticleScaleUniform: false
+                                            PositionMin: {X: -0.04, Y: 0.0, Z: -0.04}
+                                            PositionMax: {X: 0.04, Y: 0.004, Z: 0.04}
+                                            Interpolate: false
+                                    Updaters:
+                                        474f1fb10c1e53159780061aec77b11f: !UpdaterSizeOverTime
+                                            InheritPosition: true
+                                            Position: {X: 0.0, Y: 0.0, Z: 0.0}
+                                            InheritRotation: true
+                                            Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                            InheritScale: true
+                                            Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                                            ScaleUniform: 1.0
+                                            DisplayParticlePosition: false
+                                            DisplayParticleRotation: false
+                                            DisplayParticleScale: false
+                                            DisplayParticleScaleUniform: false
+                                            SamplerMain: !ComputeCurveSamplerFloat
+                                                Curve: !ComputeAnimationCurveFloat
+                                                    KeyFrames:
+                                                        4c6b50ce8ca0531aa2784bc24a033f08:
+                                                            Key: 0.0
+                                                            Value: 0.25
+                                                            TangentType: Linear
+                                                        883d785b1d6153b58ec9432995554732:
+                                                            Key: 0.45
+                                                            Value: 1.4
+                                                            TangentType: Linear
+                                                        b5fd344b327858858aafa704cd7c3f01:
+                                                            Key: 1.0
+                                                            Value: 2.4
+                                                            TangentType: Linear
+                                            SamplerOptional: null
+                                            SeedOffset: 0
+                                        285bb5dbb6af5b839df50d3060ec9552: !UpdaterColorOverTime
+                                            InheritPosition: true
+                                            Position: {X: 0.0, Y: 0.0, Z: 0.0}
+                                            InheritRotation: true
+                                            Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                            InheritScale: true
+                                            Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                                            ScaleUniform: 1.0
+                                            DisplayParticlePosition: false
+                                            DisplayParticleRotation: false
+                                            DisplayParticleScale: false
+                                            DisplayParticleScaleUniform: false
+                                            SamplerMain: !ComputeCurveSamplerColor4
+                                                Curve: !ComputeAnimationCurveColor4
+                                                    KeyFrames:
+                                                        27fd4104906c5acd86c8a2d4d656f754:
+                                                            Key: 0.0
+                                                            Value: {R: 0.9, G: 0.96, B: 1.0, A: 0.0}
+                                                            TangentType: Linear
+                                                        9f8e8354564c5fe292dca6e4968a8a13:
+                                                            Key: 0.08
+                                                            Value: {R: 0.9, G: 0.96, B: 1.0, A: 0.4}
+                                                            TangentType: Linear
+                                                        1a60eff5ce2e5e91b422db7495a15756:
+                                                            Key: 1.0
+                                                            Value: {R: 0.9, G: 0.96, B: 1.0, A: 0.0}
+                                                            TangentType: Linear
+                                            SamplerOptional: null
+                                            SeedOffset: 0
+                                ea3438b045fb5104ab26d114107842bf:
+                                    EmitterName: splash
+                                    MaxParticlesOverride: 16
+                                    ParticleLifetime: {X: 1.6, Y: 2.2}
+                                    ShapeBuilder: !ShapeBuilderQuad
+                                        SamplerPosition: null
+                                        SamplerSize: null
+                                        SamplerRotation: null
+                                    Material: !ParticleMaterialComputeColor
+                                        AlphaAdditive: 0.0
+                                        ComputeColor: !ComputeBinaryColor
+                                            Operator: Multiply
+                                            LeftChild: !ComputeTextureColor
+                                                Texture: D90EEA9D-B2DA-5BD7-B3D6-096C60107B25:Textures/RippleRing
+                                                FallbackValue:
+                                                    Value: {R: 1.0, G: 1.0, B: 1.0, A: 1.0}
+                                                Scale: {X: 1.0, Y: 1.0}
+                                                Offset: {X: 0.0, Y: 0.0}
+                                                Swizzle: null
+                                            RightChild: !ComputeVertexStreamColor
+                                                Stream: !ColorVertexStreamDefinition {}
+                                        UVBuilder: null
+                                        ForceTexCoords: false
+                                    Spawners: {}
+                                    Initializers:
+                                        3407d08fdcda5745a327e0765cb5e7a1: !InitialPositionSeed
+                                            InheritPosition: true
+                                            Position: {X: 0.0, Y: 0.0, Z: 0.0}
+                                            InheritRotation: true
+                                            Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                            InheritScale: true
+                                            Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                                            ScaleUniform: 1.0
+                                            SeedOffset: 0
+                                            DisplayParticlePosition: false
+                                            DisplayParticleRotation: false
+                                            DisplayParticleScale: false
+                                            DisplayParticleScaleUniform: false
+                                            PositionMin: {X: -0.02, Y: 0.0, Z: -0.02}
+                                            PositionMax: {X: 0.02, Y: 0.004, Z: 0.02}
+                                            Interpolate: false
+                                    Updaters:
+                                        ce00521ed2275d28bfc9572d10ae3eba: !UpdaterSizeOverTime
+                                            InheritPosition: true
+                                            Position: {X: 0.0, Y: 0.0, Z: 0.0}
+                                            InheritRotation: true
+                                            Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                            InheritScale: true
+                                            Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                                            ScaleUniform: 1.0
+                                            DisplayParticlePosition: false
+                                            DisplayParticleRotation: false
+                                            DisplayParticleScale: false
+                                            DisplayParticleScaleUniform: false
+                                            SamplerMain: !ComputeCurveSamplerFloat
+                                                Curve: !ComputeAnimationCurveFloat
+                                                    KeyFrames:
+                                                        9af233dcc62e549f8c332cc338d7665f:
+                                                            Key: 0.0
+                                                            Value: 0.3
+                                                            TangentType: Linear
+                                                        edaf2b0c89705724b153251d93f66b2c:
+                                                            Key: 0.4
+                                                            Value: 1.6
+                                                            TangentType: Linear
+                                                        855b5782a5e95e19aaf3445a15cc8045:
+                                                            Key: 1.0
+                                                            Value: 2.8
+                                                            TangentType: Linear
+                                            SamplerOptional: !ComputeCurveSamplerFloat
+                                                Curve: !ComputeAnimationCurveFloat
+                                                    KeyFrames:
+                                                        c86ef656301b5a27bbf1366c48468cc4:
+                                                            Key: 0.0
+                                                            Value: 0.5
+                                                            TangentType: Linear
+                                                        f4e44cce00fb5652b1d4d4e75e4553c8:
+                                                            Key: 0.4
+                                                            Value: 2.6
+                                                            TangentType: Linear
+                                                        4595595f5fe0537aab28e6850ae3698f:
+                                                            Key: 1.0
+                                                            Value: 4.4
+                                                            TangentType: Linear
+                                            SeedOffset: 0
+                                        0ddb92f6140a5294ba740855b276f74d: !UpdaterColorOverTime
+                                            InheritPosition: true
+                                            Position: {X: 0.0, Y: 0.0, Z: 0.0}
+                                            InheritRotation: true
+                                            Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                            InheritScale: true
+                                            Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                                            ScaleUniform: 1.0
+                                            DisplayParticlePosition: false
+                                            DisplayParticleRotation: false
+                                            DisplayParticleScale: false
+                                            DisplayParticleScaleUniform: false
+                                            SamplerMain: !ComputeCurveSamplerColor4
+                                                Curve: !ComputeAnimationCurveColor4
+                                                    KeyFrames:
+                                                        afbd8822ad295641b4d66026d09dab99:
+                                                            Key: 0.0
+                                                            Value: {R: 0.9, G: 0.96, B: 1.0, A: 0.0}
+                                                            TangentType: Linear
+                                                        ff244bcfd6f75fe99a4426de7a8b5a9a:
+                                                            Key: 0.05
+                                                            Value: {R: 0.9, G: 0.96, B: 1.0, A: 0.65}
+                                                            TangentType: Linear
+                                                        3808ba06110d57648b04ca4509dbecc6:
+                                                            Key: 1.0
+                                                            Value: {R: 0.9, G: 0.96, B: 1.0, A: 0.0}
+                                                            TangentType: Linear
+                                            SamplerOptional: null
+                                            SeedOffset: 0

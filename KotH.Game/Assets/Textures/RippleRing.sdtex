@@ -1,0 +1,8 @@
+!Texture
+Id: D90EEA9D-B2DA-5BD7-B3D6-096C60107B25
+SerializedVersion: {Stride: 2.0.0.0}
+Tags: []
+Source: !file ../../Resources/Effects/RippleRing.png
+IsCompressed: false
+Type: !ColorTextureType
+    ColorKeyColor: {R: 255, G: 0, B: 255, A: 255}

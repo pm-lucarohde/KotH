@@ -13,6 +13,10 @@ namespace KotH.Client.Rendering
     public sealed class TreeBillboardFeature : SubRenderFeature
     {
         static readonly ShaderClassSource Turn = new ShaderClassSource("TreeBillboard");
+        static readonly ShaderClassSource Sun = new ShaderClassSource("TreeBillboardSun");
+
+        // The slot of SunShadowStageSelector's static stage (only there the trees turn to the sun); -2: not looked up.
+        int sunSlot = -2;
 
         /// <summary>The loaded map's far-tree material, null on a map without.</summary>
         public static Material Material { get; private set; }
@@ -45,6 +49,14 @@ namespace KotH.Client.Rendering
         /// <summary>A mesh drawn with the far trees' material.</summary>
         internal static bool IsBillboard(RenderMesh mesh) => Material != null && mesh.MaterialPass?.Material == Material;
 
+        static int SunSlot(RootEffectRenderFeature root)
+        {
+            for (int i = 0; i < root.RenderStageSelectors.Count; i++)
+                if (root.RenderStageSelectors[i] is SunShadowStageSelector { StaticRenderStage: { } stage })
+                    return root.GetEffectPermutationSlot(stage).Index;
+            return -1;
+        }
+
         public override void PrepareEffectPermutations(RenderDrawContext context)
         {
             if (Material == null)
@@ -52,6 +64,8 @@ namespace KotH.Client.Rendering
             var root = (RootEffectRenderFeature)RootRenderFeature;
             var effects = root.RenderData.GetData(root.RenderEffectKey);
             int slots = root.EffectPermutationSlotCount;
+            if (sunSlot == -2)
+                sunSlot = SunSlot(root);
             foreach (RenderObject renderObject in root.RenderObjects)
             {
                 if (renderObject is not RenderMesh mesh || !IsBillboard(mesh))
@@ -60,7 +74,7 @@ namespace KotH.Client.Rendering
                 {
                     RenderEffect effect = effects[renderObject.StaticObjectNode * slots + i];
                     if (effect != null && effect.IsUsedDuringThisFrame(RenderSystem))
-                        effect.EffectValidator.ValidateParameter(StrideEffectBaseKeys.ExtensionPostVertexStageShader, Turn);
+                        effect.EffectValidator.ValidateParameter(StrideEffectBaseKeys.ExtensionPostVertexStageShader, i == sunSlot ? Sun : Turn);
                 }
             }
         }

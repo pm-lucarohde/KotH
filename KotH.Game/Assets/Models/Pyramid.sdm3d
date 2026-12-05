@@ -29,7 +29,7 @@ Materials:
         Name: FarTrees
         MaterialInstance:
             Material: 23C2EDBF-DA6F-4AFA-B7C1-DB5303F2EADE:Materials/Pyramid/FarTrees
-            IsShadowCaster: false
+            IsShadowCaster: true
     063ae190a599402cb7289f0ae3473687:
         Name: Glass
         MaterialInstance:

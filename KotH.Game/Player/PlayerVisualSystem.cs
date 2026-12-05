@@ -331,6 +331,7 @@ namespace KotH.Client.Player
             public Entity[] Shards;
             public Entity Ripples;
             public bool Wet;       // wading in water, as of the last frame (Wade)
+            public float Splash;   // metres fallen into the water by a landing, for Wade's rings (0: none)
             public readonly ArmSwing Swing = new ArmSwing();
             public readonly SlamPose Slam = new SlamPose();
         }
@@ -1251,6 +1252,8 @@ namespace KotH.Client.Player
             // A dash landing sounds its impact in Slam instead, before or after this.
             // Into water it splashes, whatever the height (the feet were above it a frame ago).
             bool wet = Surface != null && Surface.InWater(motor.BodyCenter - new Vector3(0f, 0.5f * motor.Height, 0f), out _);
+            if (wet)
+                f.Splash = MathF.Max(f.Peak - motor.Position.Y, 0.1f);
             if (!silent && !f.Slammed && (f.Dash == null || f.Dash.LastSlamTick == f.SeenSlam))
                 Sound(f, wet ? FigureSound.Splash : FigureSound.Land, f.Peak - motor.Position.Y);
             f.Slammed = false;
