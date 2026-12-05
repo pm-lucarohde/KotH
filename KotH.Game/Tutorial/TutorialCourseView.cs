@@ -115,6 +115,9 @@ namespace KotH.Client.Tutorial
                         f.Face.Materials.Clear();
                 }
             }
+            // The view's gate opens on the third-person view tried once (the camera is the client's).
+            if (Body is PlayerInputReader { ThirdPerson: true })
+                course.ViewSwitched();
             Sounds(course);
             Show(course);
         }
@@ -136,8 +139,10 @@ namespace KotH.Client.Tutorial
                 bannerAge = station != bannerStation ? 0f : bannerAge;
                 (bannerStation, bannerLanguage, bannerPad, bannerKeys, bannerHeld) = (station, Loc.Version, Pad.Active, keys, held);
                 goalKey = -1;
+                // The view's text names the pad's button; the mouse wheel has no binding.
+                string text = held ? "held" : station == TutorialCourse.ViewStation && Pad.Active ? "pad" : "text";
                 view.Banner(Loc.F("tutorial.step", station + 1, TutorialCourse.Stations), Loc.T($"tutorial.station.{station}.title"),
-                            Loc.F(held ? $"tutorial.station.{station}.held" : $"tutorial.station.{station}.text", First(station, keys), Second(station, keys)));
+                            Loc.F($"tutorial.station.{station}.{text}", First(station, keys), Second(station, keys)));
                 // The result card filled anew below with the times, its hints for the device in hand.
                 result.Visible = false;
             }
@@ -198,6 +203,7 @@ namespace KotH.Client.Tutorial
                 TutorialCourse.ParkourStation when !course.Running && !course.Finished => Loc.T("tutorial.goal.arch"),
                 TutorialCourse.ParkourStation => course.Retries > 0 ? Loc.F("tutorial.goal.retries", course.Retries) : "",
                 _ when course.HasGate(station) && course.IsOpen(station) => Loc.T("tutorial.goal.open"),
+                TutorialCourse.ViewStation => Loc.T("tutorial.goal.view"),
                 TutorialCourse.CaneStation => Loc.T("tutorial.goal.dummy"),
                 TutorialCourse.BlasterStation => Loc.F("tutorial.goal.targets", hits, course.Targets(station).Count),
                 TutorialCourse.DashStation => Loc.T("tutorial.goal.dash"),
@@ -226,19 +232,23 @@ namespace KotH.Client.Tutorial
         {
             0 => Pad.Active ? Loc.T("tutorial.control.left_stick")
                             : $"{Key(keys, Binding.Forward)} {Key(keys, Binding.Left)} {Key(keys, Binding.Back)} {Key(keys, Binding.Right)}",
-            1 or 2 => Pad.Active ? Button(keys, PadAction.Jump) : Key(keys, Binding.Jump),
-            3 or 7 => Pad.Active ? Button(keys, PadAction.Crouch) : Key(keys, Binding.Crouch),
-            4 => Pad.Active ? Button(keys, PadAction.Sprint) : Key(keys, Binding.Sprint),
-            5 => Pad.Active ? Button(keys, PadAction.Weapon) : Key(keys, Binding.Cane),
-            6 => Pad.Active ? Button(keys, PadAction.Weapon) : Key(keys, Binding.Blaster),
+            TutorialCourse.ViewStation => Pad.Active ? Button(keys, PadAction.View) : "",
+            JumpStation or SporeStation => Pad.Active ? Button(keys, PadAction.Jump) : Key(keys, Binding.Jump),
+            CrouchStation or TutorialCourse.DashStation => Pad.Active ? Button(keys, PadAction.Crouch) : Key(keys, Binding.Crouch),
+            SlideStation => Pad.Active ? Button(keys, PadAction.Sprint) : Key(keys, Binding.Sprint),
+            TutorialCourse.CaneStation => Pad.Active ? Button(keys, PadAction.Weapon) : Key(keys, Binding.Cane),
+            TutorialCourse.BlasterStation => Pad.Active ? Button(keys, PadAction.Weapon) : Key(keys, Binding.Blaster),
             _ => "",
         };
+
+        // The stations between the view's and the cane's, as the course orders them.
+        const int JumpStation = 2, SporeStation = 3, CrouchStation = 4, SlideStation = 5;
 
         static string Second(int station, PlayerSettings keys) => station switch
         {
             0 => Loc.T(Pad.Active ? "tutorial.control.right_stick" : "tutorial.control.mouse"),
-            4 => Pad.Active ? Button(keys, PadAction.Crouch) : Key(keys, Binding.Crouch),
-            5 or 6 => Pad.Active ? Button(keys, PadAction.Attack) : Loc.T("tutorial.control.click"),
+            SlideStation => Pad.Active ? Button(keys, PadAction.Crouch) : Key(keys, Binding.Crouch),
+            TutorialCourse.CaneStation or TutorialCourse.BlasterStation => Pad.Active ? Button(keys, PadAction.Attack) : Loc.T("tutorial.control.click"),
             _ => "",
         };
 

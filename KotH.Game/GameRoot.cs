@@ -406,11 +406,11 @@ namespace KotH.Client
             var course = new TutorialCourse(builder);
             simulation.Course = course;
             var reader = new PlayerInputReader { NetId = NetWorld.FirstPlayerId };
-            // Shots: KOTH_SHOT_TUTORIAL=station:N starts at station N's checkpoint, finish 5 m before the zone.
+            // Shots: KOTH_SHOT_TUTORIAL=station:N starts at station N's checkpoint, finish on the ledge before the zone.
             string shot = Environment.GetEnvironmentVariable("KOTH_SHOT_TUTORIAL");
             string from = shot?.StartsWith("station:", StringComparison.Ordinal) == true ? "Checkpoint" + shot.Substring(8) : "PlayerSpawn";
             Entity marker = builder.Find(from) ?? builder.Find("PlayerSpawn");
-            Vector3 at = shot == "finish" && builder.Zone is { } end ? end.Entity.Transform.Position + new Vector3(0f, -0.6f, 5f)
+            Vector3 at = shot == "finish" && builder.Zone is { } end ? end.Entity.Transform.Position + new Vector3(0f, 1.8f, 4.5f)
                                                                               : marker.Transform.Position;
             Entity player = builder.SpawnBody(WorldBuilder.PlayerBodyUrl, at, marker.Transform.Rotation, reader, new DamagePercent());
             player.Name = Loc.T("common.player");

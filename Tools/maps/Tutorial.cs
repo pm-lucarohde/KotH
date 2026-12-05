@@ -18,78 +18,86 @@ var markers = new List<(string Name, double X, double Y, double Z, double Yaw, (
 var discs = new List<(string Name, double X, double Y, double Z)>();
 
 const double Width = 3.0, Wide = 3.0, Shut = 4.6, Low = 1.1;
+// Added to every z from the view's station on (it came later, 10 m long).
+double Z0 = 0;
 // The catwalk from z0 to z1 (z1 further on), its top at y.
 void Walk(string name, double z0, double z1, double width = Width, double y = 0)
-    => boxes.Add(new Box(name, 0, y - 0.5, (z0 + z1) / 2, width, 1, Math.Abs(z1 - z0), "Floor", true));
+    => boxes.Add(new Box(name, 0, y - 0.5, (z0 + z1) / 2 + Z0, width, 1, Math.Abs(z1 - z0), "Floor", true));
 void Block(string name, double z, double depth, double bottom, double top, double width = Wide, string look = "Floor", double x = 0)
-    => boxes.Add(new Box(name, x, (bottom + top) / 2, z, width, top - bottom, depth, look, true));
+    => boxes.Add(new Box(name, x, (bottom + top) / 2, z + Z0, width, top - bottom, depth, look, true));
 void Mark(string name, double x, double y, double z, double sx = 0, double sy = 0, double sz = 0)
-    => markers.Add((name, x, y, z, 0, (sx, sy, sz)));
+    => markers.Add((name, x, y, z + Z0, 0, (sx, sy, sz)));
 // A checkpoint: where a fall in station i puts the body back, and where station i begins.
 void Checkpoint(int i, double z) => Mark("Checkpoint" + i, 0, 0.9, z);
 // A target facing back along the course, on a post down to the void; its collider carries DamagePercent.
 void Target(string name, double x, double y, double z)
 {
-    boxes.Add(new Box(name, x, y, z, 1.3, 1.3, 0.2, "Target", true, Hittable: true));
-    boxes.Add(new Box(name + "Post", x, (y - 0.65 - 8) / 2, z - 0.25, 0.25, y - 0.65 + 8, 0.25, "Rock", false));
-    discs.Add((name, x, y, z + 0.11));
+    boxes.Add(new Box(name, x, y, z + Z0, 1.3, 1.3, 0.2, "Target", true, Hittable: true));
+    boxes.Add(new Box(name + "Post", x, (y - 0.65 - 8) / 2, z + Z0 - 0.25, 0.25, y - 0.65 + 8, 0.25, "Rock", false));
+    discs.Add((name, x, y, z + Z0 + 0.11));
 }
 // A gate across the catwalk, opened by its station (TutorialCourse takes the collider out).
-void Gate(string name, double z, double height = Shut) => boxes.Add(new Box(name, 0, height / 2, z, Wide + 0.4, height, 0.5, "Gate", true));
+void Gate(string name, double z, double height = Shut) => boxes.Add(new Box(name, 0, height / 2, z + Z0, Wide + 0.4, height, 0.5, "Gate", true));
 
 // 0 Walk: start on a wider deck.
 Mark("PlayerSpawn", 0, 0.9, -2);
 Checkpoint(0, -2);
 Walk("Start", 2, -6, 4);
 Walk("Walk0", -6, -14);
-// 1 Jump: a block 1 m high.
+// 1 View: the third-person view tried once (mouse wheel or the pad's view button) opens the gate.
 Checkpoint(1, -14);
+Walk("WalkView", -14, -24);
+Gate("Gate1", -21);
+Z0 = -10;
+// 2 Jump: a block 1 m high.
+Checkpoint(2, -14);
 Walk("Walk1", -14, -28);
 Block("JumpBlock", -20, 1.0, 0, 1.0, Wide, "Obstacle");
-// 2 Spore jump: a wall 2.4 m high (one jump reaches 1.6 m and a step 0.45 m).
-Checkpoint(2, -28);
+// 3 Spore jump: a wall 2.4 m high (one jump reaches 1.6 m and a step 0.45 m).
+Checkpoint(3, -28);
 Walk("Walk2", -28, -42);
 Block("SporeWall", -35, 1.5, 0, 2.4, Wide, "Obstacle");
-// 3 Crouch: a slab 1.1 m up, shut above.
-Checkpoint(3, -42);
+// 4 Crouch: a slab 1.1 m up, shut above.
+Checkpoint(4, -42);
 Walk("Walk3", -42, -58);
 Block("CrouchSlab", -50, 4, Low, Shut, Wide, "Obstacle");
-// 4 Slide: a run-up, a low roof from 1.5 m before a 1.4 m gap, the deck beyond 0.8 m lower, two steps up.
+// 5 Slide: a run-up, a low roof from 1.5 m before a 1.4 m gap, the deck beyond 0.8 m lower, two steps up.
 // A slide carries over the edge (about 4 m from sprint speed); crouch walking stops at it (ledge guard).
-Checkpoint(4, -58);
+Checkpoint(5, -58);
 Walk("Walk4", -58, -73.5);
 Block("SlideRoof", -74.5, 5, Low, Shut, Wide, "Obstacle");
 Walk("SlideDeck", -74.9, -79, Width, -0.8);
 Block("SlideStep0", -79.3, 0.6, -1, -0.4, Width);
-// 5 Cane: a wider deck, a dummy at 60 %, a gate it opens.
+// 6 Cane: a wider deck, a dummy at 60 % (only the cane hits it), a gate it opens.
 Walk("Walk5a", -79.6, -86);
-Checkpoint(5, -82);
+Checkpoint(6, -82);
 Walk("CaneDeck", -86, -96, 5);
-Mark("Dummy5_0", 0, 0.9, -91);
+Mark("Dummy6_0", 0, 0.9, -91);
 Walk("Walk5b", -96, -104);
-Gate("Gate5", -98);
-// 6 Blaster: three targets beside and above the catwalk, a gate at the end.
-Checkpoint(6, -104);
+Gate("Gate6", -98);
+// 7 Blaster: three targets beside and above the catwalk, a gate at the end.
+Checkpoint(7, -104);
 Walk("BlasterDeck", -104, -110, 3.5);
 Walk("Walk6", -110, -134);
-Target("Target6_0", -4, 3, -116);
-Target("Target6_1", 5, 4.5, -122);
-Target("Target6_2", -3.5, 6, -128);
-Gate("Gate6", -132);
-// 7 Dash: stairs to a ledge 2.4 m up, three dummies on the deck below, a gate after it.
-Checkpoint(7, -134);
+Target("Target7_0", -4, 3, -116);
+Target("Target7_1", 5, 4.5, -122);
+Target("Target7_2", -3.5, 6, -128);
+Gate("Gate7", -132);
+// 8 Dash: stairs to a ledge 2.4 m up, three dummies on the deck below (only a dash hits them), a gate after it.
+Checkpoint(8, -134);
 Walk("Walk7", -134, -136);
 for (int s = 0; s < 6; s++)
     Block("Stair" + s, -136.3 - 0.6 * s, 0.6, -1, 0.4 * (s + 1), Width);
 Block("Ledge", -140.8, 2.4, -1, 2.4, Width);
 Walk("DashDeck", -142, -151, 6);
-Mark("Dummy7_0", -1.2, 0.9, -144.5);
-Mark("Dummy7_1", 1.2, 0.9, -144.5);
-Mark("Dummy7_2", 0, 0.9, -146);
+Mark("Dummy8_0", -1.2, 0.9, -144.5);
+Mark("Dummy8_1", 1.2, 0.9, -144.5);
+Mark("Dummy8_2", 0, 0.9, -146);
 Walk("Walk7b", -151, -160);
-Gate("Gate7", -153);
-// 8 Parkour on time: every technique once, then the zone taken alone (3 s), the countdown from the arch on.
-Checkpoint(8, -156);
+Gate("Gate8", -153);
+// 9 Parkour on time: every technique once, then the zone taken alone (3 s), the countdown from the arch on.
+// The zone's two dummies stand in it (Luca): it counts once a dash has thrown them out.
+Checkpoint(9, -156);
 Mark("ParkourStart", 0, 0, -158);
 Block("ArchLeft", -158, 0.6, 0, 3.6, 0.5, "Rock", -1.6);
 Block("ArchRight", -158, 0.6, 0, 3.6, 0.5, "Rock", 1.6);
@@ -103,16 +111,17 @@ Walk("ParkourDeck", -189.9, -194, Width, -0.8);
 Block("ParkourStep0", -194.3, 0.6, -1, -0.4, Width);
 Walk("ParkourStep1", -194.6, -196);
 Walk("Bridge", -196, -206, 1.2);
-Mark("Dummy8_0", 0, 0.9, -201);
+Mark("Dummy9_0", 0, 0.9, -201);
 Walk("Walk8b", -206, -216);
-Target("Target8_0", -4, 3, -208);
-Target("Target8_1", 4, 3.5, -210);
-Gate("Gate8", -213);
+Target("Target9_0", -4, 3, -208);
+Target("Target9_1", 4, 3.5, -210);
+Gate("Gate9", -213);
 Block("FinalWall", -216.75, 1.5, -1, 2.4, Width, "Obstacle");
 Block("FinalLedge", -218.5, 2, -1, 2.4, Width);
 Walk("FinalDeck", -219.5, -234, 5);
-Mark("Dummy8_1", -1.2, 0.9, -223);
-Mark("Dummy8_2", 1.2, 0.9, -223);
+Mark("Dummy9_1", -1.2, 0.9, -223);
+Mark("Dummy9_2", 1.2, 0.9, -223);
+double ZoneZ = -223 + Z0;
 
 WriteAssets();
 WriteCollision();
@@ -245,7 +254,7 @@ void WriteCollision()
     // The parkour's zone on the final deck, drawn as a round's (ZoneVisual); the course, not a HillMatch, rules it.
     string zone = Id("m/CaptureZone");
     roots.Add(zone);
-    parts.Append(EntityHead(zone, "CaptureZone", "m/CaptureZone", 0, 1.5, -229.5, 0, (1, 1, 1)));
+    parts.Append(EntityHead(zone, "CaptureZone", "m/CaptureZone", 0, 1.5, ZoneZ, 0, (1, 1, 1)));
     parts.Append($$"""
                     {{Key("m/CaptureZone/z")}}: !KotH.CaptureZone
                         Id: {{Id("m/CaptureZone/zone")}}
@@ -271,7 +280,8 @@ void WriteVisual()
             _ => FloorCube + ":Tutorial/Models/FloorCube",
         };
         string name = b.Look == "Gate" || b.Look == "Target" ? b.Name + "Visual" : b.Name;
-        children.Add(Visual(parts, "v/" + b.Name, name, b.X, b.Y, b.Z, (b.SX, b.SY, b.SZ), model, 0));
+        // Gates go away: not baked (lightmap, static sun map, voxels) and no shadow, else it stays (Luca).
+        children.Add(Visual(parts, "v/" + b.Name, name, b.X, b.Y, b.Z, (b.SX, b.SY, b.SZ), model, 0, baked: b.Look != "Gate"));
     }
     // The targets' faces: a red disc, a white ring, a red bull's eye, turned to face +Z.
     foreach (var d in discs)
@@ -303,7 +313,7 @@ void WriteVisual()
 }
 
 // One entity with a model, as a child of the visual root; returns its transform's id.
-string Visual(StringBuilder parts, string key, string name, double x, double y, double z, (double X, double Y, double Z) scale, string model, double pitch)
+string Visual(StringBuilder parts, string key, string name, double x, double y, double z, (double X, double Y, double Z) scale, string model, double pitch, bool baked = true)
 {
     string transform = Id(key + "/t");
     double s = Math.Sin(pitch * Math.PI / 360), c = Math.Cos(pitch * Math.PI / 360);
@@ -322,7 +332,8 @@ string Visual(StringBuilder parts, string key, string name, double x, double y, 
                         Id: {{Id(key + "/m")}}
                         Model: {{model}}
                         Materials: {}
-                        RenderGroup: Group3
+                        RenderGroup: {{(baked ? "Group3" : "Group0")}}
+                        IsShadowCaster: {{(baked ? "true" : "false")}}
 
 """);
     return transform;
@@ -354,7 +365,7 @@ string GiEntity(string transform) => $$"""
                 Components:
                     {{Key("v/GI/tk")}}: !TransformComponent
                         Id: {{transform}}
-                        Position: {{Vec(0, 40, -118)}}
+                        Position: {{Vec(0, 40, -123)}}
                         Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
                         Scale: {{Vec(1, 1, 1)}}
                         Children: {}

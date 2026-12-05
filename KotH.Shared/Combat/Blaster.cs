@@ -201,7 +201,7 @@ namespace KotH.Shared.Combat
             LastImpactPoint = hit.Point;
 
             DamagePercent target = MeleeAttack.FindInParents(hit.Collider.Entity);
-            if (target == null)
+            if (target == null || !target.Takes(HitKind.Spore))
                 return;
 
             HitCount++;

@@ -48,6 +48,8 @@ namespace KotH.Probes.Probes
             Idle(60);
             Log($"[tutorial] start at {motor.Position}, station {course.Station}");
 
+            Techniques();
+            View();
             Jump();
             SporeJump();
             Crouch();
@@ -125,21 +127,54 @@ namespace KotH.Probes.Probes
             }
         }
 
-        void Jump()
+        // Each dummy and target takes only its station's technique (Luca): the dash's and the zone's
+        // dummies a dash, the cane's and the parkour bridge's the cane, the targets a spore.
+        void Techniques()
+        {
+            var wrong = new System.Text.StringBuilder();
+            foreach (SimulationBody b in world.Simulation.Bodies)
+                if (b != body)
+                {
+                    bool zone = b.Entity.Name is "Dummy 9.1" or "Dummy 9.2";
+                    HitKind want = b.Entity.Name.StartsWith("Dummy 8.", StringComparison.Ordinal) || zone ? HitKind.Dash : HitKind.Melee;
+                    if (b.Entity.Get<DamagePercent>().OnlyFrom != want)
+                        wrong.Append($" {b.Entity.Name}: {b.Entity.Get<DamagePercent>().OnlyFrom}");
+                }
+            for (int i = 0; i < TutorialCourse.Stations; i++)
+                foreach (DamagePercent t in course.Targets(i))
+                    if (t.OnlyFrom != HitKind.Spore)
+                        wrong.Append($" {t.Entity.Name}: {t.OnlyFrom}");
+            Check("each dummy and target takes only its technique", wrong.Length == 0, wrong.Length == 0 ? "all" : wrong.ToString());
+        }
+
+        // The view's gate: shut until the client reports the third-person view.
+        void View()
         {
             At(1);
+            Vector3 gate = world.Find("Gate1").Transform.Position;
+            bool shut = WalkTo(gate.Z - 1f, 300, Walk());
+            Check("view: the gate stops", !shut && !course.IsOpen(TutorialCourse.ViewStation), $"z {motor.Position.Z:F2}");
+            course.ViewSwitched();
+            Idle(2);
+            bool through = WalkTo(gate.Z - 1f, 300, Walk());
+            Check("view: the third-person view opens the gate", course.IsOpen(TutorialCourse.ViewStation) && through, $"z {motor.Position.Z:F2}");
+        }
+
+        void Jump()
+        {
+            At(2);
             Vector3 block = world.Find("JumpBlock").Transform.Position;
             bool walked = WalkTo(block.Z - 1f, 200, Walk());
             Check("jump block: walking stops", !walked, $"z {motor.Position.Z:F2} before the block at {block.Z}");
             JumpOn(false, 40);
             bool over = WalkTo(block.Z - 2f, 120, Walk());
             Check("jump block: a jump goes over", over, $"z {motor.Position.Z:F2}");
-            Check("station 1 reached", course.Station >= 1, $"station {course.Station}");
+            Check("station 2 reached", course.Station >= 2, $"station {course.Station}");
         }
 
         void SporeJump()
         {
-            At(2);
+            At(3);
             Vector3 wall = world.Find("SporeWall").Transform.Position;
             WalkTo(wall.Z - 2f, 200, Walk());
             JumpOn(false, 40);
@@ -153,7 +188,7 @@ namespace KotH.Probes.Probes
 
         void Crouch()
         {
-            At(3);
+            At(4);
             Vector3 slab = world.Find("CrouchSlab").Transform.Position;
             bool standing = WalkTo(slab.Z - 2.5f, 300, Walk());
             Check("crouch slab: standing stops", !standing, $"z {motor.Position.Z:F2}");
@@ -168,11 +203,11 @@ namespace KotH.Probes.Probes
             Vector3 deck = world.Find("SlideDeck").Transform.Position;
             float roofFront = roof.Z + 2.5f, deckFront = deck.Z + 2.05f;
 
-            At(4);
+            At(5);
             bool standing = WalkTo(roofFront - 1f, 300, Walk(sprint: true));
             Check("slide: standing stops at the roof", !standing, $"z {motor.Position.Z:F2}");
 
-            At(4);
+            At(5);
             bool crawled = WalkTo(deckFront - 0.5f, 600, Walk(crouch: true));
             Check("slide: crouch walking stops at the gap", !crawled && motor.Position.Y > -1f,
                   $"z {motor.Position.Z:F2}, y {motor.Position.Y:F2}");
@@ -183,7 +218,7 @@ namespace KotH.Probes.Probes
             bool hopped = WalkTo(deckFront - 0.5f, 60, Walk(crouch: true)) && motor.Position.Y > -1.5f;
             Check("slide: a crouched hop does not cross", !hopped, $"z {motor.Position.Z:F2}, y {motor.Position.Y:F2}");
 
-            At(4);
+            At(5);
             WalkTo(roofFront + 1f, 300, Walk(sprint: true));
             MoveInput press = Walk(sprint: true, crouch: true);
             press.CrouchPressed = true;
@@ -203,7 +238,7 @@ namespace KotH.Probes.Probes
 
         void Fall()
         {
-            At(4);
+            At(5);
             int before = course.Station;
             var aside = new MoveInput { Yaw = Forward, Move = new Vector2(1f, 0f) };
             bool back = false;
@@ -227,13 +262,19 @@ namespace KotH.Probes.Probes
 
         void Cane()
         {
-            At(5);
-            Vector3 gate = world.Find("Gate5").Transform.Position;
+            At(6);
+            Vector3 gate = world.Find("Gate6").Transform.Position;
             bool shut = WalkTo(gate.Z - 1f, 400, Walk());
             Check("cane: the gate stops", !shut && !course.IsOpen(TutorialCourse.CaneStation), $"z {motor.Position.Z:F2}");
 
-            At(5);
+            // A spore passes the cane's dummy by.
+            At(6);
             SimulationBody dummy = Dummy(TutorialCourse.CaneStation);
+            Shoot(dummy.Motor.BodyCenter);
+            Check("cane: a spore does not count", dummy.Entity.Get<DamagePercent>().LastHitTick < 0 && !course.IsOpen(TutorialCourse.CaneStation),
+                  $"hit tick {dummy.Entity.Get<DamagePercent>().LastHitTick}, {blaster.ShotCount} shots");
+
+            At(6);
             for (int t = 0; t < 300 && Vector3.Distance(motor.Position, dummy.Motor.Position) > 2f; t++)
             {
                 MoveInput m = Look(motor.EyePosition, dummy.Motor.Position);
@@ -261,24 +302,15 @@ namespace KotH.Probes.Probes
 
         void BlasterTargets()
         {
-            At(6);
-            WalkTo(world.Find("Checkpoint6").Transform.Position.Z - 2f, 100, Walk());
+            At(7);
+            WalkTo(world.Find("Checkpoint7").Transform.Position.Z - 2f, 100, Walk());
             Idle(10);
             var targets = course.Targets(TutorialCourse.BlasterStation);
             for (int i = 0; i < targets.Count; i++)
             {
                 Vector3 at = targets[i].Entity.Transform.Position;
-                Vector3 eye = motor.EyePosition;
-                float d = Vector3.Distance(eye, at), fly = d / blaster.Speed;
-                MoveInput aim = Look(eye, at + new Vector3(0f, 0.5f * 9.81f * fly * fly, 0f));
-                aim.Blaster = true;
-                for (int t = 0; t < 30; t++)
-                    Step(aim);
-                aim.AttackPresses = 1;
-                Step(aim);
-                aim.AttackPresses = 0;
-                for (int t = 0; t < 30; t++)
-                    Step(aim);
+                float d = Vector3.Distance(motor.EyePosition, at);
+                Shoot(at);
                 Check($"blaster: target {i} hit", targets[i].LastHitTick >= 0, $"{d:F1} m, {blaster.State.Shots} shots left");
             }
             Check("blaster: the gate opens", course.IsOpen(TutorialCourse.BlasterStation), $"{course.TargetsHit(TutorialCourse.BlasterStation)} hit");
@@ -286,9 +318,39 @@ namespace KotH.Probes.Probes
             Step(back);
         }
 
+        // A shot with the blaster drawn, aimed over the spore's drop.
+        void Shoot(Vector3 at)
+        {
+            Vector3 eye = motor.EyePosition;
+            float d = Vector3.Distance(eye, at), fly = d / blaster.Speed;
+            MoveInput aim = Look(eye, at + new Vector3(0f, 0.5f * 9.81f * fly * fly, 0f));
+            aim.Blaster = true;
+            for (int t = 0; t < 30; t++)
+                Step(aim);
+            aim.AttackPresses = 1;
+            Step(aim);
+            aim.AttackPresses = 0;
+            for (int t = 0; t < 30; t++)
+                Step(aim);
+        }
+
         void DashDown()
         {
-            At(7);
+            // The cane passes the dash's dummies by.
+            SimulationBody target = Dummy(TutorialCourse.DashStation);
+            Vector3 near = target.Motor.Position + new Vector3(0f, 0f, 1.5f);
+            body.PlaceAt(near, Forward);
+            Idle(20);
+            MoveInput swing = Look(motor.EyePosition, target.Motor.BodyCenter);
+            for (int t = 0; t < 30; t++)
+                Step(swing);
+            swing.AttackPresses = 1;
+            Step(swing);
+            Idle(20);
+            Check("dash: the cane does not count", target.Entity.Get<DamagePercent>().LastHitTick < 0,
+                  $"hit tick {target.Entity.Get<DamagePercent>().LastHitTick}, {Vector3.Distance(motor.Position, target.Motor.Position):F2} m");
+
+            At(8);
             Vector3 ledge = world.Find("Ledge").Transform.Position;
             bool up = WalkTo(ledge.Z, 300, Walk());
             Check("dash: the stairs lead up", up && motor.Position.Y > 2.4f, $"y {motor.Position.Y:F2}");
@@ -313,7 +375,7 @@ namespace KotH.Probes.Probes
 
         void Parkour()
         {
-            At(8);
+            At(9);
             Vector3 jump = world.Find("ParkourJump").Transform.Position, wall = world.Find("ParkourWall").Transform.Position;
             Vector3 slab = world.Find("ParkourSlab").Transform.Position, roof = world.Find("ParkourRoof").Transform.Position;
             WalkTo(jump.Z - 1f, 100, Walk());
@@ -356,6 +418,7 @@ namespace KotH.Probes.Probes
             Idle(course.CaptureTicks + 10);
             Check("parkour: the zone wants the dummies dashed first", course.InZone && course.ZoneLocked && course.ZoneTicks == 0 && !course.Finished,
                   $"in {course.InZone}, locked {course.ZoneLocked}, {course.ZoneTicks} ticks");
+            Check("parkour: the dummies stand in the zone", course.ZoneContested, $"contested {course.ZoneContested}");
             Vector3 ledge = world.Find("FinalLedge").Transform.Position;
             body.PlaceAt(new Vector3(0f, 3.3f, ledge.Z + 0.6f), Forward);
             Idle(10);
@@ -373,13 +436,13 @@ namespace KotH.Probes.Probes
             Idle(40);
             Check("parkour: a dash into the dummies unlocks the zone", dash.HitCount > hits && !course.ZoneLocked,
                   $"{dash.HitCount - hits} hits, locked {course.ZoneLocked}, at {motor.Position}");
+            Idle(120);
+            Check("parkour: the dashed dummies stay out of the zone", !course.ZoneContested, $"contested {course.ZoneContested}");
 
-            // Then the zone (the dash may land in it: out first), taken alone in 3 s; out of it the count is lost.
+            // Then the zone (the dash lands beyond it: back into it), taken alone in 3 s; out of it the count is lost.
             var back = new MoveInput { Yaw = Forward, Move = new Vector2(0f, -1f) };
-            for (int t = 0; t < 200 && course.InZone; t++)
+            for (int t = 0; t < 200 && motor.Position.Z < zone.Z; t++)
                 Step(back);
-            Idle(5);
-            WalkTo(zone.Z, 200, Walk());
             Idle(40);
             Check("parkour: a second in the zone is not enough", course.InZone && course.ZoneTicks > 0 && !course.Finished,
                   $"in {course.InZone}, {course.ZoneTicks} of {course.CaptureTicks} ticks");

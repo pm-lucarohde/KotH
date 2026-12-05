@@ -140,7 +140,7 @@ namespace KotH.Shared.Combat
                 SimulationBody body = bodies[i];
                 PlayerMotor victim = body.Motor;
                 DamagePercent target = body.Entity.Get<DamagePercent>();
-                if (victim == motor || body.IsParked || body.IsOut || target == null)
+                if (victim == motor || body.IsParked || body.IsOut || target == null || !target.Takes(HitKind.Dash))
                     continue;
 
                 // The nearest point of the body's axis, ends rounded by its radius.

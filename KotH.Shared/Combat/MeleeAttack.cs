@@ -126,7 +126,7 @@ namespace KotH.Shared.Combat
                 return;
 
             DamagePercent target = FindInParents(hit.Collider.Entity);
-            if (target == null)
+            if (target == null || !target.Takes(HitKind.Melee))
                 return;
 
             // Counted even at the cap: the ray did connect. Otherwise a

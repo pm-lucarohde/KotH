@@ -1,3 +1,4 @@
+using KotH.Shared.Match;
 using KotH.Shared.Mathematics;
 using Stride.Core;
 using Stride.Core.Mathematics;
@@ -44,6 +45,12 @@ namespace KotH.Shared.Combat
         /// zero when unknown. For the hit effect only, like LastHitTick.
         /// </summary>
         [DataMemberIgnore] public Vector3 LastHitAt { get; set; }
+
+        /// <summary>Set: only this kind of hit counts, every other passes by (the tutorial's stations teach
+        /// one each). Not part of the state; null in a round.</summary>
+        [DataMemberIgnore] public HitKind? OnlyFrom { get; set; }
+
+        public bool Takes(HitKind kind) => OnlyFrom == null || OnlyFrom == kind;
 
         /// <summary>Charges the body up. Returns whether the value actually moved - at
         /// the cap the answer is false, and that is the place where "nothing happens

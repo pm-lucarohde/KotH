@@ -15,9 +15,9 @@ namespace KotH.Shared.Match
     /// markers by name; one player, offline, nothing in a snapshot; gates change in SyncGates, on the game thread.</summary>
     public sealed class TutorialCourse
     {
-        /// <summary>Walk, jump, spore jump, crouch, slide, cane, blaster, dash, parkour.</summary>
-        public const int Stations = 9;
-        public const int CaneStation = 5, BlasterStation = 6, DashStation = 7, ParkourStation = 8;
+        /// <summary>Walk, view, jump, spore jump, crouch, slide, cane, blaster, dash, parkour.</summary>
+        public const int Stations = 10;
+        public const int ViewStation = 1, CaneStation = 6, BlasterStation = 7, DashStation = 8, ParkourStation = 9;
 
         /// <summary>The parkour's time, in ticks (30 s, Luca), the zone's capture included.</summary>
         public const int ParkourTicks = 30 * 40;
@@ -46,7 +46,7 @@ namespace KotH.Shared.Match
         readonly int captureTicks;
         SimulationBody player;
         int dashHitsAtEntry, dashHitsSeen, retries;
-        bool retryWanted;
+        bool retryWanted, viewSwitched;
         // Per dummy: one after the parkour's gate (before the zone), and whether a dash has hit it this run.
         bool[] beforeZone = Array.Empty<bool>(), dashed = Array.Empty<bool>();
 
@@ -84,7 +84,7 @@ namespace KotH.Shared.Match
         public int TicksLeft { get; private set; } = ParkourTicks;
 
         /// <summary>Ticks the player has stood in the zone alone (it is taken at CaptureTicks); a dummy in it
-        /// too: contested, the count stops; leaving it starts the count over.</summary>
+        /// (ZoneContested, also with the player outside): the count stops; leaving it starts the count over.</summary>
         public int ZoneTicks { get; private set; }
         public int CaptureTicks => captureTicks;
         public bool InZone { get; private set; }
@@ -113,7 +113,10 @@ namespace KotH.Shared.Match
                 gates[i] = builder.Find("Gate" + i);
                 targets[i] = new List<DamagePercent>();
                 for (int k = 0; builder.Find($"Target{i}_{k}") is { } target; k++)
+                {
                     targets[i].Add(target.Get<DamagePercent>());
+                    target.Get<DamagePercent>().OnlyFrom = HitKind.Spore;
+                }
             }
             parkourZ = builder.Find("ParkourStart")?.Transform.Position.Z ?? float.NegativeInfinity;
             // An unturned box, as the generator writes it.
@@ -125,7 +128,8 @@ namespace KotH.Shared.Match
             }
         }
 
-        /// <summary>The dummies at their markers (Dummy{station}_{n}), charged to DummyPercent.</summary>
+        /// <summary>The dummies at their markers (Dummy{station}_{n}), charged to DummyPercent; each takes only its
+        /// station's technique (Luca): the dash's and the zone's a dash, the others the cane.</summary>
         public void SpawnDummies()
         {
             for (int i = 0; i < Stations; i++)
@@ -140,8 +144,16 @@ namespace KotH.Shared.Match
             dashed = new bool[dummies.Count];
             Entity last = gates[ParkourStation];
             for (int i = 0; i < dummies.Count; i++)
+            {
                 beforeZone[i] = dummies[i].Station == ParkourStation && last != null && dummies[i].At.Z < last.Transform.Position.Z;
+                dummies[i].Body.Entity.Get<DamagePercent>().OnlyFrom =
+                    dummies[i].Station == DashStation || beforeZone[i] ? HitKind.Dash : HitKind.Melee;
+            }
         }
+
+        /// <summary>The player switched to the third-person view (the client's camera): opens the view's gate.
+        /// On the game thread between ticks, like SyncGates.</summary>
+        public void ViewSwitched() => viewSwitched = true;
 
         /// <summary>The parkour again from its start (the result card's button); done in the next tick.</summary>
         public void Retry() => retryWanted = true;
@@ -163,10 +175,13 @@ namespace KotH.Shared.Match
 
             // Fallen dummies back to their places, and those come to rest away from them (a dash throws
             // them onto the next station's path), charged as before, a hit still counted; not onto the
-            // player standing there, unless one has fallen far.
+            // player standing there, unless one has fallen far. The zone's stay out once dashed, till a retry.
             Vector3 at = player.Motor.Position;
-            foreach (var d in dummies)
+            for (int i = 0; i < dummies.Count; i++)
             {
+                var d = dummies[i];
+                if (dashed[i] && (Running || Finished))
+                    continue;
                 Vector3 p = d.Body.Motor.Position;
                 bool away = Flat(p, d.At) > StrayDistance * StrayDistance && d.Body.Motor.IsGrounded;
                 bool clear = Flat(at, d.At) > ClearDistance * ClearDistance || p.Y < FallBelow * 16f;
@@ -201,9 +216,11 @@ namespace KotH.Shared.Match
             Time(at, tick);
         }
 
-        // Station tasks: the cane's dummy hit, every target hit, a dash that hit.
+        // Station tasks: the third-person view tried, the cane's dummy hit, every target hit, a dash that hit.
         void Open(int tick)
         {
+            if (viewSwitched)
+                Unlock(ViewStation, tick);
             foreach (var d in dummies)
                 if (d.Station == CaneStation && d.Body.Entity.Get<DamagePercent>().LastHitTick >= 0)
                     Unlock(CaneStation, tick);
@@ -265,9 +282,10 @@ namespace KotH.Shared.Match
             }
             dashHitsSeen = hits;
             InZone = Inside(zone, at);
+            // The zone's dummies stand in it (Luca): it counts only once they are dashed out.
             ZoneContested = false;
             foreach (var d in dummies)
-                ZoneContested |= InZone && Inside(zone, d.Body.Motor.Position);
+                ZoneContested |= Inside(zone, d.Body.Motor.Position);
             ZoneTicks = InZone && !ZoneContested && !ZoneLocked ? ZoneTicks + 1 : InZone ? ZoneTicks : 0;
             if (ZoneTicks >= captureTicks)
             {
