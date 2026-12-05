@@ -1,7 +1,7 @@
 #!/usr/bin/env -S dotnet run
-// Map "Pyramid" after the KotH map koth_map_minecraftinfinity (used with its author's permission): a step pyramid
-// in a walled garden, measured from the schematic (PyramidSource.txt, 1 m across, 0.8 m high). Writes Pyramid.glb
-// and KotH.Shared/Resources/Maps/PyramidTerrain.bin, and the far trees' TreeImpostors(Normal).png.
+// Map "Pyramid" after the KotH map koth_map_minecraftinfinity (used with its author's permission): a Mexican Maya
+// step pyramid in a walled garden, keeping the source's layout (PyramidSource.txt, 1 m across, 0.8 m high) and
+// old collision hulls. Writes Pyramid.glb, PyramidTerrain.bin and the far trees' TreeImpostors(Normal).png.
 //   dotnet run Tools/maps/Pyramid.cs   then Tools/maps/MapUV --map Pyramid
 #:project ../../KotH.MapFormat/KotH.MapFormat.csproj
 #:include ArenaShapes.cs
@@ -40,13 +40,16 @@ string[] Section(string name)
     return [.. source.Skip(at + 1).TakeWhile(l => !l.StartsWith('['))];
 }
 
-// A box from (x0, y0, z0) to (x1, y1, z1), its upright edges cut by c.
+// A box from (x0, y0, z0) to (x1, y1, z1), its upright edges cut by c (c = 0: crisp 12-triangle box).
 void Box(string material, double x0, double x1, double y0, double y1, double z0, double z1, bool solid = true, double c = 0,
-         (double, double, double, double)? colour = null)
+         (double, double, double, double)? colour = null, double shade = 1.0)
 {
     double dx = x1 - x0, dz = z1 - z0;
+    (double U, double V)[] sec = c > 1e-6
+        ? [.. chunky(dz, dx, c).Select(p => (p.U, p.V - dx / 2))]
+        : [(-dz / 2, -dx / 2), (dz / 2, -dx / 2), (dz / 2, dx / 2), (-dz / 2, dx / 2)];
     arena.Bar(material, new V3((x0 + x1) / 2, y0, (z0 + z1) / 2), new V3((x0 + x1) / 2, y1, (z0 + z1) / 2),
-              [.. chunky(dz, dx, c).Select(p => (p.U, p.V - dx / 2))], solid, up: new V3(1, 0, 0), colour: colour);
+              sec, solid, up: new V3(1, 0, 0), colour: colour, shade: shade);
 }
 
 // ---- the garden's ground: a height field over the block columns, grass, podzol, paths and cobbles as the
@@ -170,20 +173,34 @@ var heights = new Dictionary<(int, int), double>();
         arena.Triangle(water, a, a + 3, a + 2, false);
     }
 }
-// The spawns' gold plates (the grass lamps were removed per Luca).
+// Maya architecture materials; Arena.Hull keeps the old collision wherever finer Maya shapes replace boxes.
+const string Stone = "MayaLimestone", Carved = "MayaCarved", Stucco = "MayaStucco",
+             Basalt = "MayaBasalt", Floor = "MayaFlagstone", Jade = "MayaJade", Gold = "MayaGold",
+             Hull = Arena.Hull;
+
+// The spawns' Maya sun medallions (carved stone rim, hammered gold disc, jade heart).
 for (int z = -48; z <= 48; z++)
     for (int x = -48; x <= 50; x++)
         if (Cell(x, z) == 'G')
-            arena.Lathe("Sandstone", [(0, 0.0), (0.47, 0.0), (0.45, 0.02), (0, 0.02)], false, x, z, chord: 0.1, least: 16);
+        {
+            arena.Lathe(Carved, [(0.28, 0.0), (0.47, 0.0), (0.45, 0.02), (0.28, 0.02)], false, x, z, chord: 0.14, least: 12);
+            arena.Lathe(Gold, [(0.11, 0.0), (0.28, 0.0), (0.28, 0.022), (0.11, 0.022)], false, x, z, chord: 0.14, least: 12);
+            arena.Lathe(Jade, [(0, 0.0), (0.11, 0.0), (0.10, 0.025), (0, 0.025)], false, x, z, chord: 0.14, least: 8);
+        }
 
 // ---- the four faces, each the same: f its outward direction (x, z); a point d out along it, a across it, y up ----
 (int X, int Z)[] faces = [(0, -1), (1, 0), (0, 1), (-1, 0)];
 V3 At((int X, int Z) f, double d, double a, double y) => new(f.X * d - f.Z * a, y, f.Z * d + f.X * a);
-void FaceBox((int X, int Z) f, string material, double d0, double d1, double a0, double a1, double y0, double y1, bool solid = true, double c = 0)
+void FaceBox((int X, int Z) f, string material, double d0, double d1, double a0, double a1, double y0, double y1,
+             bool solid = true, double c = 0, double shade = 1.0)
 {
     V3 p = At(f, d0, a0, 0), q = At(f, d1, a1, 0);
-    Box(material, Math.Min(p.X, q.X), Math.Max(p.X, q.X), y0, y1, Math.Min(p.Z, q.Z), Math.Max(p.Z, q.Z), solid, c);
+    Box(material, Math.Min(p.X, q.X), Math.Max(p.X, q.X), y0, y1, Math.Min(p.Z, q.Z), Math.Max(p.Z, q.Z), solid, c, shade: shade);
 }
+// A convex (d, y) profile swept along face f from a0 to a1 (a0 < a1); 12 tris for a 4-point talud slope.
+void FaceProfile((int X, int Z) f, string material, (double D, double Y)[] sec, double a0, double a1,
+                 bool solid = false, double shade = 1.0)
+    => arena.Bar(material, At(f, 0, a0, 0), At(f, 0, a1, 0), sec, solid, shade: shade);
 // What is left of a0..a1 across a face once the cuts are taken out.
 List<(double A0, double A1)> Spans(double a0, double a1, (double Lo, double Hi)[] cuts)
 {
@@ -201,78 +218,191 @@ List<(double A0, double A1)> Spans(double a0, double a1, (double Lo, double Hi)[
 }
 // A square ring between half widths inner and outer: each face's strip takes the corner on its right, so none
 // overlap; cut(f) leaves spans across a face open.
-void Ring(string material, double inner, double outer, double y0, double y1, Func<(int X, int Z), (double, double)[]> cut = null)
+void Ring(string material, double inner, double outer, double y0, double y1, Func<(int X, int Z), (double, double)[]> cut = null,
+          bool solid = true, double shade = 1.0)
 {
     foreach (var f in faces)
         foreach (var (a0, a1) in Spans(-inner, outer, cut?.Invoke(f) ?? []))
-            FaceBox(f, material, inner, outer, a0, a1, y0, y1);
+            FaceBox(f, material, inner, outer, a0, a1, y0, y1, solid: solid, shade: shade);
 }
-void Square(string material, double half, double y0, double y1) => Box(material, -half, half, y0, y1, -half, half);
-// A light cornice round a tier's top edge at half width e, standing out 7 cm (seen only: walking stays as it was).
-void Cornice(double e, double top, Func<(int X, int Z), (double, double)[]> cut = null)
+void Square(string material, double half, double y0, double y1, bool solid = true, double shade = 1.0)
+    => Box(material, -half, half, y0, y1, -half, half, solid: solid, shade: shade);
+
+// Maya talud-tablero cladding on a 0.8 m tier at half width e: battered limestone base, recessed frieze
+// (red stucco on accent tiers), overhanging carved apron cornice, and stepped corner pilasters. Visual only.
+void MayaTier(double e, double top, bool accent, Func<(int X, int Z), (double, double)[]> cut = null)
 {
+    double y0 = top - Rise, yMid = y0 + 0.42, yTop = y0 + 0.60;
     foreach (var f in faces)
-        foreach (var (a0, a1) in Spans(-e, e + 0.07, cut?.Invoke(f) ?? []))
-            FaceBox(f, "Smooth", e, e + 0.07, a0, a1, top - 0.16, top, solid: false);
-}
-// A column on the floor at (x, z): plinth and capital of light stone, the shaft of material.
-void Column(double x, double z, double bottom, double top, double r, string shaft)
-{
-    // One count of sides for all three (Luca: the shaft got 14, base and capital 15 from their wider rims, and
-    // their rings missed each other by slits one saw the sky through).
-    double w = r + 0.12;
-    int sides = Math.Max(14, (int)Math.Ceiling(2 * Math.PI * w / 0.2));
-    arena.Lathe("Quartz", [(w, bottom), (w, bottom + 0.2), (r + 0.06, bottom + 0.3), (r, bottom + 0.38)], true, x, z, chord: 0.2, least: sides);
-    arena.Lathe(shaft, [(r, bottom + 0.38), (r, top - 0.38)], true, x, z, chord: 0.2, least: sides);
-    arena.Lathe("Quartz", [(r, top - 0.38), (r + 0.06, top - 0.3), (w, top - 0.2), (w, top), (0, top)], true, x, z, chord: 0.2, least: sides);
+        foreach (var (a0, a1) in Spans(-e, e, cut?.Invoke(f) ?? []))
+        {
+            FaceProfile(f, Stone, [(e, y0), (e + 0.12, y0), (e + 0.05, yMid), (e, yMid)], a0, a1);
+            FaceBox(f, accent ? Stucco : Stone, e, e + 0.05, a0, a1, yMid, yTop, solid: false, shade: accent ? 0.90 : 0.96);
+            FaceProfile(f, Carved, [(e, yTop), (e + 0.06, yTop), (e + 0.14, top - 0.04), (e + 0.11, top), (e, top)], a0, a1);
+        }
+    foreach (int sx in new[] { -1, 1 })
+        foreach (int sz in new[] { -1, 1 })
+        {
+            double x0 = sx > 0 ? e : -(e + 0.14), x1 = sx > 0 ? e + 0.14 : -e;
+            double z0 = sz > 0 ? e : -(e + 0.14), z1 = sz > 0 ? e + 0.14 : -e;
+            Box(Carved, x0, x1, y0, top, z0, z1, solid: false);
+        }
 }
 
-// ---- the ring wall: cobbles from the ground to 7.2 m, open where the four shrines' stone backs stand in it ----
+// Square Maya temple pier at (x, z): stepped plinth, carved limestone shaft, red stucco necking band and
+// stepped corbel capital; keeps an 8-sided collision hull matching the old round column.
+void MayaPier(double x, double z, double bottom, double top, double r, bool stuccoNeck = true)
+{
+    arena.Lathe(Hull, [(r, bottom), (r, top)], true, x, z, chord: 0.3, least: 8);
+    double w = r + 0.12, m = r + 0.06;
+    Box(Carved, x - w, x + w, bottom, bottom + 0.22, z - w, z + w, solid: false);
+    Box(Stone, x - r, x + r, bottom + 0.22, top - (stuccoNeck ? 0.44 : 0.30), z - r, z + r, solid: false);
+    if (stuccoNeck)
+        Box(Stucco, x - r + 0.02, x + r - 0.02, top - 0.44, top - 0.30, z - r + 0.02, z + r - 0.02, solid: false, shade: 0.90);
+    Box(Carved, x - m, x + m, top - 0.30, top - 0.16, z - m, z + m, solid: false);
+    Box(Carved, x - w, x + w, top - 0.16, top, z - w, z + w, solid: false);
+}
+
+// Ceremonial Maya stone brazier (low-poly 8-sided basalt bowl, hammered gold rim and glowing flame).
+void Brazier(double x, double z, double y, double s = 1.0)
+{
+    arena.Lathe(Basalt, [(0, y), (0.28 * s, y), (0.22 * s, y + 0.18 * s), (0.34 * s, y + 0.40 * s),
+                         (0.28 * s, y + 0.42 * s), (0.20 * s, y + 0.26 * s), (0, y + 0.26 * s)], false, x, z, chord: 0.25, least: 8);
+    arena.Lathe(Gold, [(0.34 * s, y + 0.36 * s), (0.36 * s, y + 0.36 * s), (0.36 * s, y + 0.42 * s), (0.34 * s, y + 0.42 * s)],
+                false, x, z, chord: 0.25, least: 8);
+    arena.Lathe("Glow", [(0, y + 0.26 * s), (0.18 * s, y + 0.40 * s), (0.12 * s, y + 0.64 * s), (0, y + 0.80 * s)],
+                false, x, z, chord: 0.25, least: 6);
+}
+
+// Sculpted Kukulcan feathered-serpent head at the foot of a staircase balustrade (visual only, clear of steps).
+void SerpentHead((int X, int Z) f, double aMid)
+{
+    // Plumed ruff against balustrade (20.50..20.92), jaws/throat/snout strictly in front (20.92..22.25).
+    FaceBox(f, Stone, 20.50, 22.25, aMid - 0.54, aMid + 0.54, 0.0, 0.24, solid: false);
+    FaceBox(f, Carved, 20.50, 20.92, aMid - 0.60, aMid + 0.60, 0.24, 1.18, solid: false);
+    FaceBox(f, Stucco, 20.50, 20.86, aMid - 0.48, aMid + 0.48, 1.18, 1.34, solid: false, shade: 0.90);
+    FaceBox(f, Carved, 20.50, 20.96, aMid - 0.38, aMid + 0.38, 1.34, 1.48, solid: false);
+    FaceBox(f, Carved, 20.92, 22.05, aMid - 0.44, aMid + 0.44, 0.24, 0.44, solid: false);
+    FaceBox(f, Stucco, 20.92, 21.80, aMid - 0.32, aMid + 0.32, 0.44, 0.68, solid: false, shade: 0.72);
+    FaceBox(f, Carved, 20.92, 22.15, aMid - 0.47, aMid + 0.47, 0.68, 1.02, solid: false);
+    FaceBox(f, Carved, 22.15, 22.36, aMid - 0.18, aMid + 0.18, 0.84, 1.14, solid: false);
+    foreach (int s in new[] { -1, 1 })
+    {
+        FaceBox(f, Gold, 21.82, 21.95, aMid + s * 0.22 - 0.06, aMid + s * 0.22 + 0.06, 0.44, 0.68, solid: false);
+        FaceBox(f, Jade, 21.30, 21.62, aMid + s * 0.47, aMid + s * 0.53, 0.78, 0.98, solid: false);
+        FaceBox(f, Carved, 21.22, 21.70, aMid + s * 0.47, aMid + s * 0.55, 0.98, 1.08, solid: false);
+    }
+}
+
+// ---- the Maya ring wall: battered limestone base, red stucco tablero frieze, carved cornice and almenas ----
 const double WallIn = 47.2, WallOut = 48.6, WallTop = 9 * Rise, ShrineHalf = 5.5;
 {
-    // A shrine's back is 11 m across from 47.5 m out; the wall keeps clear of it.
     double half = Math.Atan2(ShrineHalf, Math.Sqrt(47.5 * 47.5 - ShrineHalf * ShrineHalf));
     double[] axes = [0, Math.PI / 2, Math.PI, 1.5 * Math.PI];
     for (int q = 0; q < 4; q++)
     {
         double a0 = axes[q] + half, a1 = (q + 1 < 4 ? axes[q + 1] : 2 * Math.PI) - half;
-        // Closed profiles (the first point again at the end), else the inner face is missing.
-        arena.Lathe("Cobble", [(WallIn, -0.4), (WallOut, -0.4), (WallOut, WallTop - 0.12), (WallIn, WallTop - 0.12), (WallIn, -0.4)], true,
-                    a0: a0, a1: a1, chord: 0.8);
-        arena.Lathe("Cobble", [(WallIn - 0.12, WallTop - 0.12), (WallOut + 0.12, WallTop - 0.12), (WallOut + 0.12, WallTop), (WallIn - 0.12, WallTop),
-                               (WallIn - 0.12, WallTop - 0.12)], true, a0: a0, a1: a1, chord: 0.8);
+        // Exact old collision hull.
+        arena.Lathe(Hull, [(WallIn, -0.4), (WallOut, -0.4), (WallOut, WallTop), (WallIn, WallTop), (WallIn, -0.4)], true,
+                    a0: a0, a1: a1, chord: 1.0);
+        // Visual Maya enclosure wall: battered limestone plinth + shaft, carved molding, red stucco frieze, cornice.
+        arena.Lathe(Stone, [(WallIn - 0.24, -0.4), (WallOut, -0.4), (WallOut, 5.45), (WallIn, 5.45), (WallIn, 1.4), (WallIn - 0.24, -0.4)],
+                    false, a0: a0, a1: a1, chord: 1.15);
+        arena.Lathe(Carved, [(WallIn - 0.14, 5.45), (WallOut + 0.08, 5.45), (WallOut + 0.08, 5.72), (WallIn - 0.14, 5.72), (WallIn - 0.14, 5.45)],
+                    false, a0: a0, a1: a1, chord: 1.15);
+        arena.Lathe(Stucco, [(WallIn, 5.72), (WallOut, 5.72), (WallOut, 6.45), (WallIn, 6.45), (WallIn, 5.72)],
+                    false, a0: a0, a1: a1, chord: 1.15, shade: 0.92);
+        arena.Lathe(Carved, [(WallIn - 0.22, 6.45), (WallOut + 0.16, 6.45), (WallOut + 0.16, 7.12), (WallOut + 0.08, WallTop),
+                             (WallIn - 0.14, WallTop), (WallIn - 0.22, 7.12), (WallIn - 0.22, 6.45)],
+                    false, a0: a0, a1: a1, chord: 1.15);
     }
 }
-// Its timber posts, standing half out of its inner face.
+// Battered Maya limestone buttress pilasters (replacing timber posts) with stepped almenas on the rim above.
 foreach (string line in Section("posts"))
 {
     var v = line.Split(' ').Select(double.Parse).ToArray();
-    double a = Math.Atan2(v[1], v[0]);
-    arena.Lathe("Bark", [(0, -0.35), (0.32, -0.35), (0.32, WallTop + 0.1), (0, WallTop + 0.1)], true, WallIn * Math.Cos(a), WallIn * Math.Sin(a),
-                chord: 0.15, least: 10);
+    double a = Math.Atan2(v[1], v[0]), ca = Math.Cos(a), sa = Math.Sin(a);
+    V3 dir = new(ca, 0, sa);
+    V3 P(double r, double y) => new(r * ca, y, r * sa);
+    arena.Lathe(Hull, [(0, -0.35), (0.32, -0.35), (0.32, WallTop + 0.1), (0, WallTop + 0.1)], true, WallIn * ca, WallIn * sa,
+                chord: 0.25, least: 8);
+    // Plinth, battered shaft, carved capital (offset 3 cm from wall frieze planes) and crowning stepped almena.
+    arena.Bar(Carved, P(WallIn - 0.44, -0.35), P(WallIn + 0.04, -0.35),
+              [(-0.40, 0), (0.40, 0), (0.36, 1.45), (-0.36, 1.45)], false);
+    arena.Bar(Stone, P(WallIn - 0.34, 1.45), P(WallIn + 0.04, 1.45),
+              [(-0.32, 0), (0.32, 0), (0.28, 3.97), (-0.28, 3.97)], false);
+    arena.Bar(Carved, P(WallIn - 0.40, 5.42), P(WallIn + 0.04, 5.42),
+              [(-0.38, 0), (0.38, 0), (0.38, 1.06), (-0.38, 1.06)], false);
+    // Stepped almena perched on the wall crest directly over each buttress.
+    arena.Bar(Carved, P(WallIn + 0.22, WallTop), P(WallIn + 0.54, WallTop),
+              [(-0.36, 0), (0.36, 0), (0.36, 0.24), (-0.36, 0.24)], false);
+    arena.Bar(Carved, P(WallIn + 0.24, WallTop + 0.24), P(WallIn + 0.52, WallTop + 0.24),
+              [(-0.22, 0), (0.22, 0), (0.22, 0.44), (-0.22, 0.44)], false);
+    arena.Bar(Carved, P(WallIn + 0.26, WallTop + 0.44), P(WallIn + 0.50, WallTop + 0.44),
+              [(-0.10, 0), (0.10, 0), (0.10, 0.64), (-0.10, 0.64)], false);
 }
 
-// ---- the gate shrines (the spawns): brick piers with timber screens under a gabled roof, before a stone back
-// with a brick panel; the gold plate between the piers is the ground's ----
+// ---- the four cardinal Maya portal shrines (spawns): Puuc flat stepped roofs, Chaac emblem & braziers ----
 foreach (var f in faces)
 {
-    FaceBox(f, "Smooth", 47.5, 48.5, -ShrineHalf, ShrineHalf, -0.4, WallTop);
-    FaceBox(f, "Bricks", 47.4, 47.5, -2.5, 2.5, 0, 6 * Rise);
+    // Exact old collision hulls for back wall, side piers and roof deck.
+    FaceBox(f, Hull, 47.5, 48.5, -ShrineHalf, ShrineHalf, -0.4, WallTop, solid: true);
+    foreach (int s in new[] { -1, 1 })
+        FaceBox(f, Hull, 44.5, 47.4, s > 0 ? 1.5 : -2.5, s > 0 ? 2.5 : -1.5, 0, 3 * Rise, solid: true);
+    FaceBox(f, Hull, 44.2, 47.4, -2.7, 2.7, 3 * Rise, 3 * Rise + 1.4, solid: true);
+
+    // Monumental Maya back facade stacked in clean non-overlapping vertical bands + Chaac sun glyph & roof comb.
+    FaceBox(f, Stone, 47.5, 48.6, -ShrineHalf, ShrineHalf, -0.4, 5.45, solid: false);
+    FaceBox(f, Carved, 47.38, 47.50, -4.3, 4.3, -0.4, 0.6, solid: false);
+    FaceBox(f, Stucco, 47.38, 47.50, -4.3, 4.3, 0.6, 5.45, solid: false, shade: 0.90);
     foreach (int s in new[] { -1, 1 })
     {
-        FaceBox(f, "Bricks", 44.5, 47.4, s > 0 ? 1.5 : -2.5, s > 0 ? 2.5 : -1.5, 0, 3 * Rise, c: 0.05);
-        FaceBox(f, "Planks", 44.6, 47.3, s > 0 ? 2.5 : -2.69, s > 0 ? 2.69 : -2.5, 0.1, 3 * Rise - 0.1);
+        double p0 = s > 0 ? 4.3 : -ShrineHalf, p1 = s > 0 ? ShrineHalf : -4.3;
+        FaceBox(f, Carved, 47.25, 47.50, p0, p1, -0.4, 5.45, solid: false);
+        FaceBox(f, Carved, 47.25, 48.62, p0, p1, 5.75, 6.45, solid: false);
     }
-    FaceBox(f, "Smooth", 44.3, 47.4, -2.7, 2.7, 3 * Rise, 3 * Rise + 0.32);
-    arena.Bar("Dark", At(f, 44.2, 0, 0), At(f, 47.4, 0, 0), [(-3.0, 3 * Rise + 0.32), (3.0, 3 * Rise + 0.32), (0, 3 * Rise + 1.4)], true);
+    FaceBox(f, Carved, 47.18, 48.72, -ShrineHalf, ShrineHalf, 5.45, 5.75, solid: false);
+    FaceBox(f, Stucco, 47.34, 48.60, -4.3, 4.3, 5.75, 6.45, solid: false, shade: 0.90);
+    FaceBox(f, Carved, 47.12, 48.78, -ShrineHalf, ShrineHalf, 6.48, WallTop + 0.04, solid: false);
+    // Carved geometric sun/Chaac emblem centered high on the portal back wall + cresteria crown above WallTop.
+    FaceBox(f, Carved, 47.18, 47.38, -1.6, 1.6, 4.35, 5.45, solid: false);
+    FaceBox(f, Jade, 47.10, 47.18, -0.95, 0.95, 4.55, 5.25, solid: false);
+    FaceBox(f, Gold, 47.04, 47.10, -0.38, 0.38, 4.72, 5.08, solid: false);
+    FaceBox(f, Carved, 47.55, 48.45, -3.6, 3.6, WallTop + 0.04, WallTop + 0.58, solid: false);
+    FaceBox(f, Stucco, 47.65, 48.35, -2.5, 2.5, WallTop + 0.58, WallTop + 1.08, solid: false, shade: 0.92);
+    FaceBox(f, Carved, 47.55, 48.45, -1.5, 1.5, WallTop + 1.08, WallTop + 1.48, solid: false);
+
+    // Flanking portal piers with stepped plinths, stucco side recesses and corbelled inner doorway shoulders.
+    foreach (int s in new[] { -1, 1 })
+    {
+        double aIn = s > 0 ? 1.5 : -2.5, aOut = s > 0 ? 2.5 : -1.5;
+        FaceBox(f, Carved, 44.42, 47.50, aIn - 0.04, aOut + 0.04, 0, 0.36, solid: false);
+        FaceBox(f, Stone, 44.50, 47.38, aIn, aOut, 0.36, 3 * Rise, solid: false);
+        FaceBox(f, Stucco, 44.75, 47.20, s > 0 ? 2.50 : -2.56, s > 0 ? 2.56 : -2.50, 0.45, 3 * Rise - 0.15, solid: false, shade: 0.90);
+        // Subtle inward corbelled shoulder above 2.06 m (keeps full doorway clearance).
+        FaceBox(f, Carved, 44.50, 47.38, s > 0 ? 1.24 : -1.50, s > 0 ? 1.50 : -1.24, 2.06, 3 * Rise, solid: false);
+        // Front corner ceremonial braziers on the shrine roof.
+        V3 bPos = At(f, 44.55, s * 2.55, 0);
+        Brazier(bPos.X, bPos.Z, 3 * Rise + 1.32, 0.72);
+    }
+
+    // Flat Puuc tripartite Maya shrine entablature (strictly CCW profiles) + stepped roof crest.
+    FaceProfile(f, Carved, [(44.16, 3 * Rise), (47.38, 3 * Rise), (47.38, 3 * Rise + 0.36), (44.28, 3 * Rise + 0.36)], -2.84, 2.84);
+    FaceBox(f, Stucco, 44.42, 47.38, -2.62, 2.62, 3 * Rise + 0.36, 3 * Rise + 0.96, solid: false, shade: 0.90);
+    for (int k = -1; k <= 1; k++)
+        FaceBox(f, Carved, 44.30, 44.42, k * 1.4 - 0.34, k * 1.4 + 0.34, 3 * Rise + 0.44, 3 * Rise + 0.88, solid: false);
+    FaceProfile(f, Carved, [(44.24, 3 * Rise + 0.96), (47.38, 3 * Rise + 0.96), (47.38, 3 * Rise + 1.32), (44.06, 3 * Rise + 1.32)], -2.96, 2.96);
+    FaceBox(f, Carved, 46.25, 47.15, -1.9, 1.9, 3 * Rise + 1.32, 3 * Rise + 1.72, solid: false);
+    FaceBox(f, Carved, 46.35, 47.05, -0.95, 0.95, 3 * Rise + 1.72, 3 * Rise + 2.08, solid: false);
+    FaceBox(f, Gold, 46.28, 46.35, -0.28, 0.28, 3 * Rise + 1.44, 3 * Rise + 1.94, solid: false);
 }
 
-// ---- the step pyramid, measured from the source: tiers 0.8 m high stepping in 1 m (half widths 19.5 at the
-// ground to 7.5 under the zone), a hall inside the lowest three, a pit with an altar on the fifth, a colonnade
-// storey above it under a roof with a light well, and a flight up each face to the zone ----
-(double, double)[] flight = [(-2.5, 2.5)], doors = [(-6.5, -3.5), (3.5, 6.5)];
+// ---- the Maya step pyramid: layout & tier heights preserved (0.8 m high, stepping in 1 m from 19.5 m to 7.5 m),
+// talud-tablero battered tiers, corbelled portals, carved piers, basalt altar, almenas, Kukulcan serpent heads ----
+(double, double)[] flight = [(-2.5, 2.5)], doors = [(-6.5, -3.5), (3.5, 6.5)], portalCuts = [(-6.90, -3.10), (3.10, 6.90)];
 (double, double)[] FlightCut((int X, int Z) f) => flight;
-// The hall's walls: 21 m across east-west, 31 m north-south, doors either side of the flights north and south.
+
+// Lower hall walls (H(0)..H(3)): solid limestone cores with Maya talud-tablero tier cladding & corbelled doorways.
 for (int y = 0; y <= 2; y++)
 {
     double e = 19.5 - y;
@@ -280,93 +410,190 @@ for (int y = 0; y <= 2; y++)
     {
         bool ns = f.X == 0;
         foreach (var (a0, a1) in Spans(ns ? -e : -15.5, ns ? e : 15.5, ns ? doors : []))
-            FaceBox(f, "Cobble", ns ? 15.5 : 10.5, e, a0, a1, H(y), H(y + 1));
+            FaceBox(f, y == 2 ? Floor : Stone, ns ? 15.5 : 10.5, e, a0, a1, H(y), H(y + 1));
     }
-    Cornice(e, H(y + 1), f => f.X == 0 ? [.. flight, .. doors] : flight);
+    MayaTier(e, H(y + 1), accent: y == 1, cut: f => f.X == 0 ? [.. flight, .. portalCuts] : flight);
 }
+// Monumental Maya corbelled portals framing all four north/south hall doorways (strictly outside wall faces).
+foreach (var f in new[] { (0, -1), (0, 1) })
+    foreach (double dMid in new[] { -5.0, 5.0 })
+    {
+        for (int y = 0; y <= 2; y++)
+        {
+            double e = 19.5 - y, topY = y == 2 ? 2.04 : H(y + 1);
+            foreach (int s in new[] { -1, 1 })
+                FaceBox(f, Carved, e, e + 0.20, dMid + s * 1.50, dMid + s * 1.90, H(y), topY, solid: false);
+        }
+        // Stepped corbelled shoulders inside top doorway corners (strictly inside -1.50..+1.50 & under H(3)).
+        foreach (int s in new[] { -1, 1 })
+            FaceBox(f, Carved, 15.52, 17.50, dMid + s * 1.18, dMid + s * 1.50, 2.04, H(3), solid: false);
+        // Overhanging carved doorway lintel at 2.04..2.40 m (flush with corbels) + inset stucco & jade glyph.
+        FaceBox(f, Carved, 17.50, 17.78, dMid - 1.90, dMid + 1.90, 2.04, H(3), solid: false);
+        FaceBox(f, Stucco, 17.78, 17.83, dMid - 1.35, dMid + 1.35, 2.10, H(3) - 0.06, solid: false, shade: 0.90);
+        FaceBox(f, Jade, 17.83, 17.88, dMid - 0.28, dMid + 0.28, 2.13, H(3) - 0.09, solid: false);
+    }
+// Interior hall Maya piers + warm wall-sconce braziers.
 foreach (var (x, z) in new[] { (6, 0), (-6, 0), (0, 6), (0, -6), (5, 3), (5, -3), (-5, 3), (-5, -3), (3, 5), (3, -5), (-3, 5), (-3, -5) })
-    Column(x, z, 0, H(3), 0.32, "Smooth");
-Square("Cobble", 16.5, H(3), H(4));
-Cornice(16.5, H(4), FlightCut);
-// The fifth tier: the pit 13 m across, two steps down round it, the altar in it (a dark block between two ledges).
-Ring("Cobble", 7.5, 15.5, H(4), H(5));
-Ring("Bricks", 6.5, 7.5, H(4), H(4) + 0.4);
-Ring("Bricks", 7.0, 7.5, H(4) + 0.4, H(5));
-Cornice(15.5, H(5), FlightCut);
-Box("Dark", -1.5, 1.5, H(4), H(5), -1.5, 1.5);
+    MayaPier(x, z, 0, H(3), 0.32);
+foreach (var (x, z) in new[] { (9.8, 0.0), (-9.8, 0.0), (0.0, 14.8), (0.0, -14.8) })
+    Brazier(x, z, 0.0, 0.85);
+
+Square(Floor, 16.5, H(3), H(4));
+MayaTier(16.5, H(4), accent: true, cut: FlightCut);
+
+// Fifth tier: sunken ceremonial court & carved basalt Maya altar with four corner braziers.
+Ring(Floor, 7.5, 15.5, H(4), H(5));
+Ring(Carved, 6.5, 7.5, H(4), H(4) + 0.4);
+Ring(Carved, 7.0, 7.5, H(4) + 0.4, H(5));
+MayaTier(15.5, H(5), accent: false, cut: FlightCut);
+// Exact old collision hull for altar + sculpted Maya basalt altar with stucco/jade frieze & corner braziers.
+Box(Hull, -1.5, 1.5, H(4), H(5), -1.5, 1.5, solid: true);
+Box(Basalt, -1.5, 1.5, H(4), H(4) + 0.32, -1.5, 1.5, solid: false);
+Box(Stucco, -1.36, 1.36, H(4) + 0.32, H(4) + 0.60, -1.36, 1.36, solid: false, shade: 0.88);
+foreach (var f in faces)
+    FaceBox(f, Jade, 1.36, 1.42, -0.55, 0.55, H(4) + 0.40, H(4) + 0.52, solid: false);
+Box(Basalt, -1.56, 1.56, H(4) + 0.60, H(5), -1.56, 1.56, solid: false);
 foreach (int s in new[] { -1, 1 })
 {
-    Box("Smooth", -1.5, 1.5, H(5), H(5) + 0.4, s > 0 ? 0.5 : -1.5, s > 0 ? 1.5 : -0.5);
-    Box("Bricks", -1.5, 1.5, H(4), H(4) + 0.4, s > 0 ? 1.5 : -2.5, s > 0 ? 2.5 : -1.5);
+    Box(Carved, -1.5, 1.5, H(5), H(5) + 0.4, s > 0 ? 0.5 : -1.5, s > 0 ? 1.5 : -0.5);
+    Box(Basalt, -1.5, 1.5, H(4), H(4) + 0.4, s > 0 ? 1.5 : -2.5, s > 0 ? 2.5 : -1.5);
 }
-// The colonnade storey: a kerb with a step inside and merlons on it, columns under the roof's edge.
-Ring("Cobble", 13.5, 14.5, H(5), H(6), FlightCut);
-Ring("Bricks", 12.5, 13.5, H(5), H(5) + 0.4, FlightCut);
+foreach (int sx in new[] { -1, 1 })
+    foreach (int sz in new[] { -1, 1 })
+        Brazier(sx * 2.2, sz * 2.2, H(4), 0.72);
+
+// Colonnade storey (H(5)..H(8)): kerb, Maya stepped almenas (old merlon hulls kept), Maya piers & carved architrave.
+Ring(Stone, 13.5, 14.5, H(5), H(6), FlightCut);
+Ring(Carved, 12.5, 13.5, H(5), H(5) + 0.4, FlightCut);
+MayaTier(14.5, H(6), accent: false, cut: FlightCut);
 foreach (var f in faces)
 {
     for (int a = -12; a <= 14; a += 2)
         if (Math.Abs(a) > 2)
         {
-            FaceBox(f, "Bricks", 13.6, 14.4, a - 0.4, a + 0.4, H(6), H(8) - 0.12, c: 0.06);
-            FaceBox(f, "Smooth", 13.54, 14.46, a - 0.46, a + 0.46, H(8) - 0.12, H(8), c: 0.04);
+            FaceBox(f, Hull, 13.6, 14.4, a - 0.4, a + 0.4, H(6), H(8), solid: true);
+            FaceBox(f, Stone, 13.62, 14.38, a - 0.40, a + 0.40, H(6), H(6) + 0.88, solid: false);
+            FaceBox(f, Stucco, 13.68, 14.32, a - 0.34, a + 0.34, H(6) + 0.88, H(6) + 1.12, solid: false, shade: 0.90);
+            FaceBox(f, Carved, 13.60, 14.40, a - 0.44, a + 0.44, H(6) + 1.12, H(6) + 1.32, solid: false);
+            // Stepped Maya T-almena crown up to H(8).
+            FaceBox(f, Carved, 13.70, 14.30, a - 0.24, a + 0.24, H(6) + 1.32, H(8), solid: false);
         }
     for (int a = -9; a <= 11; a += 2)
         if (Math.Abs(a) > 2)
         {
             V3 c = At(f, 11, a, 0);
-            Column(c.X, c.Z, H(5), H(8), 0.3, "Smooth");
+            MayaPier(c.X, c.Z, H(5), H(8), 0.30);
         }
 }
-// The upper tiers; under the roof's opening a hollow lit from its sides.
-// (Their openings 10 cm inside the block lines, so no face lies in the cheek walls' planes.)
-Ring("Cobble", 1.4, 11.5, H(8), H(9));
-Ring("Cobble", 2.4, 10.5, H(9), H(10));
+// Carved Maya architrave beam recessed slightly inside pier capitals under H(8).
+Ring(Carved, 10.68, 11.32, H(8) - 0.26, H(8), FlightCut, solid: false);
+
+// Upper tiers (H(8)..H(12)) with glowing corbelled light well over the altar.
+Ring(Floor, 1.4, 11.5, H(8), H(9));
+Ring(Floor, 2.4, 10.5, H(9), H(10));
 foreach (var f in faces)
     FaceBox(f, "Glow", 2.38, 2.4, -0.5, 0.5, H(9) + 0.1, H(10) - 0.1, solid: false);
-Square("Cobble", 9.5, H(10), H(11));
-Square("Cobble", 8.5, H(11), H(12));
-// The zone's floor: a light field 7 m across in a dark border, brick round it.
-Ring("Bricks", 4.5, 7.5, H(12), H(13));
-Ring("Dark", 3.5, 4.5, H(12), H(13));
-Square("Quartz", 3.5, H(12), H(13));
+Square(Floor, 9.5, H(10), H(11));
+Square(Floor, 8.5, H(11), H(12));
+
+// Capture zone floor (H(12)..H(13)): exact flat hull, flagstone terrace, basalt border & Mayan sun-jade mosaic.
+Square(Hull, 7.5, H(12), H(13), solid: true);
+Ring(Floor, 4.5, 7.5, H(12), H(13), solid: false);
+Ring(Basalt, 3.5, 4.5, H(12), H(13), solid: false);
+Square(Carved, 3.5, H(12), H(13), solid: false);
+// Flush ceremonial sun-calendar & jade inlay on the capture zone floor (visual only).
+arena.Lathe(Jade, [(2.55, H(13)), (2.92, H(13)), (2.92, H(13) + 0.008), (2.55, H(13) + 0.008)], false, chord: 0.5, least: 16);
+arena.Lathe(Gold, [(1.65, H(13)), (1.88, H(13)), (1.88, H(13) + 0.010), (1.65, H(13) + 0.010)], false, chord: 0.4, least: 16);
+arena.Lathe(Basalt, [(0.55, H(13)), (1.05, H(13)), (1.05, H(13) + 0.008), (0.55, H(13) + 0.008)], false, chord: 0.3, least: 12);
+arena.Lathe(Gold, [(0.0, H(13)), (0.55, H(13)), (0.55, H(13) + 0.012), (0.0, H(13) + 0.012)], false, chord: 0.25, least: 12);
+foreach (int sx in new[] { -1, 1 })
+    foreach (int sz in new[] { -1, 1 })
+        Box(Gold, sx * 4.0 - 0.28, sx * 4.0 + 0.28, H(13), H(13) + 0.01, sz * 4.0 - 0.28, sz * 4.0 + 0.28, solid: false);
+
 for (int y = 8; y <= 12; y++)
-    Cornice(19.5 - y, H(y + 1), FlightCut);
-// The flights: 30 plain steps (0.35 m high, 0.43 m deep) from the ground to the zone between sloping cheek
-// walls; through the colonnade storey on a bed of stone.
+    MayaTier(19.5 - y, H(y + 1), accent: y is 8 or 10 or 12, cut: FlightCut);
+
+// The four grand staircases: 30 Maya limestone steps, stepped alfarda balustrades, Kukulcan serpent heads & top braziers.
 foreach (var f in faces)
 {
-    // Step k from its nose back into the tier (or bed) its top lies in, whose face is at 19.5 - that tier.
     const int Steps = 30;
     for (int k = 0; k < Steps; k++)
     {
         double bottom = H(13) * k / Steps, top = H(13) * (k + 1) / Steps;
-        FaceBox(f, "Bricks", 19.5 - Math.Floor(top / Rise - 1e-9), 20.5 - 13.0 * k / Steps, -1.5, 1.5, bottom, top);
+        FaceBox(f, k % 2 == 0 ? Floor : Stone, 19.5 - Math.Floor(top / Rise - 1e-9), 20.5 - 13.0 * k / Steps, -1.5, 1.5, bottom, top);
     }
     for (int y = 5; y <= 7; y++)
-        FaceBox(f, "Cobble", 10.5, 19.5 - y, -1.6, 1.6, H(y), H(y + 1));   // into the cheek walls, clear of the steps' sides
+        FaceBox(f, Stone, 10.5, 19.5 - y, -1.6, 1.6, H(y), H(y + 1));
     foreach (var (a0, a1) in new[] { (-2.5, -1.5), (1.5, 2.5) })
-        arena.Bar("Smooth", At(f, 0, a0, 0), At(f, 0, a1, 0), [(18.5, -0.1), (20.5, -0.1), (20.5, Rise), (8.5, H(13)), (7.5, H(13)), (7.5, 11 * Rise)], true);
+    {
+        // Exact cheek wall collision hull + visual limestone body with carved cap coping and outer red stucco trim.
+        (double D, double Y)[] cheek = [(18.5, -0.1), (20.5, -0.1), (20.5, Rise), (8.5, H(13)), (7.5, H(13)), (7.5, 11 * Rise)];
+        FaceProfile(f, Hull, cheek, a0, a1, solid: true);
+        FaceProfile(f, Stone, cheek, a0, a1, solid: false);
+        // Carved coping rail in two convex CCW bars sitting cleanly atop the sloped balustrade nose.
+        FaceProfile(f, Carved, [(8.5, H(13)), (20.5, Rise), (20.5, Rise + 0.14), (8.5, H(13) + 0.14)], a0 - 0.05, a1 + 0.05);
+        FaceBox(f, Carved, 7.5, 8.5, a0 - 0.05, a1 + 0.05, H(13), H(13) + 0.14, solid: false);
+        double aMid = 0.5 * (a0 + a1);
+        SerpentHead(f, aMid);
+        V3 topB = At(f, 8.0, aMid, 0);
+        Brazier(topB.X, topB.Z, H(13) + 0.14, 0.72);
+    }
 }
 
-// ---- the temple over the zone: eight columns under a ring beam, a stepped roof with a lit hollow, the gold
-// cap, the beacon in glass ----
+// ---- the Maya summit sanctuary over the zone: 8 carved piers, Puuc tripartite frieze, stepped roof & pierced cresteria ----
 foreach (var (x, z) in new[] { (5, 5), (5, -5), (-5, 5), (-5, -5), (0, 5), (0, -5), (5, 0), (-5, 0) })
-    Column(x, z, H(13), H(16), 0.34, "Smooth");
-Ring("Bricks", 4.5, 5.5, H(16), H(17));
-Ring("Bricks", 1.5, 6.5, H(17), H(18));
-Ring("Bricks", 2.5, 5.5, H(18), H(19));
+    MayaPier(x, z, H(13), H(16), 0.34);
+// Short carved doorway lintel blocks bridging just the upper 0.35 m under H(16) (full sightlines & entry kept).
+Ring(Carved, 4.66, 5.34, H(16) - 0.34, H(16), solid: false);
+
+// Puuc tripartite entablature (H(16)..H(18)) with overhanging beveled cornices, stucco frieze, carved mask blocks & corner almenas.
+Ring(Carved, 4.5, 5.5, H(16), H(17));
+Ring(Stone, 1.5, 6.5, H(17), H(18));
+foreach (var f in faces)
+{
+    FaceProfile(f, Carved, [(5.5, H(16)), (5.72, H(16)), (6.68, H(16) + 0.42), (5.5, H(16) + 0.42)], -5.5, 5.5);
+    FaceBox(f, Stucco, 6.50, 6.62, -6.35, 6.35, H(17) + 0.06, H(18) - 0.24, solid: false, shade: 0.90);
+    for (int a = -4; a <= 4; a += 2)
+    {
+        FaceBox(f, Carved, 6.62, 6.76, a - 0.48, a + 0.48, H(17) + 0.10, H(18) - 0.26, solid: false);
+        if (a == 0)
+            FaceBox(f, Jade, 6.76, 6.82, -0.22, 0.22, H(17) + 0.22, H(18) - 0.36, solid: false);
+    }
+    FaceProfile(f, Carved, [(6.5, H(18) - 0.24), (6.84, H(18) - 0.24), (6.74, H(18)), (6.5, H(18))], -6.5, 6.5);
+}
+foreach (int sx in new[] { -1, 1 })
+    foreach (int sz in new[] { -1, 1 })
+    {
+        Box(Carved, sx > 0 ? 6.5 : -6.84, sx > 0 ? 6.84 : -6.5, H(17) + 0.56, H(18), sz > 0 ? 6.5 : -6.84, sz > 0 ? 6.84 : -6.5, solid: false);
+        Box(Carved, sx * 6.32 - 0.26, sx * 6.32 + 0.26, H(18), H(18) + 0.42, sz * 6.32 - 0.26, sz * 6.32 + 0.26, solid: false);
+        Box(Carved, sx * 6.32 - 0.14, sx * 6.32 + 0.14, H(18) + 0.42, H(18) + 0.72, sz * 6.32 - 0.14, sz * 6.32 + 0.14, solid: false);
+    }
+
+// Stepped upper sanctuary roof tiers (H(18)..H(22)) with illuminated ceiling light well over the capture zone.
+Ring(Stone, 2.5, 5.5, H(18), H(19));
 foreach (var f in faces)
     FaceBox(f, "Glow", 2.48, 2.5, -0.5, 0.5, H(18) + 0.1, H(19) - 0.1, solid: false);
-Square("Bricks", 4.5, H(19), H(20));
-Square("Bricks", 3.5, H(20), H(21));
-Ring("Bricks", 1.5, 2.5, H(21), H(22));
-Square("Sandstone", 1.5, H(21), H(22));
-Ring("Bricks", 0.5, 1.5, H(22), H(23));
-Square("Glass", 0.5, H(22), H(23));
-Box("Glow", -0.28, 0.28, H(22) + 0.15, H(23) - 0.15, -0.28, 0.28, solid: false);
-Square("Glass", 0.5, H(23), H(24));
-foreach (var (e, y) in new[] { (5.5, 16), (6.5, 17), (5.5, 18), (4.5, 19), (3.5, 20), (2.5, 21), (1.5, 22) })
-    Cornice(e, H(y + 1));
+Square(Stone, 4.5, H(19), H(20));
+Square(Stone, 3.5, H(20), H(21));
+Ring(Stone, 1.5, 2.5, H(21), H(22));
+Square(Carved, 1.5, H(21), H(22));
+foreach (var (e, y) in new[] { (5.5, 18), (4.5, 19), (3.5, 20), (2.5, 21) })
+    MayaTier(e, H(y + 1), accent: y is 19 or 21);
+
+// Pierced Maya roof comb (cresteria) & golden solar flame crowning the summit (H(22)..H(24.8), replaces glass beacon).
+Box(Basalt, -1.45, 1.45, H(22), H(22) + 0.34, -1.45, 1.45, solid: true);
+foreach (int sx in new[] { -1, 1 })
+    foreach (int sz in new[] { -1, 1 })
+        Box(Carved, sx * 1.15 - 0.26, sx * 1.15 + 0.26, H(22) + 0.34, H(23) + 0.55, sz * 1.15 - 0.26, sz * 1.15 + 0.26, solid: false);
+Box(Carved, -1.55, 1.55, H(23) + 0.55, H(23) + 0.88, -1.55, 1.55, solid: false);
+Box(Stucco, -1.25, 1.25, H(23) + 0.88, H(24) + 0.35, -1.25, 1.25, solid: false, shade: 0.90);
+Box(Carved, -1.42, 1.42, H(24) + 0.35, H(24) + 0.62, -1.42, 1.42, solid: false);
+Box(Carved, -0.78, 0.78, H(24) + 0.62, H(24) + 1.02, -0.78, 0.78, solid: false);
+Box(Gold, -0.34, 0.34, H(24) + 1.02, H(24) + 1.48, -0.34, 0.34, solid: false);
+foreach (var f in faces)
+    FaceBox(f, Jade, 0.34, 0.40, -0.18, 0.18, H(24) + 1.14, H(24) + 1.36, solid: false);
+// Central glowing solar flame inside the open cresteria shrine.
+Brazier(0, 0, H(22) + 0.34, 1.25);
 
 // ---- low bushes in the garden where the source's moss blocks stood ----
 {
@@ -505,9 +732,12 @@ Console.WriteLine($"TreeImpostors.png, TreeImpostorsNormal.png: trees up to {Py.
 }
 
 // ---- checks: faces lying on each other the same way round flicker (z-fighting) ----
+Piece[] drawn = [.. arena.Pieces.Values.Where(p => p.Name != Arena.Hull)];
+int culled = Arena.CullContacts(drawn, name => name is not ("Glow" or "Leaves" or "LeafCards" or "FarTrees" or "Water"));
+Console.WriteLine($"{culled} triangles against other faces left out");
 {
     var planes = new Dictionary<(long, long, long, long), List<(string Name, V3 A, V3 B, V3 C)>>();
-    foreach (Piece piece in arena.Pieces.Values)
+    foreach (Piece piece in drawn)
         for (int t = 0; t < piece.Idx.Count; t += 3)
         {
             V3 a = piece.Pos[piece.Idx[t]], b = piece.Pos[piece.Idx[t + 1]], c = piece.Pos[piece.Idx[t + 2]];
@@ -570,16 +800,16 @@ Console.WriteLine($"TreeImpostors.png, TreeImpostorsNormal.png: trees up to {Py.
 
 // ---- output ----
 string glb = Path.Combine(root, "KotH.Game/Resources/Models/Pyramid.glb");
-Output.WriteGlb(glb, arena.Pieces.Values.Select(p => p.ToPart()));
-foreach (Piece p in arena.Pieces.Values)
-    Console.WriteLine($"  {p.Name,-10} {p.Idx.Count / 3,7} triangles");
+Output.WriteGlb(glb, drawn.Select(p => p.ToPart()));
+foreach (Piece p in drawn)
+    Console.WriteLine($"  {p.Name,-14} {p.Idx.Count / 3,7} triangles");
 // Stride gives the glb's materials the model asset's slots by position, not by name.
 string sdm3d = Path.Combine(root, "KotH.Game/Assets/Models/Pyramid.sdm3d");
 string[] slotNames = File.Exists(sdm3d) ? [.. File.ReadAllLines(sdm3d).Where(l => l.TrimStart().StartsWith("Name: ")).Select(l => l.Trim()[6..])] : [];
-if (!slotNames.SequenceEqual(arena.Pieces.Keys))
+if (!slotNames.SequenceEqual(drawn.Select(p => p.Name)))
     Console.WriteLine($"warning: Pyramid.sdm3d's slots ({string.Join(", ", slotNames)}) are not the glb's materials in order " +
-                      $"({string.Join(", ", arena.Pieces.Keys)}): fix the slots, else materials land on the wrong parts");
-Console.WriteLine($"Pyramid.glb: {arena.Pieces.Values.Sum(p => p.Idx.Count / 3)} triangles, {Py.F(new FileInfo(glb).Length / 1e6, 1)} MB");
+                      $"({string.Join(", ", drawn.Select(p => p.Name))}): fix the slots, else materials land on the wrong parts");
+Console.WriteLine($"Pyramid.glb: {drawn.Sum(p => p.Idx.Count / 3)} triangles, {Py.F(new FileInfo(glb).Length / 1e6, 1)} MB");
 
 string data = Path.Combine(root, "KotH.Shared/Resources/Maps/PyramidTerrain.bin");
 MapCollision collision = MapCollision.FromTriangles(arena.SolidPos, arena.SolidIdx, MapCollision.ChunkSize);

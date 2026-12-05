@@ -10,31 +10,11 @@ Materials:
         MaterialInstance:
             Material: 96A66F9A-15A0-4DFC-86F7-A47229FD80D2:Materials/Bark
             IsShadowCaster: true
-    73fa481ba9024accb674f9db93c0bd74:
-        Name: Bricks
-        MaterialInstance:
-            Material: A2EDDF15-F2F9-4606-85AA-585372E758FD:Materials/Masonry/Bricks
-            IsShadowCaster: true
-    096d8916e8334eb1a16ad05e33492bb7:
-        Name: Cobble
-        MaterialInstance:
-            Material: 45227FAF-095D-41D0-B5DC-415444B9F7CF:Materials/Masonry/Cobble
-            IsShadowCaster: true
-    79be8e32b5254e7abbdd377f3d8f758a:
-        Name: Dark
-        MaterialInstance:
-            Material: CDA7EDEF-9F3C-485B-87BB-FEB8DA22DD7A:Materials/Masonry/Dark
-            IsShadowCaster: true
     fea1caf9008b4c4b952dda1b7772a59a:
         Name: FarTrees
         MaterialInstance:
             Material: 23C2EDBF-DA6F-4AFA-B7C1-DB5303F2EADE:Materials/Pyramid/FarTrees
             IsShadowCaster: true
-    063ae190a599402cb7289f0ae3473687:
-        Name: Glass
-        MaterialInstance:
-            Material: C51614D4-40C4-46E3-812D-C1F0A3BAB531:Materials/Masonry/Glass
-            IsShadowCaster: false
     8a3edcb116c24570ac6cc1bc0ed9179b:
         Name: Glow
         MaterialInstance:
@@ -55,25 +35,40 @@ Materials:
         MaterialInstance:
             Material: B1025513-FAA8-447E-9F14-4A811DE2B837:Materials/Leaves
             IsShadowCaster: true
-    84f7d785780a41bdada724e7a172e0a5:
-        Name: Planks
+    b2f6d0228c3b4e92af42200000000004:
+        Name: MayaBasalt
         MaterialInstance:
-            Material: 758240C0-D685-4A7A-B529-797CC0282586:Materials/Masonry/Planks
+            Material: B2F6D022-8C3B-4E92-AF42-200000000004:Materials/Pyramid/MayaBasalt
             IsShadowCaster: true
-    1d6706854d1646aab9d4599bbdc0185e:
-        Name: Quartz
+    b2f6d0228c3b4e92af42200000000002:
+        Name: MayaCarved
         MaterialInstance:
-            Material: D1EF286B-1D49-4447-BAB3-76678100DED5:Materials/Masonry/Quartz
+            Material: B2F6D022-8C3B-4E92-AF42-200000000002:Materials/Pyramid/MayaCarved
             IsShadowCaster: true
-    f29c902c507048a19a11c0ec2c89eeae:
-        Name: Sandstone
+    b2f6d0228c3b4e92af42200000000005:
+        Name: MayaFlagstone
         MaterialInstance:
-            Material: 908E770A-B883-483C-A525-322E7B22B379:Materials/Masonry/Sandstone
+            Material: B2F6D022-8C3B-4E92-AF42-200000000005:Materials/Pyramid/MayaFlagstone
             IsShadowCaster: true
-    379d3f347f3244d083b7b9c3e0a1146c:
-        Name: Smooth
+    b2f6d0228c3b4e92af42200000000007:
+        Name: MayaGold
         MaterialInstance:
-            Material: 053D9A91-49A8-45AC-BA46-B1B72826A58C:Materials/Masonry/Smooth
+            Material: B2F6D022-8C3B-4E92-AF42-200000000007:Materials/Pyramid/MayaGold
+            IsShadowCaster: true
+    b2f6d0228c3b4e92af42200000000006:
+        Name: MayaJade
+        MaterialInstance:
+            Material: B2F6D022-8C3B-4E92-AF42-200000000006:Materials/Pyramid/MayaJade
+            IsShadowCaster: true
+    b2f6d0228c3b4e92af42200000000001:
+        Name: MayaLimestone
+        MaterialInstance:
+            Material: B2F6D022-8C3B-4E92-AF42-200000000001:Materials/Pyramid/MayaLimestone
+            IsShadowCaster: true
+    b2f6d0228c3b4e92af42200000000003:
+        Name: MayaStucco
+        MaterialInstance:
+            Material: B2F6D022-8C3B-4E92-AF42-200000000003:Materials/Pyramid/MayaStucco
             IsShadowCaster: true
     4c64efa076584455855fb17e1fe27d88:
         Name: Terrain

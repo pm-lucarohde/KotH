@@ -17,7 +17,7 @@ namespace KotH.Shared.Hosting
         /// <summary>The tower of "The Ultimate King of the Ladder" from Minecraft (Tools/maps/Ladder.cs).</summary>
         public const string TheLadder = "TheLadder";
 
-        /// <summary>A Minecraft king-of-the-hill step pyramid in a walled garden (Tools/maps/Pyramid.cs).</summary>
+        /// <summary>A Mexican Maya step pyramid in a walled garden (Tools/maps/Pyramid.cs).</summary>
         public const string Pyramid = "Pyramid";
 
         /// <summary>Mount Destiny's rounder first version of 22.10.2026 (Tools/maps/Mountain.cs --map Volcano).</summary>

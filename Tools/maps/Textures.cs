@@ -41,6 +41,9 @@ var painters = new (string Name, Func<PyRandom, (PilImage Image, double[] Relief
     // Roman Domus (Luca: light stone and concrete columns), last again.
     ("Travertine", Flat(Travertine)), ("Concrete", Flat(Concrete)), ("Flagstone", Flat(Flagstone)), ("RoofTiles", Flat(RoofTiles)),
     ("WhiteMarble", Flat(WhiteMarble)),
+    // Maya Pyramid (Yucatan limestone, Puuc carved frieze, red stucco, basalt, flagstones, jade), last again.
+    ("MayaLimestone", Flat(MayaLimestone)), ("MayaCarved", Flat(MayaCarved)), ("MayaStucco", Flat(MayaStucco)),
+    ("MayaBasalt", Flat(MayaBasalt)), ("MayaFlagstone", Flat(MayaFlagstone)), ("MayaJade", Flat(MayaJade)),
 };
 Directory.CreateDirectory(outDir);
 var painted = new List<PilImage>();
@@ -1042,6 +1045,135 @@ static PilImage WhiteMarble(PyRandom rng)
     PilImage img = Tinted([236, 232, 224], [244, 241, 235], [222, 217, 207], Clouds(rng, Small, 4, 70, 190));
     Brush(img, rng, 80, [[246, 243, 237, 60], [214, 208, 198, 50]], (60, 160), (14, 28), 0.0, 1.5);
     Veins(img, rng, 14, [176, 170, 162, 120]);
+    return img.Convert("RGB");
+}
+
+// Yucatan Maya limestone ashlar: warm sun-bleached blocks with weathered mortar, pores and faint jungle moss.
+static PilImage MayaLimestone(PyRandom rng)
+{
+    int[][] tones = [[214, 198, 168], [202, 186, 156], [222, 208, 180], [190, 174, 146], [198, 188, 162]];
+    PilImage img = Ashlar(rng, [118, 108, 90], tones, [0.15, 0.19, 0.23], (0.24, 0.50), 6, 8);
+    Brush(img, rng, 130, [[232, 218, 190, 65], [176, 160, 132, 65]], (40, 110), (10, 22), 0.0, 0.3);
+    Brush(img, rng, 340, [[156, 140, 114, 130], [174, 158, 130, 110]], (6, 20), (2, 4), 0.0, 0.08, 0.05);
+    Brush(img, rng, 75, [[118, 130, 88, 42], [102, 116, 76, 38]], (28, 76), (8, 18), 0.0, 0.5);
+    Cracks(img, rng, 4, [126, 114, 94, 200], [234, 222, 196, 140]);
+    return img.Convert("RGB");
+}
+
+// Puuc carved Maya frieze limestone: repeating stepped frets, woven diamonds and double moldings in 4 bands.
+static PilImage MayaCarved(PyRandom rng)
+{
+    int size = Small;
+    PilImage img = Tinted([208, 192, 160], [222, 206, 174], [190, 174, 144], Clouds(rng, size, 5, 70, 190));
+    var (lay, d) = Layer(size);
+    double band = size / 4.0, step = size / 8.0;
+    byte[] deep = Ink([126, 112, 88, 235]), mid = Ink([166, 150, 122, 210]);
+    byte[] face = Ink([218, 203, 172, 245]), lit = Ink([238, 226, 198, 220]);
+    for (int row = 0; row < 4; row++)
+    {
+        double y = row * band;
+        d.Rectangle(0, y, size, y + 6 * K, deep);
+        d.Rectangle(0, y + 6 * K, size, y + 11 * K, lit);
+        d.Rectangle(0, y + band - 8 * K, size, y + band, deep);
+        if (row % 2 == 0)
+            for (int i = 0; i < 8; i++)
+            {
+                double x = i * step, u = step / 4.0, bh = band - 24 * K, by = y + 13 * K;
+                d.Rectangle(x + 4 * K, by, x + step - 4 * K, by + bh, deep);
+                d.Rectangle(x + 9 * K, by + 5 * K, x + step - 9 * K, by + bh - 5 * K, face);
+                d.Rectangle(x + 9 * K, by + 5 * K, x + step - 9 * K, by + 10 * K, lit);
+                d.Rectangle(x + u, by + bh * 0.34, x + step - u, by + bh - 5 * K, deep);
+                d.Rectangle(x + u * 1.45, by + bh * 0.56, x + step - u * 1.45, by + bh - 5 * K, mid);
+            }
+        else
+            for (int i = 0; i < 8; i++)
+            {
+                double cx = (i + 0.5) * step, cy = y + band * 0.5, rx = step * 0.42, ry = band * 0.34;
+                Pts loz = [(cx, cy - ry), (cx + rx, cy), (cx, cy + ry), (cx - rx, cy)];
+                Pts inner = [(cx, cy - ry * 0.56), (cx + rx * 0.56, cy), (cx, cy + ry * 0.56), (cx - rx * 0.56, cy)];
+                d.Polygon(loz, deep);
+                d.Polygon([(cx, cy - ry * 0.84), (cx + rx * 0.84, cy), (cx, cy + ry * 0.84), (cx - rx * 0.84, cy)], face);
+                d.Polygon(inner, deep);
+                d.Polygon([(cx, cy - ry * 0.3), (cx + rx * 0.3, cy), (cx, cy + ry * 0.3), (cx - rx * 0.3, cy)], lit);
+            }
+    }
+    img.AlphaComposite(Blur(lay, Edge));
+    Brush(img, rng, 110, [[234, 222, 194, 55], [164, 148, 120, 55]], (35, 95), (8, 18), 0.0, 0.25);
+    Brush(img, rng, 220, [[148, 132, 106, 110]], (5, 16), (2, 3), 0.0, 0.08, 0.05);
+    Cracks(img, rng, 3, [120, 108, 86, 180], [238, 226, 200, 120]);
+    return img.Convert("RGB");
+}
+
+// Weathered Maya cinnabar / terracotta stucco with worn limestone patches showing through.
+static PilImage MayaStucco(PyRandom rng)
+{
+    int size = Small;
+    PilImage img = Tinted([162, 76, 54], [178, 88, 62], [136, 62, 46], Clouds(rng, size, 5, 65, 195));
+    PilImage wear = Clouds(rng, size, 6, 0, 255);
+    PilImage stone = Tinted([204, 188, 158], [216, 202, 172], [186, 170, 142], Clouds(rng, size, 4, 80, 180));
+    for (int i = 0; i < size * size; i++)
+    {
+        double w = Math.Clamp((wear.Data[i] - 155) / 60.0, 0, 0.72);
+        if (w <= 0)
+            continue;
+        int o = 4 * i;
+        for (int c = 0; c < 3; c++)
+            img.Data[o + c] = (byte)Py.Round(img.Data[o + c] * (1 - w) + stone.Data[o + c] * w);
+    }
+    Brush(img, rng, 160, [[188, 96, 68, 60], [122, 54, 40, 65], [208, 192, 162, 50]], (40, 130), (10, 24), 0.0, 0.35);
+    Specks(img, rng, 360, [[106, 46, 34, 110], [214, 198, 168, 95]], (1.0, 3.0));
+    Cracks(img, rng, 3, [98, 44, 34, 185], [208, 186, 156, 110]);
+    return img.Convert("RGB");
+}
+
+// Dark carved volcanic basalt for ceremonial altars, zone borders and braziers.
+static PilImage MayaBasalt(PyRandom rng)
+{
+    int[][] tones = [[70, 66, 62], [60, 57, 54], [78, 74, 69], [52, 50, 48]];
+    PilImage img = Ashlar(rng, [36, 34, 32], tones, [0.24, 0.34], (0.35, 0.70), 7, 9);
+    Brush(img, rng, 110, [[88, 84, 78, 60], [42, 40, 38, 65]], (35, 100), (8, 18), 0.0, 0.3);
+    Specks(img, rng, 320, [[118, 114, 106, 100], [34, 32, 30, 120]], (0.8, 2.2));
+    Cracks(img, rng, 3, [30, 28, 27, 210], [96, 92, 86, 120]);
+    return img.Convert("RGB");
+}
+
+// Wide weathered limestone plaza flagstones with mossy earthy joints.
+static PilImage MayaFlagstone(PyRandom rng)
+{
+    int size = Small, n = 3;
+    PilImage img = Tinted([128, 118, 94], [140, 130, 104], [110, 104, 82], Clouds(rng, size, 4, 80, 180));
+    var (lay, d) = Layer(size);
+    double cell = (double)size / n;
+    int[][] tones = [[210, 194, 164], [198, 182, 152], [218, 204, 176], [188, 172, 144]];
+    for (int j = 0; j < n; j++)
+    {
+        double shift = j % 2 == 1 ? 0.5 : 0;
+        for (int i = 0; i < n; )
+        {
+            int span = i < n - 1 && rng.Random() < 0.25 ? 2 : 1;
+            double x0 = (i + shift) * cell, y0 = j * cell, w = span * cell, j2 = 3.5 * K;
+            int[] c = Shade(rng.Choice(tones), rng.Uniform(0.95, 1.05));
+            double r = 11 * K;
+            Polys(d, size, x0, y0, w + cell, [(Rounded(j2, j2, w - j2, cell - j2, r, rng), Ink(Shade(c, 0.8))),
+                                               (Rounded(j2, j2, w - j2 - 4 * K, cell - j2 - 4 * K, r, rng), Ink(Shade(c, 1.07))),
+                                               (Rounded(j2 + 3 * K, j2 + 3 * K, w - j2 - 4 * K, cell - j2 - 4 * K, r, rng), Ink(c))]);
+            i += span;
+        }
+    }
+    img.AlphaComposite(Blur(lay, Edge));
+    Brush(img, rng, 100, [[228, 214, 186, 65], [174, 158, 132, 60]], (40, 110), (10, 20), 0.0, 0.3);
+    Brush(img, rng, 260, [[156, 140, 114, 125]], (6, 18), (2, 4), 0.0, 0.08, 0.05);
+    Brush(img, rng, 65, [[116, 128, 86, 40], [98, 112, 74, 36]], (24, 68), (8, 16), 0.0, 0.5);
+    Cracks(img, rng, 3, [132, 120, 98, 190], [234, 222, 196, 130]);
+    return img.Convert("RGB");
+}
+
+// Polished royal Mesoamerican jadeite with celadon veins for ceremonial inlays and serpent eyes.
+static PilImage MayaJade(PyRandom rng)
+{
+    PilImage img = Tinted([44, 128, 94], [64, 156, 116], [28, 92, 68], Clouds(rng, Small, 4, 65, 195));
+    Brush(img, rng, 90, [[82, 174, 132, 60], [22, 74, 54, 65]], (50, 140), (12, 26), 0.0, 1.5);
+    Veins(img, rng, 14, [136, 206, 168, 115]);
     return img.Convert("RGB");
 }
 

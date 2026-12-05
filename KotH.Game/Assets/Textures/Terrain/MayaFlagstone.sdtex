@@ -1,0 +1,8 @@
+!Texture
+Id: A1E5C011-7B2A-4D81-9F31-100000000005
+SerializedVersion: {Stride: 2.0.0.0}
+Tags: []
+Source: !file ../../../Resources/Textures/Terrain/MayaFlagstone.png
+IsCompressed: true
+Type: !ColorTextureType
+    ColorKeyColor: {R: 255, G: 0, B: 255, A: 255}
