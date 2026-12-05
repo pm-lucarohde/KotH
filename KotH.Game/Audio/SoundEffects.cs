@@ -79,7 +79,7 @@ namespace KotH.Client.Audio
 
         /// <userdoc>Landing in water.</userdoc>
         [Display("Splash", "Figures")] public Sound Splash;
-        [Display("Splash volume", "Figures")] public float SplashVolume = 0.128f;
+        [Display("Splash volume", "Figures")] public float SplashVolume = 0.096f;
 
         /// <userdoc>When one is hit oneself.</userdoc>
         [Display("Hurt", "Figures")] public Sound Hurt;
