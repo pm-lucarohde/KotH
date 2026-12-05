@@ -1,0 +1,5 @@
+/// <summary>Per-pixel glossiness passed from TerrainTriplanar to TerrainGloss.</summary>
+shader TerrainGlossStream
+{
+    stage stream float TerrainGlossValue;
+};

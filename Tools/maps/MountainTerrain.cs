@@ -81,13 +81,13 @@ public static class M
     public static double SpawnGap = 7.0;        // first spawn row this far out from the foot in the south
     public static double TreeGap = 7.0;
     public static int Chunk = 4;                // collision chunks, metres across
-    public static int Under = 0;                // the coast is drawn down to here, just under the sea
+    public static int Under = -1;               // one row under the waterline bends into a steep underwater drop-off
     public static double Simplify = 0.02;       // the simplified mesh stays this close (metres) to every original face
     public static double SimplifyColour = 0.03; // and merges only vertices this close in paint weights and shade
     public static double SimplifyNormal = 0.95; // and with vertex normals at least this parallel
-    public static double SeaUnder = 2.0;        // the sea reaches at least this far in under the coast line
+    public static double SeaUnder = 0.8;        // the sea reaches at least this far in under the coast line
     public static double EdgeIn = 0.35;         // the beach's edges follow their lines, not the blocks (Luca: too blocky):
-    public static double EdgeOut = 2.6;         // gentle sandy foreshore slope gliding smoothly into the sea
+    public static double EdgeOut = 0.65;        // gentle sandy swash down to the waterline (Y = 0.38 m), then sheer drop-off
     public static double BankIn = 0.7;          // the same for the bank from the meadow down to the sand, wider
     public static double BankOut = 0.7;         // (Luca: the drop was too steep)
     public static double EdgeRound = 0.90;      // share of the way from the blocks to the line (Luca)
@@ -268,9 +268,24 @@ public sealed class Terrain
         double a = Py.Mod(Libm.atan2(p.Z, p.X), 2 * Math.PI);
         bool bank = !columns.Contains(null);
         double line = bank ? CoastBase(a) - Beach(a) : Coast(a);
-        double target = top ? line - (bank ? M.BankIn : M.EdgeIn) : line + (bank ? M.BankOut : M.EdgeOut);
+        double py = p.Y;
+        double target;
+        if (bank)
+            target = top ? line - M.BankIn : line + M.BankOut;
+        else if (top)
+            target = line - M.EdgeIn;
+        else if (cy == 0)
+        {
+            target = line + M.EdgeOut;
+            py = 0.38;
+        }
+        else
+        {
+            target = line + M.EdgeOut + 0.05;
+            py = -0.40;
+        }
         double k = (r + M.EdgeRound * (target - r)) / r;
-        return new V3(p.X * k, p.Y, p.Z * k);
+        return new V3(p.X * k, py, p.Z * k);
     }
 
     void Build()
@@ -1654,12 +1669,27 @@ public static class Output
     public static Part Sea(Terrain t)
     {
         var pos = new List<V3>();
+        var col = new List<(double, double, double, double)>();
         var idx = new List<int>();
+        var verts = new Dictionary<(double, double), int>();
+        int Vertex(double x, double z)
+        {
+            if (!verts.TryGetValue((x, z), out int i))
+            {
+                i = verts[(x, z)] = pos.Count;
+                pos.Add(new V3(x, 0.0, z));
+                double r = Py.Hypot(x, z);
+                double a = Py.Mod(Libm.atan2(z, x), 2 * Math.PI);
+                // Signed distance from the Y = 0.40 m sand waterline, mapped from [-1 m, 7 m] to [0, 1].
+                double dist = r - (t.Coast(a) + M.EdgeOut - 0.04);
+                col.Add((Math.Clamp((dist + 1.0) / 8.0, 0.0, 1.0), 0.0, 0.0, 1.0));
+            }
+            return i;
+        }
         void Rect(double x0, double z0, double x1, double z1)
         {
-            int b = pos.Count;
-            pos.AddRange([new V3(x0, 0.0, z0), new V3(x0, 0.0, z1), new V3(x1, 0.0, z1), new V3(x1, 0.0, z0)]);
-            idx.AddRange([b, b + 1, b + 2, b, b + 2, b + 3]);
+            int a = Vertex(x0, z0), b = Vertex(x0, z1), c = Vertex(x1, z1), d = Vertex(x1, z0);
+            idx.AddRange([a, b, c, a, c, d]);
         }
         // The hole keeps SeaUnder inside the coast line, so the sea reaches in under the
         // rounded coast wall, else one saw past it into the void.
@@ -1667,6 +1697,12 @@ public static class Output
         {
             var (r, a) = t.Polar(x, z);
             return r + 0.71 <= t.Coast(a) - M.SeaUnder;
+        }
+        // Keep 1 m quads near the shore so COLOR_0 shore distance tracks every coastal curve.
+        bool NearShore(int x, int z)
+        {
+            var (r, a) = t.Polar(x, z);
+            return r <= t.Coast(a) + M.EdgeOut + 9.0;
         }
         for (int z = -M.Half; z < M.Half; z++)
         {
@@ -1678,8 +1714,14 @@ public static class Output
                     x++;
                     continue;
                 }
+                if (NearShore(x, z))
+                {
+                    Rect(x, z, x + 1, z + 1);
+                    x++;
+                    continue;
+                }
                 int end = x;
-                while (end < M.Half && !Hole(end, z))
+                while (end < M.Half && !Hole(end, z) && !NearShore(end, z))
                     end++;
                 Rect(x, z, end, z + 1);
                 x = end;
@@ -1699,7 +1741,7 @@ public static class Output
                 if (!(-M.Half <= x0 && x1 <= M.Half && -M.Half <= z0 && z1 <= M.Half))
                     Rect(x0, z0, x1, z1);
             }
-        return new Part("Water", pos, [.. pos.Select(_ => new V3(0.0, 1.0, 0.0))], idx, null, null);
+        return new Part("Water", pos, [.. pos.Select(_ => new V3(0.0, 1.0, 0.0))], idx, col, null);
     }
 
     /// <summary>The crater's magma: a flat disk at the entity's height (VolcanoVisual puts it

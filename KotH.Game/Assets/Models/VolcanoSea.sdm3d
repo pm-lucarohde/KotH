@@ -8,6 +8,6 @@ Materials:
     c0be8a3f57444d7bbac6f71114cd7864:
         Name: Water
         MaterialInstance:
-            Material: 8612FBED-D65E-4F09-8B44-AD6CD65389B4:Materials/Water
+            Material: 4B7E2D91-8A3F-4C62-9E15-3F8A6C2D4E70:Materials/Sea
             IsShadowCaster: false
 Modifiers: {}

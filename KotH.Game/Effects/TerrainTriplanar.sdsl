@@ -3,7 +3,7 @@
 /// Lichen is laid spot by spot; sand and meadow tilt the normal for the sun (relief maps);
 /// the contact map darkens trunk feet, ShellField's spot map the sand under shells.</summary>
 shader TerrainTriplanar<LinkType GrassKey, LinkType DirtKey, LinkType SandKey, LinkType SnowKey, LinkType RockKey, LinkType GrassReliefKey, LinkType SandReliefKey, LinkType ContactKey, float2 LichenTone>
-    : ComputeColor, PositionStream4, NormalStream, Texturing, CellHash
+    : ComputeColor, PositionStream4, NormalStream, Texturing, CellHash, TerrainGlossStream
 {
     // Metres per repeat of the textures.
     static const float TileSize = 4.0;
@@ -37,11 +37,9 @@ shader TerrainTriplanar<LinkType GrassKey, LinkType DirtKey, LinkType SandKey, L
     // The contact map (MapUV, MountDestinyContact.png): the ground darker round the trunks' feet,
     // over the square of ±ContactHalf metres.
     static const float ContactHalf = 128.0;
-    // Shoreline swash, foam and shallow turquoise water where sandy beaches meet Sea (Y = 0.40 m).
+    // Shoreline wet-sand swash and thin foam kiss where sandy beaches meet Sea (Y = 0.40 m).
     static const float SeaLevel = 0.40;
-    static const float3 SeaDeep = float3(0.01, 0.233, 0.367);
-    static const float3 SeaShallow = float3(0.06, 0.44, 0.47);
-    static const float3 FoamColor = float3(0.86, 0.92, 0.95);
+    static const float3 FoamColor = float3(0.88, 0.93, 0.96);
     // ShellField's spot map (its constants): cells of ShellCell metres, ShellSlots shells each;
     // a shell darkens the sand by ShellDepth at its middle, a Gaussian of ShellSigma radii.
     static const float ShellCell = 0.5;
@@ -225,40 +223,35 @@ shader TerrainTriplanar<LinkType GrassKey, LinkType DirtKey, LinkType SandKey, L
         float4 top = w.x * grass + w.y * sand + (w.z + w.w) * snow + rock * stone;
         float up = smoothstep(0.45, 0.85, n.y);
         float4 c = lerp(side, top, up);
-        // Sinuous wet-sand, lacy surf foam and shallow turquoise water where sand meets the sea.
-        float shoreSub = 0.0, shoreWet = 0.0, shoreFoam = 0.0;
+        // Sinuous wet-sand swash and thin frothy foam kiss where sand meets Sea (Y = 0.40 m).
+        float shoreWet = 0.0, shoreFoam = 0.0;
+        streams.TerrainGlossValue = 0.10;
         if (w.y > 0.004 && q.y < 1.02)
         {
             float ang = atan2(q.z, q.x);
             float h = q.y - SeaLevel;
             float swash = 0.0;
 #ifndef KOTH_LIGHTMAP_BAKE
-            swash = sin(Global.Time * 0.85 + 29.0 * ang) * 0.028;
+            swash = sin(Global.Time * 0.85 + 29.0 * ang) * 0.022;
 #endif
-            // Serpentine wave lobes along the shoreline (prime integer harmonics: seamless around 360 deg).
-            float wave = 0.115 * sin(67.0 * ang + 0.85 * sin(23.0 * ang))
-                       + 0.068 * sin(127.0 * ang - 0.70 * cos(41.0 * ang))
-                       + 0.025 * sin(211.0 * ang + 0.50 * sin(59.0 * ang))
+            // Serpentine high-tide swash lobes along the beach (prime integer harmonics).
+            float wave = 0.055 * sin(67.0 * ang + 0.7 * sin(23.0 * ang))
+                       + 0.032 * sin(127.0 * ang - 0.6 * cos(41.0 * ang))
                        + swash;
-            float d = h - (0.27 + wave);
-            // Fine frothy bubble & lacy surf texture (~25 cm clusters + ~8 cm fine foam bubbles).
-            float laceA = Patchy(q.xz * 34.0);
-            float laceB = Patchy(q.xz * 105.0);
-            float lace = laceA * 0.60 + laceB * 0.40;
-            float dLace = d + (lace - 0.5) * 0.045;
-            shoreWet = (1.0 - smoothstep(-0.01, 0.17, d)) * w.y;
-            float tideRim = exp(-pow((d - 0.13) / 0.022, 2.0)) * 0.22 * w.y;
+            float laceA = Patchy(q.xz * 20.0);
+            float laceB = Patchy(q.xz * 68.0);
+            float lace = laceA * 0.55 + laceB * 0.45;
+            float dWet = h - (0.28 + wave);
+            shoreWet = (1.0 - smoothstep(-0.04, 0.14, dWet)) * w.y;
+            float tideRim = exp(-pow((dWet - 0.08) / 0.024, 2.0)) * 0.20 * w.y;
             c.rgb *= lerp(float3(1.0, 1.0, 1.0), float3(0.56, 0.52, 0.46), shoreWet) * (1.0 - tideRim);
-            shoreSub = (1.0 - smoothstep(-0.015, 0.015, dLace)) * w.y;
-            float depthT = 1.0 - smoothstep(0.0, 0.34, h);
-            float3 waterCol = lerp(lerp(c.rgb * 0.82, SeaShallow, 0.50 + 0.40 * depthT), SeaDeep, smoothstep(0.52, 0.99, depthT));
-            c.rgb = lerp(c.rgb, waterCol, shoreSub);
-            float crest = smoothstep(-0.032, 0.002, dLace) * (1.0 - smoothstep(0.002, 0.028, dLace));
-            float foamMain = saturate(crest * (0.75 + 0.65 * laceB));
-            float trail = smoothstep(-0.18, -0.02, d) * (1.0 - smoothstep(-0.02, 0.01, d));
-            float web = smoothstep(0.54, 0.76, laceA) * smoothstep(0.30, 0.68, laceB);
-            shoreFoam = saturate((foamMain + trail * web * 0.85) * w.y * smoothstep(-0.005, 0.035, h));
+
+            // Thin frothy foam lip right at the Y = 0.40 m waterline so sea foam kisses wet sand.
+            float dFoam = h + (lace - 0.5) * 0.038 + swash * 0.8;
+            shoreFoam = (1.0 - smoothstep(0.005, 0.048, dFoam)) * (0.78 + 0.35 * laceB) * w.y;
+            shoreFoam = saturate(shoreFoam);
             c.rgb = lerp(c.rgb, FoamColor, shoreFoam);
+            streams.TerrainGlossValue = lerp(lerp(0.10, 0.36, shoreWet), 0.18, shoreFoam);
         }
 #ifndef KOTH_LIGHTMAP_BAKE
         // The relief of sand (all three projections) and meadow (from above) tilts the normal
@@ -268,7 +261,7 @@ shader TerrainTriplanar<LinkType GrassKey, LinkType DirtKey, LinkType SandKey, L
         float3 tilt = 0;
         if (w.y > 0.004)
         {
-            float drySand = 1.0 - 0.80 * shoreWet;
+            float drySand = 1.0 - 0.82 * shoreWet;
             if (b.x > 0.004)
             {
                 float2 s = SandSlope(ux, dxx, dxy);
@@ -290,15 +283,15 @@ shader TerrainTriplanar<LinkType GrassKey, LinkType DirtKey, LinkType SandKey, L
             float2 s = GrassSlope(uy, dyx, dyy);
             tilt += w.x * up * float3(s.x, 0, s.y);
         }
-        float3 finalN = any(tilt != 0.0) ? normalize(n + Relief * (1.0 + ReliefSpread * (2.0 * Patchy(q.xz) - 1.0)) * tilt) : n;
-        streams.normalWS = shoreSub > 0.004 ? normalize(lerp(finalN, float3(0.0, 1.0, 0.0), shoreSub * 0.85)) : finalN;
+        if (any(tilt != 0.0))
+            streams.normalWS = normalize(n + Relief * (1.0 + ReliefSpread * (2.0 * Patchy(q.xz) - 1.0)) * tilt);
 #endif
         float contact = Contact.Sample(LinearSampler, (q.xz + ContactHalf) / (2.0 * ContactHalf)).r;
 #ifndef KOTH_LIGHTMAP_BAKE
         if (w.y > 0.004)
-            contact *= lerp(1.0, ShellShade(q.xz), w.y * (1.0 - shoreSub));
+            contact *= lerp(1.0, ShellShade(q.xz), w.y);
 #endif
-        float finalShade = lerp(shade, 1.0, max(shoreFoam * 0.65, shoreSub * 0.45));
+        float finalShade = lerp(shade, 1.0, shoreFoam * 0.75);
         return float4(c.rgb * finalShade * contact, 1.0);
     }
 };

@@ -1,0 +1,10 @@
+/// <summary>Glossiness from TerrainTriplanar: 0.10 on dry ground, rising smoothly to 0.75
+/// (Water.sdmat's exact glossiness) on the submerged shoreline so sun and sky reflections
+/// cross the Y = 0.40 m sea join seamlessly.</summary>
+shader TerrainGloss : ComputeColor, TerrainGlossStream
+{
+    override float4 Compute()
+    {
+        return float4(streams.TerrainGlossValue, 0.0, 0.0, 1.0);
+    }
+};

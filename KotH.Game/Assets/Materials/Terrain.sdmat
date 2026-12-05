@@ -4,8 +4,10 @@ SerializedVersion: {Stride: 2.0.0.0}
 Tags: []
 Attributes:
     MicroSurface: !MaterialGlossinessMapFeature
-        GlossinessMap: !ComputeFloat
-            Value: 0.1
+        GlossinessMap: !ComputeShaderClassScalar
+            MixinReference: TerrainGloss
+            Generics: {}
+            CompositionNodes: {}
     Diffuse: !MaterialDiffuseMapFeature
         DiffuseMap: !ComputeShaderClassColor
             MixinReference: TerrainTriplanar
