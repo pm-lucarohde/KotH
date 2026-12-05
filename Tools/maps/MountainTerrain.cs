@@ -88,8 +88,10 @@ public static class M
     public static double SeaUnder = 0.8;        // the sea reaches at least this far in under the coast line
     public static double EdgeIn = 0.35;         // the beach's edges follow their lines, not the blocks (Luca: too blocky):
     public static double EdgeOut = 0.65;        // gentle sandy swash down to the waterline (Y = 0.38 m), then sheer drop-off
-    public static double BankIn = 0.7;          // the same for the bank from the meadow down to the sand, wider
-    public static double BankOut = 0.7;         // (Luca: the drop was too steep)
+    public static double BankIn = 0.22;         // smooth bank from meadow down to sand: stays inside each 1 m cell (zero folding)
+    public static double BankOut = 0.22;
+    public static double BankRunIn = 2.4;       // meadow-to-sand height ramp reaches this far into the meadow (clear of trees at -3 m)
+    public static double BankRunOut = 0.5;      // and this far onto the sand (clear of Volcano palms at +1 m)
     public static double EdgeRound = 0.90;      // share of the way from the blocks to the line (Luca)
     public static double SeaReach = 30000.0;    // the sea's half width, beyond the camera's far plane
     public static double SeaGrowth = 1.5;       // each ring of the outer sea's tiles this much wider than the last
@@ -245,6 +247,16 @@ public sealed class Terrain
 
     int? HeightAt(int x, int z) => Height.TryGetValue((x, z), out int h) ? h : null;
 
+    // Smooth meadow-to-sand height ramp across the bank line (2.0 m down to 1.0 m over ~2.9 m).
+    double BankY(double x, double z)
+    {
+        double r = Py.Hypot(x, z);
+        double a = Py.Mod(Libm.atan2(z, x), 2 * Math.PI);
+        double s = r - (CoastBase(a) - Beach(a));
+        double u = Math.Clamp((s + M.BankRunIn) / (M.BankRunIn + M.BankRunOut), 0.0, 1.0);
+        return M.GrassY - (M.GrassY - M.SandY) * (u * u * (3.0 - 2.0 * u));
+    }
+
     /// <summary>A ground corner on the beach's inner edge (grass to sand) or on the coast
     /// (sand to sea) moved from the centre EdgeRound of the way onto that edge's line, top
     /// a little inside, foot a little outside: the edge runs smoother than the block
@@ -255,24 +267,32 @@ public sealed class Terrain
         if (cy > M.GrassY)
             return p;
         int?[] columns = [HeightAt(cx - 1, cz - 1), HeightAt(cx - 1, cz), HeightAt(cx, cz - 1), HeightAt(cx, cz)];
-        if (!columns.Contains(M.SandY))
+        // Smooth meadow-to-sand bank: every corner on the meadow, bank or sand follows one
+        // continuous gentle height ramp so no edge can fold or exceed the walkable slope limit.
+        if (!columns.Contains(null) && columns.All(h => h == M.GrassY || h == M.SandY))
+        {
+            double nx = p.X, nz = p.Z;
+            if (columns.Contains(M.GrassY) && columns.Contains(M.SandY))
+            {
+                double rr = Py.Hypot(p.X, p.Z);
+                double aa = Py.Mod(Libm.atan2(p.Z, p.X), 2 * Math.PI);
+                double bLine = CoastBase(aa) - Beach(aa);
+                double bTarget = cy >= M.GrassY ? bLine - M.BankIn : bLine + M.BankOut;
+                double bk = (rr + 0.75 * (bTarget - rr)) / rr;
+                nx = p.X * bk;
+                nz = p.Z * bk;
+            }
+            return new V3(nx, BankY(nx, nz), nz);
+        }
+        if (!columns.Contains(M.SandY) || !columns.Contains(null))
             return p;
-        bool top;
-        if (columns.Contains(null))
-            top = cy >= M.SandY;
-        else if (columns.Contains(M.GrassY) && columns.Max() == M.GrassY)
-            top = cy >= M.GrassY;
-        else
-            return p;
+        bool top = cy >= M.SandY;
         double r = Py.Hypot(p.X, p.Z);
         double a = Py.Mod(Libm.atan2(p.Z, p.X), 2 * Math.PI);
-        bool bank = !columns.Contains(null);
-        double line = bank ? CoastBase(a) - Beach(a) : Coast(a);
+        double line = Coast(a);
         double py = p.Y;
         double target;
-        if (bank)
-            target = top ? line - M.BankIn : line + M.BankOut;
-        else if (top)
+        if (top)
             target = line - M.EdgeIn;
         else if (cy == 0)
         {
