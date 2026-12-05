@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "dependencies": {
+    "net11.0": {
+      "Prowl.Unwrapper": {
+        "type": "Direct",
+        "requested": "[3.7.2, )",
+        "resolved": "3.7.2",
+        "contentHash": "1g1f0cqGrKSGxwH1G5hOZQLvnHwAsjjPkejbgMyNDcVDYtFCqy5toF+YxnxM85h33iHCryNdtvNH/zxEvohqZQ==",
+        "dependencies": {
+          "Prowl.Vector": "3.7.2"
+        }
+      },
+      "Prowl.Vector": {
+        "type": "Transitive",
+        "resolved": "3.7.2",
+        "contentHash": "byb2NXwZccGWs8f/AUWoW0Mmq/0xyZ0SneyI8V7LCQ2bGKrcBP+DqbYPi0/v+wEcqHQgb7SKWeGhFd3xJJ9Ouw=="
+      }
+    },
+    "net11.0/linux-x64": {},
+    "net11.0/win-x64": {}
+  }
+}

@@ -59,7 +59,7 @@ namespace KotH.Shared.Bots
         const float HoldAlone = 1.6f, HoldKept = 1.25f, HoldShared = 0.4f;
 
         // Two already at a target are enough (in the zone a little less so); one already at it is a fight to join.
-        // The points leader draws a little more (much more sent the bots after it all over Atrium).
+        // The points leader draws a little more (much more sent the bots after it all over Domus).
         const float Crowded = 0.5f, HolderCrowded = 0.7f, ThirdParty = 0.25f, LeaderBonus = 0.35f, Busy = 3f;
 
         // A target newly preferred while the old one has not held attention for Focus ticks (1.5 to 3.5 s) counts

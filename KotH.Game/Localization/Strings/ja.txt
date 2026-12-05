@@ -435,7 +435,7 @@ steam.enter_failed = Steamロビーに参加できませんでした（{0}）
 
 # Maps & Modes
 map.mount_destiny = Mount Destiny
-map.atrium = Atrium
+map.domus = Domus
 map.volcano = Volcano
 map.pyramid = Pyramid
 map.the_ladder = The Ladder

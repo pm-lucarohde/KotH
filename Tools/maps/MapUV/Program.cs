@@ -1,5 +1,5 @@
 // Adds TEXCOORD_1 to Mountain.glb and Sea.glb (terrain, bark, the inner sea as one square; Volcano: its own
-// pair) or to Atrium.glb (every opaque part, no sea), one lightmap atlas; writes the map's Grass.bin, Contact.png
+// pair) or to Domus.glb (every opaque part, no sea), one lightmap atlas; writes the map's Grass.bin, Contact.png
 // and Surface.bin too (--grass: only those). Run on the generator's fresh output.
 //   dotnet run --project Tools/maps/MapUV -c Release [-- --map NAME --size 4096 --pad 3]
 using System.Text.Json;
@@ -20,7 +20,7 @@ const double HillShrink = 5.0;
 
 var mountain = new Glb(Path.Combine(root, "KotH.Game/Resources/Models", (destiny ? "Mountain" : map) + ".glb"));
 Glb? sea = island ? new Glb(Path.Combine(root, "KotH.Game/Resources/Models", (destiny ? "" : map) + "Sea.glb")) : null;
-// Atrium, TheLadder: everything but what is see-through, glows or is leaves (their generators' part names);
+// Domus, TheLadder: everything but what is see-through, glows or is leaves (their generators' part names);
 // Pyramid's pond is lit too, as the sea (its waves shader), its far trees (billboards) not.
 string[] lit = island ? ["Terrain", "Bark"]
     : [.. mountain.Primitives.Select(p => p.Material).Where(m => m is not ("Water" or "Glass" or "Glow" or "Leaves" or "LeafCards" or "FarTrees") ||
@@ -44,7 +44,7 @@ if (args.Contains("--grass") && mountain.HadSecondUV)
 if (mountain.HadSecondUV || sea is { HadSecondUV: true })
 {
     // Its corners are split along the old charts already; unwrapped again, they would stay split.
-    Console.Error.WriteLine("The model already has lightmap UVs: run its generator (Mountain.cs, Atrium.cs) first.");
+    Console.Error.WriteLine("The model already has lightmap UVs: run its generator (Mountain.cs, Domus.cs) first.");
     return 1;
 }
 var primitives = mountain.Primitives;

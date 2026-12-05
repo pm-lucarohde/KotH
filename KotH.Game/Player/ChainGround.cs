@@ -7,7 +7,7 @@ using Stride.Core.Mathematics;
 namespace KotH.Client.Player
 {
     /// <summary>The map's ground triangles in a grid of 1 m cells, for the chain's many short rays: about a
-    /// microsecond each on any map (Bepu's chunk compounds take up to 30 µs on Atrium). Faces are hit from
+    /// microsecond each on any map (Bepu's chunk compounds take up to 30 µs on Domus). Faces are hit from
     /// outside only, as Bepu's (wound into the solid). Presentation only; built once per map, read only after.</summary>
     sealed class ChainGround
     {
@@ -17,7 +17,7 @@ namespace KotH.Client.Player
         const float Margin = 0.01f, Slack = 1e-3f;   // box growth: 1 cm plus 10 times the edges' slack
 
         // Bepu's winding: seen from outside the corners run clockwise, so det < 0 and the face's
-        // normal (outwards) is -(e1 x e2). Checked hit for hit against Bepu on Atrium and MountDestiny.
+        // normal (outwards) is -(e1 x e2). Checked hit for hit against Bepu on Domus and MountDestiny.
         const float Outside = -1f;
 
         // A face's corner and edges as the test takes them, and its box grown by more than the test's

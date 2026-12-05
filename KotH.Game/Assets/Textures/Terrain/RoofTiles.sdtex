@@ -1,0 +1,8 @@
+!Texture
+Id: DF536E4E-7BB7-5FAE-8E03-117B450112F2
+SerializedVersion: {Stride: 2.0.0.0}
+Tags: []
+Source: !file ../../../Resources/Textures/Terrain/RoofTiles.png
+IsCompressed: true
+Type: !ColorTextureType
+    ColorKeyColor: {R: 255, G: 0, B: 255, A: 255}

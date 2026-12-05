@@ -9,11 +9,11 @@ namespace KotH.Probes.Probes
 {
     public sealed partial class BotProbe
     {
-        /// <summary>Map for "bots reach MAP": the climbing grid's way up Atrium, stage by stage.</summary>
+        /// <summary>Map for "bots reach MAP": the climbing grid's way up Domus, stage by stage.</summary>
         public string Reach;
 
-        // Atrium's way up (Tools/maps/Atrium.cs): name, radius, degrees, top.
-        static readonly (string Name, float R, float Deg, float Top)[] AtriumStages =
+        // Domus's way up (Tools/maps/Domus.cs): name, radius, degrees, top.
+        static readonly (string Name, float R, float Deg, float Top)[] DomusStages =
         {
             ("hall", 10f, 22.5f, -5.6f), ("H", 6.6f, 22.5f, -4f), ("lower", 2.5f, 22.5f, -3.2f), ("lower'", 2.5f, 67.5f, -3.2f),
             ("M", 6.6f, 67.5f, -1.6f), ("floor", 9.6f, 67.5f, 0f), ("floor'", 9.6f, 45f, 0f), ("A", 6.2f, 45f, 1.6f),
@@ -33,7 +33,7 @@ namespace KotH.Probes.Probes
             if (map == Maps.TheLadder)
                 return LadderReach(world, director);
             int lost = 0;
-            foreach (var (name, r, deg, top) in AtriumStages)
+            foreach (var (name, r, deg, top) in DomusStages)
                 foreach (float sign in new[] { 1f, -1f })
                 {
                     float a = deg * MathF.PI / 180f;

@@ -1,7 +1,7 @@
 #!/usr/bin/env -S dotnet run
 // Painted, tileable textures of Mount Destiny in the figures' style (Luca: "a touch softer and
 // more like a comic"): grass, dirt, sand, snow, rock, bark, leaves, clumps, twig, relief maps, and
-// Atrium's blocks and Volcano's basalt, to KotH.Game/Resources/Textures/Terrain. Seeded, Pillow's algorithms (Common/Pil.cs).
+// Domus's blocks and Volcano's basalt, to KotH.Game/Resources/Textures/Terrain. Seeded, Pillow's algorithms (Common/Pil.cs).
 //   dotnet run Tools/maps/Textures.cs [-- --preview]
 #:include ../Common/Libm.cs
 #:include ../Common/Py.cs
@@ -31,13 +31,16 @@ var painters = new (string Name, Func<PyRandom, (PilImage Image, double[] Relief
 {
     ("Grass", Grass), ("Dirt", Flat(Dirt)), ("Sand", Sand), ("Snow", Flat(Snow)), ("Rock", Flat(Rock)),
     ("Leaves", Flat(Leaves)), ("Bark", Flat(Bark)), ("LeafClump", Flat(Clump)),
-    // Atrium's blocks (Atrium.cs), last so the ones above keep their seeds.
+    // Domus's blocks (Domus.cs), last so the ones above keep their seeds.
     ("StoneBricks", Flat(StoneBricks)), ("NetherBricks", Flat(NetherBricks)), ("SmoothStone", Flat(SmoothStone)),
     ("Quartz", Flat(Quartz)), ("Planks", Flat(Planks)), ("Cobble", Flat(Cobble)), ("Sandstone", Flat(Sandstone)),
     // Volcano's rock (Luca: grey-black like a real volcano), after them for the same reason.
     ("Basalt", Flat(Basalt)),
-    // The Ladder's painted marble (Luca: "fewer squares, drawn by hand like Atrium"), last again.
+    // The Ladder's painted marble (Luca: "fewer squares, drawn by hand like Atrium", now Domus), last again.
     ("Marble", Flat(Marble)), ("Paving", Flat(Paving)), ("TrimStone", Flat(TrimStone)),
+    // Roman Domus (Luca: light stone and concrete columns), last again.
+    ("Travertine", Flat(Travertine)), ("Concrete", Flat(Concrete)), ("Flagstone", Flat(Flagstone)), ("RoofTiles", Flat(RoofTiles)),
+    ("WhiteMarble", Flat(WhiteMarble)),
 };
 Directory.CreateDirectory(outDir);
 var painted = new List<PilImage>();
@@ -748,7 +751,7 @@ static PilImage Bark(PyRandom rng)
     return img.Convert("RGB");
 }
 
-// Atrium's blocks for PaintedTriplanar: 2 m per repeat, so a texture holds 2 x 2 blocks and its
+// Domus's blocks for PaintedTriplanar: 2 m per repeat, so a texture holds 2 x 2 blocks and its
 // joints fall on the block grid. Bricks as Minecraft lays them (rows, staggered), painted in the
 // figures' style; per brick a lit top-left edge, a dark lower one, strokes and the odd crack.
 static PilImage Masonry(PyRandom rng, int[] mortar, int[][] tones, int rows, int perRow, double stagger, double joint, double bevel)
@@ -961,6 +964,84 @@ static PilImage Paving(PyRandom rng)
     Brush(img, rng, 100, [[240, 236, 226, 70], [196, 188, 176, 60]], (40, 110), (10, 20), 0.0, 0.3);
     Veins(img, rng, 5, [168, 160, 148, 120]);
     Cracks(img, rng, 4, [140, 132, 122, 200], [244, 238, 228, 150]);
+    return img.Convert("RGB");
+}
+
+// Travertine: warm cream ashlar in long Roman courses, its typical pores as short level dashes.
+static PilImage Travertine(PyRandom rng)
+{
+    PilImage img = Ashlar(rng, [178, 164, 140], [[228, 216, 192], [220, 207, 182], [234, 223, 201], [214, 200, 175]],
+                          [0.27, 0.31], (0.45, 0.75), 6, 9);
+    Brush(img, rng, 110, [[238, 228, 206, 70], [204, 190, 164, 60]], (40, 110), (10, 20), 0.0, 0.3);
+    Brush(img, rng, 420, [[178, 160, 130, 150], [192, 176, 148, 130]], (6, 22), (2, 4), 0.0, 0.08, 0.05);
+    Cracks(img, rng, 2, [170, 154, 128, 190], [242, 234, 216, 150]);
+    return img.Convert("RGB");
+}
+
+// Roman concrete: a calm light surface, faint level lines where each pour ended, fine aggregate.
+static PilImage Concrete(PyRandom rng)
+{
+    int size = Small;
+    PilImage img = Tinted([206, 199, 186], [216, 210, 198], [190, 183, 170], Clouds(rng, size, 6, 70, 190));
+    var (lay, d) = Layer(size);
+    for (int k = 0; k < 4; k++)
+    {
+        double y = (k + 0.5) * size / 4 + rng.Uniform(-6, 6) * K;
+        d.Rectangle(0, y, size, y + 2 * K, Ink([176, 168, 154, 120]));
+        d.Rectangle(0, y + 2 * K, size, y + 4 * K, Ink([222, 216, 204, 90]));
+    }
+    img.AlphaComposite(Blur(lay, Edge));
+    Brush(img, rng, 140, [[220, 214, 202, 60], [184, 176, 162, 60]], (60, 160), (12, 24), 0.0, 0.25);
+    Specks(img, rng, 500, [[170, 162, 148, 140], [226, 220, 208, 120], [152, 144, 132, 110]], (0.8, 2.0));
+    return img.Convert("RGB");
+}
+
+// Floor slabs of travertine, about 0.7 m, now and then a long one; the pores run along them.
+static PilImage Flagstone(PyRandom rng)
+{
+    int size = Small, n = 3;
+    PilImage img = Tinted([160, 148, 128], [170, 158, 138], [148, 136, 118], Clouds(rng, size, 4, 80, 180));
+    var (lay, d) = Layer(size);
+    double cell = (double)size / n;
+    int[][] tones = [[224, 211, 186], [216, 202, 176], [230, 218, 195], [208, 194, 168]];
+    for (int j = 0; j < n; j++)
+    {
+        double shift = j % 2 == 1 ? 0.5 : 0;
+        for (int i = 0; i < n; )
+        {
+            int span = i < n - 1 && rng.Random() < 0.25 ? 2 : 1;
+            double x0 = (i + shift) * cell, y0 = j * cell, w = span * cell, j2 = 3 * K;
+            int[] c = Shade(rng.Choice(tones), rng.Uniform(0.95, 1.05));
+            double r = 10 * K;
+            Polys(d, size, x0, y0, w + cell, [(Rounded(j2, j2, w - j2, cell - j2, r, rng), Ink(Shade(c, 0.82))),
+                                               (Rounded(j2, j2, w - j2 - 4 * K, cell - j2 - 4 * K, r, rng), Ink(Shade(c, 1.07))),
+                                               (Rounded(j2 + 3 * K, j2 + 3 * K, w - j2 - 4 * K, cell - j2 - 4 * K, r, rng), Ink(c))]);
+            i += span;
+        }
+    }
+    img.AlphaComposite(Blur(lay, Edge));
+    Brush(img, rng, 100, [[236, 226, 204, 70], [196, 182, 156, 60]], (40, 110), (10, 20), 0.0, 0.3);
+    Brush(img, rng, 300, [[176, 158, 128, 140], [190, 174, 146, 120]], (6, 20), (2, 4), 0.0, 0.08, 0.05);
+    Cracks(img, rng, 3, [160, 146, 122, 190], [240, 232, 214, 140]);
+    return img.Convert("RGB");
+}
+
+// Terracotta: fired clay, mottled from tile to tile and sun-bleached in places (the tiles' shape is geometry).
+static PilImage RoofTiles(PyRandom rng)
+{
+    int size = Small;
+    PilImage img = Tinted([172, 86, 52], [190, 104, 66], [150, 72, 44], Clouds(rng, size, 5, 60, 200));
+    Specks(img, rng, 160, [[190, 102, 64, 70], [152, 72, 44, 70], [204, 136, 100, 50]], (8, 22));
+    Specks(img, rng, 300, [[120, 56, 34, 120], [210, 150, 112, 100]], (0.8, 2.2));
+    return img.Convert("RGB");
+}
+
+// Polished white marble without joints, for column shafts: soft clouds and long grey veins.
+static PilImage WhiteMarble(PyRandom rng)
+{
+    PilImage img = Tinted([236, 232, 224], [244, 241, 235], [222, 217, 207], Clouds(rng, Small, 4, 70, 190));
+    Brush(img, rng, 80, [[246, 243, 237, 60], [214, 208, 198, 50]], (60, 160), (14, 28), 0.0, 1.5);
+    Veins(img, rng, 14, [176, 170, 162, 120]);
     return img.Convert("RGB");
 }
 

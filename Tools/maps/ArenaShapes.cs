@@ -26,7 +26,7 @@ public sealed class Piece(string name)
     public Output.Part ToPart() => new(Name, Pos, Nrm, Idx, Col, Uv);
 }
 
-/// <summary>Atrium's shapes, made for a built arena rather than a landscape: lathes (an (r, y)
+/// <summary>Domus's shapes, made for a built arena rather than a landscape: lathes (an (r, y)
 /// profile turned round an axis), straight bevelled bars, rock (a lathe pushed about by noise)
 /// and MountDestiny's trees. Each goes into a material's piece and, when solid, the collision.</summary>
 public sealed class Arena
@@ -36,6 +36,9 @@ public sealed class Arena
     public readonly List<int> SolidIdx = new();
 
     public static readonly (double, double, double, double) Plain = (0, 0, 0, 0);
+    /// <summary>A piece only for the collision: an old shape kept solid where a finer one is drawn
+    /// in its place, not solid itself (Domus's Roman look over its old hull). Left out of the glb.</summary>
+    public const string Hull = "Hull";
     // TerrainTriplanar's COLOR_0: grass, sand, snow, cap; none of them is rock.
     public static readonly (double, double, double, double) Grass = (1, 0, 0, 0);
 

@@ -8,18 +8,18 @@ static class GrassMap
 {
     const int Size = 1024;
     const float Half = 128f;
-    // Blades grow up to this height (Atrium: its garden ring at 6.4 m); none above it.
+    // Blades grow up to this height (Domus: its garden ring at 6.4 m); none above it.
     public static float MaxHeight = 8f;
     // Blades stand only on ground flatter than this (normal's y), fully from the second.
     const float FlatFrom = 0.8f, FlatFull = 0.95f;
     // Bark below this height is a trunk's foot in the meadow (GRASS_Y 2); no grass this
     // close to it, nor inside.
     public static float TrunkFootY = 2.6f;
-    // Bark below this is no foot in the grass (Atrium: the logs and beams under its garden).
+    // Bark below this is no foot in the grass (Domus: the columns and beams under its garden).
     public static float TrunkFootLow = float.NegativeInfinity;
     const float TrunkMargin = 0.08f;
     // GrassBlade lerps the height between four cells: next to a cell without grass at another
-    // height (Atrium's ledges) a blade would hang in the air, dark from that cell's lightmap uv.
+    // height (Domus's ledges) a blade would hang in the air, dark from that cell's lightmap uv.
     public static bool Borders;
     // Parts lying on the ground that no blade grows through (Pyramid: its lamps, gold plates, pond), below 0.5 m.
     public static string[] Covers = [];

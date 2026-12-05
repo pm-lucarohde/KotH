@@ -8,7 +8,7 @@ Materials:
     e511256694bf459d8755a644065995d0:
         Name: Glass
         MaterialInstance:
-            Material: C51614D4-40C4-46E3-812D-C1F0A3BAB531:Materials/Atrium/Glass
+            Material: C51614D4-40C4-46E3-812D-C1F0A3BAB531:Materials/Masonry/Glass
             IsShadowCaster: false
     bb401ca531b156ec92dcf0f662f925dc:
         Name: Marble
@@ -28,7 +28,7 @@ Materials:
     2b5e078c22f64bfd85706ed79f22cf55:
         Name: Planks
         MaterialInstance:
-            Material: 758240C0-D685-4A7A-B529-797CC0282586:Materials/Atrium/Planks
+            Material: 758240C0-D685-4A7A-B529-797CC0282586:Materials/Masonry/Planks
             IsShadowCaster: true
     d46095df76b8445c954c15e6ea0811e1:
         Name: Tinted

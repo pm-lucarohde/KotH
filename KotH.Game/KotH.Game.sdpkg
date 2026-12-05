@@ -14,7 +14,7 @@ ResourceFolders:
 RootAssets:
     - 46D114C1-A654-4966-99B0-65DDD52B7B21:Maps/Test/TestVisual
     - 4E878930-C65F-4510-AD75-AA5358104790:Maps/MountDestiny/MountDestinyVisual
-    - C70FC4CD-BBAD-43D1-B721-169612B86AF5:Maps/Atrium/AtriumVisual
+    - C70FC4CD-BBAD-43D1-B721-169612B86AF5:Maps/Domus/DomusVisual
     - AE976608-C398-4E6A-92D2-B6CC59C31A05:Maps/TheLadder/TheLadderVisual
     - 53BFDCB4-2A3E-4EB1-BCAF-86830B81F9AE:Maps/Pyramid/PyramidVisual
     - 014FDA3D-C6A8-48D6-93A9-AA86CE8D46A2:Maps/Volcano/VolcanoVisual

@@ -1,7 +1,7 @@
 #!/bin/bash
 # Records the effect permutations the game uses (KOTH_EFFECTLOG) on a headless, silent tour of
 # the AOT client (splash and studio intro, menus, Customize, rounds with bots, duo chains, blaster, dash, Esc menu, banner, Test
-# map, Atrium, The Ladder, Pyramid's pond (wading rings) and far forest, Volcano's crater, the sample custom map), then merges them into KotH.Game/Assets/EffectCompileLog.sdeffectlog (EffectLog.cs).
+# map, Domus, The Ladder, Pyramid's pond (wading rings) and far forest, Volcano's crater, the sample custom map), then merges them into KotH.Game/Assets/EffectCompileLog.sdeffectlog (EffectLog.cs).
 #   Tools/effects/record.sh [BIN]   (default Bin/Linux/aot; then publish again)
 set -e
 cd "$(dirname "$0")/../.."
@@ -37,7 +37,7 @@ run "KOTH_SHOT_SECONDS=6 KOTH_SHOT_HUD=banner" --offline --bots 3
 run "KOTH_SHOT_SECONDS=10 KOTH_SHOT_STRIKE=2,4 KOTH_SHOT_HIT=0" --offline --bots 3 --map Test
 run "KOTH_SHOT_SECONDS=8 KOTH_SHOT_THIRD=1" --offline --bots 3 --map Test
 run "KOTH_SHOT_SECONDS=8 KOTH_SHOT_THIRD=1" --offline --bots 3 --mode duo
-run "KOTH_SHOT_SECONDS=10 KOTH_SHOT_THIRD=1 KOTH_SHOT_STRIKE=2,4 KOTH_SHOT_AT=0,0.95,27.5 KOTH_SHOT_FACE=0 KOTH_SHOT_PITCH=-20" --offline --bots 3 --map Atrium
+run "KOTH_SHOT_SECONDS=10 KOTH_SHOT_THIRD=1 KOTH_SHOT_STRIKE=2,4 KOTH_SHOT_AT=0,0.95,27.5 KOTH_SHOT_FACE=0 KOTH_SHOT_PITCH=-20" --offline --bots 3 --map Domus
 # The Ladder: its tower from the spawn ring (tinted marble, slime, glass).
 run "KOTH_SHOT_SECONDS=8 KOTH_SHOT_THIRD=1 KOTH_SHOT_AT=0,0.95,13 KOTH_SHOT_FACE=0 KOTH_SHOT_PITCH=30" --offline --bots 3 --map TheLadder
 run "KOTH_SHOT_SECONDS=3 KOTH_SHOT_AT=-33,0.95,-31 KOTH_SHOT_FACE=0 KOTH_SHOT_YAW=-135 KOTH_SHOT_THIRD=4 KOTH_SHOT_PITCH=-35 KOTH_SHOT_MOVE=0,1" --offline --bots 3 --map Pyramid
@@ -53,7 +53,7 @@ run "KOTH_SHOT_SECONDS=8 KOTH_SHOT_THIRD=1" --offline --bots 3 --map-file $sampl
 run "KOTH_SHOT_MENU=1 KOTH_SHOT_SECONDS=4 KOTH_DLSS=quality"
 run "KOTH_SHOT_SECONDS=10 KOTH_SHOT_THIRD=1 KOTH_SHOT_STRIKE=2,4 KOTH_SHOT_BLASTER=5 KOTH_SHOT_FIRE=6,7 KOTH_SHOT_DASH=8.6,9" --offline --bots 3 --dlss quality
 run "KOTH_SHOT_SECONDS=8 KOTH_SHOT_STRIKE=2,4" --offline --bots 3 --dlss quality
-run "KOTH_SHOT_SECONDS=8 KOTH_SHOT_THIRD=1 KOTH_SHOT_AT=0,0.95,27.5 KOTH_SHOT_FACE=0 KOTH_SHOT_PITCH=-20" --offline --bots 3 --map Atrium --dlss quality
+run "KOTH_SHOT_SECONDS=8 KOTH_SHOT_THIRD=1 KOTH_SHOT_AT=0,0.95,27.5 KOTH_SHOT_FACE=0 KOTH_SHOT_PITCH=-20" --offline --bots 3 --map Domus --dlss quality
 run "KOTH_SHOT_SECONDS=8 KOTH_SHOT_THIRD=1 KOTH_SHOT_AT=0,0.95,13 KOTH_SHOT_FACE=0 KOTH_SHOT_PITCH=30" --offline --bots 3 --map TheLadder --dlss quality
 run "KOTH_SHOT_SECONDS=8 KOTH_SHOT_AT=0,137.2,10.4 KOTH_SHOT_FACE=0 KOTH_SHOT_YAW=0 KOTH_SHOT_PITCH=-60" --offline --bots 3 --map Volcano --dlss quality
 run "KOTH_SHOT_SECONDS=6 KOTH_SHOT_AT=-33,0.95,-31 KOTH_SHOT_FACE=0 KOTH_SHOT_YAW=-135 KOTH_SHOT_THIRD=4 KOTH_SHOT_PITCH=-35 KOTH_SHOT_MOVE=0,1" --offline --bots 3 --map Pyramid --dlss quality
@@ -65,7 +65,7 @@ for q in low medium ultra; do
   run "KOTH_SETTINGS=$root/Tools/effects/$q.toml KOTH_SHOT_SECONDS=10 KOTH_SHOT_THIRD=1 KOTH_SHOT_STRIKE=2,4 KOTH_SHOT_BLASTER=5 KOTH_SHOT_FIRE=6,7 KOTH_SHOT_DASH=8.6,9" --offline --bots 3
   run "KOTH_SETTINGS=$root/Tools/effects/$q.toml KOTH_SHOT_SECONDS=6" --offline --bots 3 --map Test --mode duo
   run "KOTH_SETTINGS=$root/Tools/effects/$q.toml KOTH_SHOT_SECONDS=6" --offline --bots 3 --map-file $sample
-  run "KOTH_SETTINGS=$root/Tools/effects/$q.toml KOTH_SHOT_SECONDS=8 KOTH_SHOT_AT=0,0.95,27.5 KOTH_SHOT_FACE=0 KOTH_SHOT_PITCH=-20" --offline --bots 3 --map Atrium
+  run "KOTH_SETTINGS=$root/Tools/effects/$q.toml KOTH_SHOT_SECONDS=8 KOTH_SHOT_AT=0,0.95,27.5 KOTH_SHOT_FACE=0 KOTH_SHOT_PITCH=-20" --offline --bots 3 --map Domus
   run "KOTH_SETTINGS=$root/Tools/effects/$q.toml KOTH_SHOT_SECONDS=8 KOTH_SHOT_AT=0,0.95,13 KOTH_SHOT_FACE=0 KOTH_SHOT_PITCH=30" --offline --bots 3 --map TheLadder
   run "KOTH_SETTINGS=$root/Tools/effects/$q.toml KOTH_SHOT_SECONDS=8 KOTH_SHOT_AT=0,137.2,10.4 KOTH_SHOT_FACE=0 KOTH_SHOT_YAW=0 KOTH_SHOT_PITCH=-60" --offline --bots 3 --map Volcano
   run "KOTH_SETTINGS=$root/Tools/effects/$q.toml KOTH_SHOT_SECONDS=6 KOTH_SHOT_AT=-33,0.95,-31 KOTH_SHOT_FACE=0 KOTH_SHOT_YAW=-135 KOTH_SHOT_THIRD=4 KOTH_SHOT_PITCH=-35 KOTH_SHOT_MOVE=0,1" --offline --bots 3 --map Pyramid

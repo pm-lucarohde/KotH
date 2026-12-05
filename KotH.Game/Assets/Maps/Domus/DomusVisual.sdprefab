@@ -8,7 +8,7 @@ Hierarchy:
     Parts:
         -   Entity:
                 Id: FFB6AEF3-365A-4F56-B625-149F60E8A392
-                Name: AtriumVisual
+                Name: DomusVisual
                 Components:
                     efd90b82df9e44209a2483e8d78ac84c: !TransformComponent
                         Id: DB40FB58-6271-4A68-9294-4EC9A48E561B
@@ -25,7 +25,7 @@ Hierarchy:
                         CloudMap: 8BA09DCC-912C-49F1-8FBE-495F36149FAB:Textures/CloudMap
         -   Entity:
                 Id: 10AE1D12-A48F-45D4-9E64-79E4670B24EE
-                Name: Atrium
+                Name: Domus
                 Components:
                     f5115a932b054c7482ce490e31399002: !TransformComponent
                         Id: DF622543-BBBF-4364-AF76-C7F2875C242B
@@ -35,7 +35,7 @@ Hierarchy:
                         Children: {}
                     daf588529dd14bcb9e2500d66873f9f6: !ModelComponent
                         Id: 9F4546B6-E6C8-475C-A9C0-DA29BF225AA2
-                        Model: B8D80735-4D78-4BDB-8AF1-0124E013C998:Models/Atrium
+                        Model: B8D80735-4D78-4BDB-8AF1-0124E013C998:Models/Domus
                         Materials: {}
                         RenderGroup: Group3
         -   Entity:
@@ -97,4 +97,4 @@ Hierarchy:
                     c2cbc930c44a490fa8c2cf34cde3ce95: !KotH.Client.Rendering.GrassField,KotH.Game
                         Id: 8BCC8EFC-DBE0-47C9-95AB-D91F2E52C5E9
                         Material: AE7A280E-E2E7-4617-A2F4-0F7D275E4F48:Materials/Grass
-                        MapResource: Maps/AtriumGrass.bin
+                        MapResource: Maps/DomusGrass.bin

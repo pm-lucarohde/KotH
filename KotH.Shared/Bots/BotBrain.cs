@@ -772,7 +772,7 @@ namespace KotH.Shared.Bots
         // Seconds a failed jump adds to it, and that a floor without progress adds to its way.
         const float FailedJump = 3f;
         // Teams share one memory and both members judge the same miss, often one the chain caused:
-        // a quarter each (Volcano duo: mean end height 37 -> 71 m; MountDestiny, Atrium a little faster).
+        // a quarter each (Volcano duo: mean end height 37 -> 71 m; MountDestiny, Domus a little faster).
         // A hop given up or never flyable is no chain's fault: full, or the bot waits and plans it again.
         const float TeamMiss = 0.25f;
         float Missed => teamSize > 1 ? FailedJump * TeamMiss : FailedJump;

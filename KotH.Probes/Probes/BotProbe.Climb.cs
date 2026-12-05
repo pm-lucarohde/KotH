@@ -236,7 +236,7 @@ namespace KotH.Probes.Probes
         float[] ClimbRound(int seed, StreamWriter path, List<double> ticks, out float spread, out string extra)
         {
             using var world = new HeadlessWorld();
-            // KOTH_CLIMB_MAP=Atrium: another map (the heights and the spread are MountDestiny's).
+            // KOTH_CLIMB_MAP=Domus: another map (the heights and the spread are MountDestiny's).
             world.LoadArena(Environment.GetEnvironmentVariable("KOTH_CLIMB_MAP") ?? Maps.Default);
             HillMatch match = world.StartMatch();
             match.Seed = (uint)seed;

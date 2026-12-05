@@ -365,7 +365,7 @@ namespace KotH.Client.Menu
                 allRounds = new List<LobbyListing>
                 {
                     new(1, "Berlin Rush EU", "Mount Destiny", 10, 24, false, new[] { "eu" }, Array.Empty<string>(), false, MatchMode.Solo, 12, false),
-                    new(2, "Luca's Café Server", "Atrium", 8, 19, false, new[] { "eu" }, Array.Empty<string>(), false, MatchMode.Duo, 12, false),
+                    new(2, "Luca's Café Server", "Domus", 8, 19, false, new[] { "eu" }, Array.Empty<string>(), false, MatchMode.Duo, 12, false),
                     new(3, "King of the Hill #1", "Volcano", 14, 48, false, new[] { "eu" }, Array.Empty<string>(), false, MatchMode.Free, 16, true),
                     new(4, "München Fun Lobby", "Pyramid", 5, 31, true, new[] { "eu" }, Array.Empty<string>(), false, MatchMode.Solo, 12, false),
                 };

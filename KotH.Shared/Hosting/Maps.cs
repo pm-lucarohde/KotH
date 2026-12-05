@@ -11,8 +11,8 @@ namespace KotH.Shared.Hosting
         /// <summary>The test ground the probes measure on, as it came from Unity.</summary>
         public const string Test = "Test";
 
-        /// <summary>Shotbow's Smash map from Minecraft (Tools/maps/Atrium.cs).</summary>
-        public const string Atrium = "Atrium";
+        /// <summary>Shotbow's Smash map from Minecraft in Roman dress (Tools/maps/Domus.cs).</summary>
+        public const string Domus = "Domus";
 
         /// <summary>The tower of "The Ultimate King of the Ladder" from Minecraft (Tools/maps/Ladder.cs).</summary>
         public const string TheLadder = "TheLadder";
@@ -27,7 +27,7 @@ namespace KotH.Shared.Hosting
         public const string Tutorial = "Tutorial";
 
         /// <summary>Every map a host may choose, in unlock order; a new map is added here.</summary>
-        public static readonly string[] All = { Default, Atrium, Volcano, Pyramid, TheLadder, Test };
+        public static readonly string[] All = { Default, Domus, Volcano, Pyramid, TheLadder, Test };
 
         /// <summary>A built-in map's name for people (the id where it reads well).</summary>
         public static string Title(string map) => map switch
