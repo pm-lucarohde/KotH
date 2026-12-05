@@ -31,13 +31,14 @@ public static class M
 {
     public static int Seed = 7;
     public static int Half = 133;               // cells from the centre to the edge of the grid
-    public static double Island = 119.5;        // coast radius, varied by CoastWaves
-    public static readonly (double M, int Cells)[] CoastWaves = [(16.0, 3), (11.0, 6), (6.0, 13), (2.5, 29), (1.0, 67)];
-    public static double CoastMax = 126.0;      // the GI volume ends at 128 m
-    public static double Beach = 7.0;           // sand this far in from the coast, varied by BeachWaves (Luca: less round)
-    public static readonly (double M, int Cells)[] BeachWaves = [(4.5, 4), (3.0, 9), (1.5, 23)];
-    public static double BeachMin = 3.5;
-    public static double MeadowMin = 12.0;      // the meadow reaches at least this far out past the foot (spawns, trees)
+    public static double Island = 120.0;        // coast radius, varied by CoastWaves
+    public static (double M, int Cells)[] CoastWaves = [(16.0, 3), (11.0, 6), (6.0, 13), (2.5, 29), (1.0, 67)];
+    public static (double M, int Cells)[] ShoreWaves = [(1.4, 37), (0.8, 61)];
+    public static double CoastMax = 122.6;      // leaves room for ShoreWaves + EdgeOut inside the 128 m GI volume
+    public static double Beach = 8.75;          // sand this far in from the coast (+25 %, varied by BeachWaves)
+    public static (double M, int Cells)[] BeachWaves = [(5.625, 4), (3.75, 9), (1.875, 23)];
+    public static double BeachMin = 4.375;
+    public static double MeadowMin = 11.5;      // the meadow reaches at least this far out past the foot (spawns, trees)
     public static double Soft = 3.0;            // metres over which those limits ease in
     public static double OldIsland = 117.0, OldCoast = 4.0, OldBeach = 5.0;   // the round island the trees were planted on
     public static double Mountain = 95.0;       // foot of the mountain, varied by Foot
@@ -84,12 +85,12 @@ public static class M
     public static double Simplify = 0.02;       // the simplified mesh stays this close (metres) to every original face
     public static double SimplifyColour = 0.03; // and merges only vertices this close in paint weights and shade
     public static double SimplifyNormal = 0.95; // and with vertex normals at least this parallel
-    public static double SeaUnder = 1.0;        // the sea reaches at least this far in under the coast line
+    public static double SeaUnder = 2.0;        // the sea reaches at least this far in under the coast line
     public static double EdgeIn = 0.35;         // the beach's edges follow their lines, not the blocks (Luca: too blocky):
-    public static double EdgeOut = 0.3;         // an edge's top this far inside the line, its foot this far outside
+    public static double EdgeOut = 2.6;         // gentle sandy foreshore slope gliding smoothly into the sea
     public static double BankIn = 0.7;          // the same for the bank from the meadow down to the sand, wider
     public static double BankOut = 0.7;         // (Luca: the drop was too steep)
-    public static double EdgeRound = 0.85;      // share of the way from the blocks to the line (Luca)
+    public static double EdgeRound = 0.90;      // share of the way from the blocks to the line (Luca)
     public static double SeaReach = 30000.0;    // the sea's half width, beyond the camera's far plane
     public static double SeaGrowth = 1.5;       // each ring of the outer sea's tiles this much wider than the last
 
@@ -220,10 +221,18 @@ public sealed class Terrain
 
     public double Foot(double angle) => M.Mountain + M.Foot * M.Ring(Seed + 1, angle, 7);
 
-    public double Coast(double angle)
+    public double CoastBase(double angle)
     {
         double r = M.Island + Py.Sum(M.CoastWaves.Select((w, k) => w.M * M.Ring(Seed + 20 + k, angle, w.Cells)));
         return -M.SoftMax(-M.SoftMax(r, Foot(angle) + M.MeadowMin + Beach(angle)), -M.CoastMax);
+    }
+
+    public double Coast(double angle)
+    {
+        double c = CoastBase(angle);
+        if (M.ShoreWaves.Length == 0)
+            return c;
+        return c + Py.Sum(M.ShoreWaves.Select((w, k) => w.M * M.Ring(Seed + 40 + k, angle, w.Cells)));
     }
 
     public double Beach(double angle)
@@ -258,7 +267,7 @@ public sealed class Terrain
         double r = Py.Hypot(p.X, p.Z);
         double a = Py.Mod(Libm.atan2(p.Z, p.X), 2 * Math.PI);
         bool bank = !columns.Contains(null);
-        double line = Coast(a) - (bank ? Beach(a) : 0.0);
+        double line = bank ? CoastBase(a) - Beach(a) : Coast(a);
         double target = top ? line - (bank ? M.BankIn : M.EdgeIn) : line + (bank ? M.BankOut : M.EdgeOut);
         double k = (r + M.EdgeRound * (target - r)) / r;
         return new V3(p.X * k, p.Y, p.Z * k);
@@ -275,7 +284,7 @@ public sealed class Terrain
                 if (r > coast)
                     continue;
                 double foot = Foot(a);
-                if (r > coast - Beach(a))
+                if (r > CoastBase(a) - Beach(a))
                     Height[(x, z)] = M.SandY;
                 else if (r >= foot)
                     Height[(x, z)] = M.GrassY;
@@ -534,7 +543,7 @@ public sealed class Terrain
                     }
             // Built in full either way, so the trees after it stay the same.
             var (rr, aa) = Polar(x, z);
-            if (rr > Coast(aa) - Beach(aa) - 3)
+            if (rr > CoastBase(aa) - Beach(aa) - 3)
             {
                 Dropped++;
                 continue;
@@ -553,7 +562,7 @@ public sealed class Terrain
         var sand = Height.Where(e => e.Value == M.SandY).Select(e => e.Key).Where(c =>
         {
             var (r, a) = Polar(c.X, c.Z);
-            return r >= Coast(a) - Beach(a) + 1.0 && r <= Coast(a) - 2.0;
+            return r >= CoastBase(a) - Beach(a) + 1.0 && r <= Coast(a) - 2.0;
         }).Order().ToList();
         for (int tries = 0; PalmSpots.Count < M.Palms && tries < 20000; tries++)
         {
