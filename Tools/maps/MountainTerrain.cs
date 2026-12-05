@@ -1252,11 +1252,11 @@ public static class Trees
     const double AtlasSize = 1024, LeafPx = 512 * 0.94, LeafHalfPx = 512 * 0.94 * 0.43 / 2 + 10, LeafMarginPx = 4;
     const int ClumpCard = 0, SprigCard = 1, SingleLeaf = 2;
 
-    /// <summary>A crown's leaves in every clump (ellipsoid 0.8 as high as wide): clump cards inside, twig
-    /// cards standing out, single leaves outside; lit as round clump and crown, darker deeper and lower;
-    /// quads wound both ways. COLOR_0: shade, tint, sway (0 held, 1 free end), phase. A leaf with a corner
-    /// where blocked says (in a pot's wall) is left out after its draws, so the others stay as they were.</summary>
-    public static void Leaves(Mesh mesh, PyRandom rng, List<(V3 C, double R)> clumps, Func<V3, bool> blocked = null)
+    /// <summary>A crown's leaves in every clump (ellipsoid 0.8 as high as wide): painted clump
+    /// cards inside, twig cards standing out, single leaves outside; lit as round clump and crown,
+    /// darker deeper and lower; quads wound both ways. COLOR_0: shade, tint, sway (0 held, 1 free
+    /// end), phase.</summary>
+    public static void Leaves(Mesh mesh, PyRandom rng, List<(V3 C, double R)> clumps)
     {
         var centre = Scale(clumps.Aggregate(new V3(0, 0, 0), (s, c) => Add(s, c.C)), 1.0 / clumps.Count);
         double low = clumps.Min(c => c.C.Y - 0.8 * c.R), high = clumps.Max(c => c.C.Y + 0.8 * c.R);
@@ -1346,8 +1346,6 @@ public static class Trees
                     Add(start, Scale(across, -width / 2)), Add(Add(start, Scale(along, length)), Scale(across, -width / 2)),
                     Add(Add(start, Scale(along, length)), Scale(across, width / 2)), Add(start, Scale(across, width / 2)),
                 ];
-                if (blocked != null && quad.Any(blocked))
-                    continue;
                 int at = mesh.Pos.Count;
                 for (int k = 0; k < 4; k++)
                 {

@@ -43,20 +43,6 @@ const string Hull = Arena.Hull;
 // A turned part that is drawn only (no collision), with few sides.
 void Turned(string material, (double R, double Y)[] profile, V3 at, int least = 8)
     => arena.Lathe(material, profile, false, at.X, at.Z, chord: 0.15, least: least);
-// Where a leaf would show through a pot standing at (x, z) on base: below its rim, within its outside (r, y) profile.
-Func<V3, bool> InPot(V3 at, double base_, (double R, double Y)[] outside) => v =>
-{
-    double y = v.Y - base_, r = Math.Sqrt((v.X - at.X) * (v.X - at.X) + (v.Z - at.Z) * (v.Z - at.Z));
-    if (y > outside[^1].Y + 0.02)
-        return false;
-    for (int k = 1; k < outside.Length; k++)
-        if (y <= outside[k].Y)
-        {
-            double t = Math.Clamp((y - outside[k - 1].Y) / Math.Max(outside[k].Y - outside[k - 1].Y, 1e-9), 0, 1);
-            return r < outside[k - 1].R + (outside[k].R - outside[k - 1].R) * t + 0.03;
-        }
-    return r < outside[^1].R + 0.03;
-};
 // A baluster standing at (x, z) from bottom to top: a foot, a swelling belly, a neck under the rail.
 void Baluster(V3 at, double bottom, double top, double r)
 {
@@ -149,11 +135,9 @@ foreach (double m in arms)
     }
 arena.Lathe(Floor, [(Beyond, -Slab), (InnerOut, -Slab), (InnerOut, -0.13), (InnerOut - 0.03, -0.04), (InnerOut - 0.12, 0), (Beyond, 0)], true);
 arena.Lathe(Floor, [(24.8, 0), (OuterIn + 0.12, 0), (OuterIn + 0.03, -0.04), (OuterIn, -0.13), (OuterIn, -Slab)], true);
-// The hall's floor, the shaft's concrete lining under it, three travertine courses round the shaft (drawn only).
+// The hall's floor, the shaft's smooth concrete lining under it (Luca: no courses standing out).
 arena.Lathe(Floor, [(HallEdge, Hall - 0.6), (HallEdge, Hall - 0.08), (HallEdge - 0.08, Hall), (Shaft + 0.08, Hall)], true);
 arena.Lathe(Cast, [(Shaft + 0.08, Hall), (Shaft, Hall - 0.08), (Shaft, ShaftFoot), (Shaft + 0.5, ShaftFoot)], true);
-foreach (double y in new[] { Hall - 0.5, -11.0, -16.0 })
-    arena.Lathe(Trim, [(Shaft + 0.1, y - 0.35), (Shaft - 0.04, y - 0.35), (Shaft - 0.04, y), (Shaft + 0.1, y)], false);
 
 // ---- rock: an earth cone under the hall round the shaft's lining, a flat stone ring under the outer floor ----
 ((double, double, double, double), double) RockPaint(V3 p, double low, double high)
@@ -530,9 +514,9 @@ foreach (double m in arms)
         V3 p = Polar(26.5, m + s * 7.4, 0);
         // A marble crater on a foot, over the old tub's hull.
         arena.Lathe(Hull, [(0.5, 0), (0.55, 0.6), (0.48, 0.62), (0.45, 0.5), (0, 0.5)], true, p.X, p.Z, chord: 0.15, least: 14);
-        (double R, double Y)[] crater = [(0.34, 0), (0.34, 0.06), (0.2, 0.12), (0.16, 0.2), (0.3, 0.28), (0.52, 0.5), (0.58, 0.6), (0.56, 0.64)];
-        Turned(Pillar, [(0, 0), .. crater, (0.5, 0.62), (0.46, 0.52), (0, 0.52)], p, 16);
-        KotH.Tools.Maps.Trees.Leaves(tubs, new PyRandom(seedTubs++), [(new V3(p.X, 1.0, p.Z), 0.6), (new V3(p.X, 1.6, p.Z), 0.5)], InPot(p, 0, crater));
+        Turned(Pillar, [(0, 0), (0.34, 0), (0.34, 0.06), (0.2, 0.12), (0.16, 0.2), (0.3, 0.28), (0.52, 0.5), (0.58, 0.6), (0.56, 0.64), (0.5, 0.62),
+                        (0.46, 0.52), (0, 0.52)], p, 16);
+        KotH.Tools.Maps.Trees.Leaves(tubs, new PyRandom(seedTubs++), [(new V3(p.X, 1.0, p.Z), 0.6), (new V3(p.X, 1.6, p.Z), 0.5)]);
     }
 }
 
@@ -571,9 +555,9 @@ foreach (double m in arms)
         Box(Trim, p, Hall + 1.5, Hall + 1.62, 1.0, 1.0, false, a);
         arena.Lathe(Hull, [(0.17, Hall + 1.6), (0.24, Hall + 1.92), (0.21, Hall + 1.95), (0.18, Hall + 1.85), (0, Hall + 1.85)], true, p.X, p.Z,
                     chord: 0.05, least: 10);
-        (double R, double Y)[] planter = [(0.12, 1.6), (0.1, 1.66), (0.14, 1.72), (0.26, 1.88), (0.28, 1.96), (0.25, 1.97)];
-        Turned(Roof, [(0, Hall + 1.6), .. planter.Select(q => (q.R, Hall + q.Y)), (0.22, Hall + 1.9), (0, Hall + 1.9)], p, 12);
-        KotH.Tools.Maps.Trees.Leaves(tubs, new PyRandom(seedTubs++), [(new V3(p.X, Hall + 2.15, p.Z), 0.3)], InPot(p, Hall, planter));
+        Turned(Roof, [(0, Hall + 1.6), (0.12, Hall + 1.6), (0.1, Hall + 1.66), (0.14, Hall + 1.72), (0.26, Hall + 1.88), (0.28, Hall + 1.96),
+                      (0.25, Hall + 1.97), (0.22, Hall + 1.9), (0, Hall + 1.9)], p, 12);
+        KotH.Tools.Maps.Trees.Leaves(tubs, new PyRandom(seedTubs++), [(new V3(p.X, Hall + 2.15, p.Z), 0.3)]);
     }
 }
 double[] round = BenchAngles(0, 2 * Math.PI);
