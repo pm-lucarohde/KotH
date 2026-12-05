@@ -75,7 +75,7 @@ namespace KotH.Client.Audio
 
         /// <userdoc>One of these at random for a step in water (Pyramid's pond).</userdoc>
         [Display("Wading steps", "Figures")] public List<Sound> Wades = new List<Sound>();
-        [Display("Wading volume", "Figures")] public float WadeVolume = 0.12f;
+        [Display("Wading volume", "Figures")] public float WadeVolume = 0.096f;
 
         /// <userdoc>Landing in water.</userdoc>
         [Display("Splash", "Figures")] public Sound Splash;

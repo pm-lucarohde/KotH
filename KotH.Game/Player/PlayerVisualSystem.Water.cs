@@ -19,13 +19,13 @@ namespace KotH.Client.Player
         [Display("Water ripples", "Effects")] public Prefab WaterRipples;
 
         /// <userdoc>Round ripples a second for a figure standing in the water.</userdoc>
-        [Display("Ripples standing (1/s)", "Effects")] public float RipplesStanding = 0.4f;
+        [Display("Ripples standing (1/s)", "Effects")] public float RipplesStanding = 0.8f;
 
         /// <userdoc>Bow waves a second added per metre a second of walking speed.</userdoc>
-        [Display("Ripples per speed", "Effects")] public float RipplesPerSpeed = 0.625f;
+        [Display("Ripples per speed", "Effects")] public float RipplesPerSpeed = 1.25f;
 
-        /// <userdoc>Round ripples a second added per metre a second of walking speed (0.3: about one every second step).</userdoc>
-        [Display("Round ripples per speed", "Effects")] public float CirclesPerSpeed = 0.3f;
+        /// <userdoc>Round ripples a second added per metre a second of walking speed (0.6: about one a step).</userdoc>
+        [Display("Round ripples per speed", "Effects")] public float CirclesPerSpeed = 0.6f;
 
         // Ripples lie this far over the water, clear of its waves; below MinMoveSpeed no bow wave.
         const float RippleLift = 0.02f, MinMoveSpeed = 0.35f;
@@ -69,17 +69,17 @@ namespace KotH.Client.Player
             emitters[SplashRings].CanEmitParticles = true;
             if (f.Splash > 0f)
             {
-                // One ring for a step down, up to three for a long fall.
-                emitters[SplashRings].EmitParticles(1 + (int)MathF.Min(f.Splash / 2f, 2f));
+                // Two rings for a step down, up to five for a long fall.
+                emitters[SplashRings].EmitParticles(2 + (int)MathF.Min(f.Splash / 1.5f, 3f));
                 f.Splash = 0f;
             }
         }
 
-        // A new rate rebuilds the spawner's carry, so only in steps of a fifth of a ripple a second.
+        // A new rate rebuilds the spawner's carry, so only in steps of half a ripple a second.
         static void Rate(ParticleEmitter emitter, bool on, float rate)
         {
             emitter.CanEmitParticles = on;
-            if (on && emitter.Spawners[0] is SpawnerPerSecond spawner && MathF.Abs(spawner.SpawnCount - rate) > 0.2f)
+            if (on && emitter.Spawners[0] is SpawnerPerSecond spawner && MathF.Abs(spawner.SpawnCount - rate) > 0.5f)
                 spawner.SpawnCount = rate;
         }
 
