@@ -155,8 +155,8 @@ customize.trail.off = Non
 customize.trail.sparks = Étincelles
 customize.trail.stars = Étoiles
 customize.trail.spores = Spores
-customize.kind.fly_agaric = Amanite
-customize.kind.champignon = Champignon
+customize.kind.fly_agaric = Json
+customize.kind.champignon = Toml
 customize.kind_locked = {0} · Niveau {1}
 customize.opens_at = Dès le niveau {0}
 
@@ -396,7 +396,7 @@ xp.level_up = Niveau supérieur !
 unlock.customize = Personnaliser débloqué : colorez votre champignon
 unlock.volcano = Volcano débloqué : nouvelle carte
 unlock.pyramid = Pyramid débloquée : nouvelle carte
-unlock.champignon = Champignon débloqué : second modèle
+unlock.champignon = Toml débloqué : un bon ami de Json
 unlock.ladder = The Ladder débloquée : nouvelle carte
 unlock.glow = Lueur, traînée et Test Map débloquées
 

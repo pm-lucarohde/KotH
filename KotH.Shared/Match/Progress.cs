@@ -35,7 +35,7 @@ namespace KotH.Shared.Match
             CustomizeLevel => "Customize unlocked: colour your mushroom",
             VolcanoLevel => "Volcano unlocked: new map",
             PyramidLevel => "Pyramid unlocked: new map",
-            ChampignonLevel => "Champignon unlocked: a second mushroom",
+            ChampignonLevel => "Toml unlocked: a good friend of Json",
             TheLadderLevel => "The Ladder unlocked: new map",
             GlowLevel => "Glow, sparkle trail and the Test map unlocked",
             _ => null,

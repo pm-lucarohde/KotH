@@ -155,8 +155,8 @@ customize.trail.off = 关闭
 customize.trail.sparks = 火花
 customize.trail.stars = 星辰
 customize.trail.spores = 孢子
-customize.kind.fly_agaric = 毒蝇伞
-customize.kind.champignon = 双孢菇
+customize.kind.fly_agaric = Json
+customize.kind.champignon = Toml
 customize.kind_locked = {0} · {1} 级
 customize.opens_at = {0} 级解锁
 
@@ -396,7 +396,7 @@ xp.level_up = 升级了！
 unlock.customize = 已解锁自定义：为你的蘑菇配色
 unlock.volcano = 已解锁 Volcano：新地图
 unlock.pyramid = 已解锁 Pyramid：新地图
-unlock.champignon = 已解锁双孢菇：第二款蘑菇
+unlock.champignon = 已解锁 Toml：Json 的好朋友
 unlock.ladder = 已解锁 The Ladder：新地图
 unlock.glow = 已解锁发光、星光拖尾与 Test Map
 

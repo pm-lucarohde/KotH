@@ -155,8 +155,8 @@ customize.trail.off = Desligado
 customize.trail.sparks = Faíscas
 customize.trail.stars = Estrelas
 customize.trail.spores = Esporos
-customize.kind.fly_agaric = Amanita
-customize.kind.champignon = Champignon
+customize.kind.fly_agaric = Json
+customize.kind.champignon = Toml
 customize.kind_locked = {0} · Nível {1}
 customize.opens_at = Libera no nível {0}
 
@@ -396,7 +396,7 @@ xp.level_up = Subiu de nível!
 unlock.customize = Personalizar liberado: colora seu cogumelo
 unlock.volcano = Volcano liberado: novo mapa
 unlock.pyramid = Pyramid liberada: novo mapa
-unlock.champignon = Champignon liberado: um segundo cogumelo
+unlock.champignon = Toml liberado: um bom amigo de Json
 unlock.ladder = The Ladder liberada: novo mapa
 unlock.glow = Brilho, rastro cintilante e Test Map liberados
 

@@ -155,8 +155,8 @@ customize.trail.off = إيقاف
 customize.trail.sparks = شرارات
 customize.trail.stars = نجوم
 customize.trail.spores = أبواغ
-customize.kind.fly_agaric = أمانيتا الطائر
-customize.kind.champignon = فطر الشامبنيون
+customize.kind.fly_agaric = Json
+customize.kind.champignon = Toml
 customize.kind_locked = {0} · المستوى {1}
 customize.opens_at = يُفتح عند المستوى {0}
 
@@ -396,7 +396,7 @@ xp.level_up = ارتقاء في المستوى!
 unlock.customize = تم فتح التخصيص: لوّن الفطر الخاص بك
 unlock.volcano = تم فتح Volcano: خريطة جديدة
 unlock.pyramid = تم فتح Pyramid: خريطة جديدة
-unlock.champignon = تم فتح الشامبنيون: فطر ثانٍ
+unlock.champignon = تم فتح Toml: صديق جيد لـJson
 unlock.ladder = تم فتح The Ladder: خريطة جديدة
 unlock.glow = تم فتح التوهج ومسار البريق وTest Map
 

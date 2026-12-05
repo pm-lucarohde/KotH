@@ -155,8 +155,8 @@ customize.trail.off = Выкл.
 customize.trail.sparks = Искры
 customize.trail.stars = Звёзды
 customize.trail.spores = Споры
-customize.kind.fly_agaric = Мухомор
-customize.kind.champignon = Шампиньон
+customize.kind.fly_agaric = Json
+customize.kind.champignon = Toml
 customize.kind_locked = {0} · Уровень {1}
 customize.opens_at = Откроется на уровне {0}
 
@@ -396,7 +396,7 @@ xp.level_up = Новый уровень!
 unlock.customize = Открыта внешность: раскрасьте свой гриб
 unlock.volcano = Открыта карта Volcano
 unlock.pyramid = Открыта карта Pyramid
-unlock.champignon = Открыт шампиньон: второй гриб
+unlock.champignon = Открыт Toml: хороший друг Json
 unlock.ladder = Открыта карта The Ladder
 unlock.glow = Открыты свечение, искрящийся след и Test Map
 

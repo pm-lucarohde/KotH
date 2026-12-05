@@ -155,8 +155,8 @@ customize.trail.off = ปิด
 customize.trail.sparks = ประกายไฟ
 customize.trail.stars = ดวงดาว
 customize.trail.spores = สปอร์
-customize.kind.fly_agaric = เห็ดแดงจุดขาว
-customize.kind.champignon = เห็ดแชมปิญอง
+customize.kind.fly_agaric = Json
+customize.kind.champignon = Toml
 customize.kind_locked = {0} · เลเวล {1}
 customize.opens_at = ปลดล็อกที่เลเวล {0}
 
@@ -396,7 +396,7 @@ xp.level_up = เลเวลอัป!
 unlock.customize = ปลดล็อกการปรับแต่ง: เปลี่ยนสีเห็ดของคุณ
 unlock.volcano = ปลดล็อก Volcano: แผนที่ใหม่
 unlock.pyramid = ปลดล็อก Pyramid: แผนที่ใหม่
-unlock.champignon = ปลดล็อกเห็ดแชมปิญอง: เห็ดแบบที่สอง
+unlock.champignon = ปลดล็อก Toml: เพื่อนที่ดีของ Json
 unlock.ladder = ปลดล็อก The Ladder: แผนที่ใหม่
 unlock.glow = ปลดล็อกแสงเรือง หางประกาย และ Test Map
 

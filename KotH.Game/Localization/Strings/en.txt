@@ -155,8 +155,8 @@ customize.trail.off = Off
 customize.trail.sparks = Sparks
 customize.trail.stars = Stars
 customize.trail.spores = Spores
-customize.kind.fly_agaric = Fly agaric
-customize.kind.champignon = Champignon
+customize.kind.fly_agaric = Json
+customize.kind.champignon = Toml
 customize.kind_locked = {0} · Level {1}
 customize.opens_at = Opens at level {0}
 
@@ -396,7 +396,7 @@ xp.level_up = Level up!
 unlock.customize = Customize unlocked: colour your mushroom
 unlock.volcano = Volcano unlocked: new map
 unlock.pyramid = Pyramid unlocked: new map
-unlock.champignon = Champignon unlocked: a second mushroom
+unlock.champignon = Toml unlocked: a good friend of Json
 unlock.ladder = The Ladder unlocked: new map
 unlock.glow = Glow, sparkle trail and the Test map unlocked
 

@@ -155,8 +155,8 @@ customize.trail.off = Kapalı
 customize.trail.sparks = Kıvılcım
 customize.trail.stars = Yıldızlar
 customize.trail.spores = Sporlar
-customize.kind.fly_agaric = Sinek mantarı
-customize.kind.champignon = Şampinyon
+customize.kind.fly_agaric = Json
+customize.kind.champignon = Toml
 customize.kind_locked = {0} · Seviye {1}
 customize.opens_at = Seviye {0} ile açılır
 
@@ -396,7 +396,7 @@ xp.level_up = Seviye atladın!
 unlock.customize = Özelleştirme açıldı: mantarını renklendir
 unlock.volcano = Volcano açıldı: yeni harita
 unlock.pyramid = Pyramid açıldı: yeni harita
-unlock.champignon = Şampinyon açıldı: ikinci mantar
+unlock.champignon = Toml açıldı: Json'un iyi bir arkadaşı
 unlock.ladder = The Ladder açıldı: yeni harita
 unlock.glow = Parıltı, ışıltılı iz ve Test Map açıldı
 

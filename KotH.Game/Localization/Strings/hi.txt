@@ -155,8 +155,8 @@ customize.trail.off = बंद
 customize.trail.sparks = चिंगारियाँ
 customize.trail.stars = तारे
 customize.trail.spores = स्पोर्स
-customize.kind.fly_agaric = फ़्लाई एगारिक
-customize.kind.champignon = शैंपिग्नॉन
+customize.kind.fly_agaric = Json
+customize.kind.champignon = Toml
 customize.kind_locked = {0} · लेवल {1}
 customize.opens_at = लेवल {0} पर खुलेगा
 
@@ -396,7 +396,7 @@ xp.level_up = लेवल अप!
 unlock.customize = कस्टमाइज़ अनलॉक: अपने मशरूम को रंगें
 unlock.volcano = Volcano अनलॉक: नया मैप
 unlock.pyramid = Pyramid अनलॉक: नया मैप
-unlock.champignon = शैंपिग्नॉन अनलॉक: दूसरा मशरूम
+unlock.champignon = Toml अनलॉक: Json का एक अच्छा दोस्त
 unlock.ladder = The Ladder अनलॉक: नया मैप
 unlock.glow = ग्लो, स्पार्कल ट्रेल और Test Map अनलॉक हुए
 

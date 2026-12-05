@@ -155,8 +155,8 @@ customize.trail.off = Af
 customize.trail.sparks = Vonke
 customize.trail.stars = Sterre
 customize.trail.spores = Spore
-customize.kind.fly_agaric = Vlieëswam
-customize.kind.champignon = Sampioen
+customize.kind.fly_agaric = Json
+customize.kind.champignon = Toml
 customize.kind_locked = {0} · Vlak {1}
 customize.opens_at = Maak oop op vlak {0}
 
@@ -396,7 +396,7 @@ xp.level_up = Vlak op!
 unlock.customize = Pasmaak oopgesluit: kleur jou sampioen
 unlock.volcano = Volcano oopgesluit: nuwe kaart
 unlock.pyramid = Pyramid oopgesluit: nuwe kaart
-unlock.champignon = Sampioen oopgesluit: 'n tweede sampioen
+unlock.champignon = Toml oopgesluit: 'n goeie vriend van Json
 unlock.ladder = The Ladder oopgesluit: nuwe kaart
 unlock.glow = Gloed, vonkelspoor en Test Map oopgesluit
 

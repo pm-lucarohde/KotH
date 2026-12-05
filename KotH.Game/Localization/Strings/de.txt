@@ -155,8 +155,8 @@ customize.trail.off = Aus
 customize.trail.sparks = Funken
 customize.trail.stars = Sterne
 customize.trail.spores = Sporen
-customize.kind.fly_agaric = Fliegenpilz
-customize.kind.champignon = Champignon
+customize.kind.fly_agaric = Json
+customize.kind.champignon = Toml
 customize.kind_locked = {0} · Stufe {1}
 customize.opens_at = Ab Stufe {0}
 
@@ -396,7 +396,7 @@ xp.level_up = Stufenaufstieg!
 unlock.customize = Anpassen freigeschaltet: Färbe deinen Pilz
 unlock.volcano = Volcano freigeschaltet: Neue Karte
 unlock.pyramid = Pyramid freigeschaltet: Neue Karte
-unlock.champignon = Champignon freigeschaltet: Zweiter Pilz
+unlock.champignon = Toml freigeschaltet: ein guter Freund von Json
 unlock.ladder = The Ladder freigeschaltet: Neue Karte
 unlock.glow = Leuchten, Glitzerspur und Test Map freigeschaltet
 

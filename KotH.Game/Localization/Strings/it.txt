@@ -155,8 +155,8 @@ customize.trail.off = No
 customize.trail.sparks = Scintille
 customize.trail.stars = Stelle
 customize.trail.spores = Spore
-customize.kind.fly_agaric = Amanita
-customize.kind.champignon = Prataiolo
+customize.kind.fly_agaric = Json
+customize.kind.champignon = Toml
 customize.kind_locked = {0} · Livello {1}
 customize.opens_at = Dal livello {0}
 
@@ -396,7 +396,7 @@ xp.level_up = Nuovo livello!
 unlock.customize = Personalizza sbloccato: colora il tuo fungo
 unlock.volcano = Volcano sbloccato: nuova mappa
 unlock.pyramid = Pyramid sbloccata: nuova mappa
-unlock.champignon = Prataiolo sbloccato: secondo fungo
+unlock.champignon = Toml sbloccato: un buon amico di Json
 unlock.ladder = The Ladder sbloccata: nuova mappa
 unlock.glow = Bagliore, scia e Test Map sbloccati
 

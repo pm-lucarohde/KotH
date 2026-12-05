@@ -155,8 +155,8 @@ customize.trail.off = 끄기
 customize.trail.sparks = 불꽃
 customize.trail.stars = 별
 customize.trail.spores = 포자
-customize.kind.fly_agaric = 광대버섯
-customize.kind.champignon = 양송이버섯
+customize.kind.fly_agaric = Json
+customize.kind.champignon = Toml
 customize.kind_locked = {0} · 레벨 {1}
 customize.opens_at = 레벨 {0}에서 잠금 해제
 
@@ -396,7 +396,7 @@ xp.level_up = 레벨 업!
 unlock.customize = 커스터마이즈 잠금 해제: 버섯 색상 변경
 unlock.volcano = Volcano 잠금 해제: 새 맵
 unlock.pyramid = Pyramid 잠금 해제: 새 맵
-unlock.champignon = 양송이버섯 잠금 해제: 두 번째 버섯
+unlock.champignon = Toml 잠금 해제: Json의 좋은 친구
 unlock.ladder = The Ladder 잠금 해제: 새 맵
 unlock.glow = 빛, 반짝이 궤적, Test Map 잠금 해제
 
