@@ -43,6 +43,20 @@ const string Hull = Arena.Hull;
 // A turned part that is drawn only (no collision), with few sides.
 void Turned(string material, (double R, double Y)[] profile, V3 at, int least = 8)
     => arena.Lathe(material, profile, false, at.X, at.Z, chord: 0.15, least: least);
+// Where a leaf would show through a pot standing at (x, z) on base: below its rim, within its outside (r, y) profile.
+Func<V3, bool> InPot(V3 at, double base_, (double R, double Y)[] outside) => v =>
+{
+    double y = v.Y - base_, r = Math.Sqrt((v.X - at.X) * (v.X - at.X) + (v.Z - at.Z) * (v.Z - at.Z));
+    if (y > outside[^1].Y + 0.02)
+        return false;
+    for (int k = 1; k < outside.Length; k++)
+        if (y <= outside[k].Y)
+        {
+            double t = Math.Clamp((y - outside[k - 1].Y) / Math.Max(outside[k].Y - outside[k - 1].Y, 1e-9), 0, 1);
+            return r < outside[k - 1].R + (outside[k].R - outside[k - 1].R) * t + 0.03;
+        }
+    return r < outside[^1].R + 0.03;
+};
 // A baluster standing at (x, z) from bottom to top: a foot, a swelling belly, a neck under the rail.
 void Baluster(V3 at, double bottom, double top, double r)
 {
@@ -177,7 +191,10 @@ foreach (double m in arms)
 {
     double a0 = Rad(m), a1 = Rad(m + 90), tip = Math.Asin(0.5 / GrassIn), full = Math.Asin(0.5 / 25.6);
     Func<double, double> slotted = a => Math.Min(GrassIn, Math.Max(25.6, Math.Max(0.5 / Math.Sin(a - a0), 0.5 / Math.Sin(a1 - a))));
-    arena.Band(Floor, slotted, _ => GrassIn, -Slab, 0, Union([a0 + tip, a1 - tip], Arena.Angles(a0 + full, a1 - full)), true);
+    // Across an arm the floor ends on the straight line where the arm's floor begins (a circle left a dark wedge).
+    double straight = Math.Atan(2.5 / GrassIn);
+    Func<double, double> edge = a => Math.Min(a - a0, a1 - a) <= straight + 1e-9 ? GrassIn / Math.Cos(Math.Min(a - a0, a1 - a)) : GrassIn;
+    arena.Band(Floor, slotted, edge, -Slab, 0, Union([a0 + tip, a0 + straight, a1 - straight, a1 - tip], Arena.Angles(a0 + full, a1 - full)), true);
     // Between the arms' parapets: a balustrade (over the old low wall's hull) with a coping, pedestals with caps
     // every 3 m; behind it the grass and the rim.
     double k = Math.Asin(2.5 / Kerb);
@@ -223,7 +240,8 @@ foreach (double m in arms)
         foreach (var (from, to) in new[] { (Kerb, 33.6), (34.4, ArmFloor + 1.0) })
         {
             arena.Bar(Cast, Arm(m, from, s * 2, 0), Arm(m, to, s * 2, 0), chunky(1.0, 0.8, 0.05), true);
-            arena.Bar(Trim, Arm(m, from, s * 2, 0), Arm(m, to, s * 2, 0), chunky(1.06, 0.12, 0.02), false);
+            // The plinth reaches 3 cm past the wall's ends, so no two end faces lie on one another.
+            arena.Bar(Trim, Arm(m, from - 0.03, s * 2, 0), Arm(m, to + 0.03, s * 2, 0), chunky(1.06, 0.12, 0.02), false);
             // Marble panels on both faces, one per metre.
             int panels = (int)Math.Floor(to - from);
             for (int i = 0; i < panels; i++)
@@ -384,12 +402,15 @@ foreach (double m in arms)
                     Arcade(lo, hi, 1.0);
                     break;
                 default:
-                    // A slender marble column (over the old post's hull) on a pedestal, the wall over it.
+                    // A slender marble column (over the old post's hull) on a pedestal, the wall over it; the one in
+                    // the quarter's middle belongs to both halves and is drawn by the first only.
                     double c = dir > 0 ? hi : lo, w = bay * 0.2;
                     Wall(Trim, lo, hi, 0, 0.35, 1.1);
                     Wall(Cast, lo, hi, 0.35, 1.6, 1.0);
-                    Wall(Hull, c - w, c + w, 1.6, Lintel, 0.5);
                     Wall(Cast, lo, hi, Lintel, FacadeTop, 1.0);
+                    if (bays < 1 && dir < 0)
+                        break;
+                    Wall(Hull, c - w, c + w, 1.6, Lintel, 0.5);
                     V3 post = Polar(Facade, c, 0);
                     Turned(Trim, [(0, 1.6), (0.3, 1.6), (0.3, 1.7), (0.24, 1.78), (0.2, 1.84)], post, 12);
                     Turned(Pillar, [(0.2, 1.84), (0.2, 3.76)], post, 12);
@@ -509,9 +530,9 @@ foreach (double m in arms)
         V3 p = Polar(26.5, m + s * 7.4, 0);
         // A marble crater on a foot, over the old tub's hull.
         arena.Lathe(Hull, [(0.5, 0), (0.55, 0.6), (0.48, 0.62), (0.45, 0.5), (0, 0.5)], true, p.X, p.Z, chord: 0.15, least: 14);
-        Turned(Pillar, [(0, 0), (0.34, 0), (0.34, 0.06), (0.2, 0.12), (0.16, 0.2), (0.3, 0.28), (0.52, 0.5), (0.58, 0.6), (0.56, 0.64), (0.5, 0.62),
-                        (0.46, 0.52), (0, 0.52)], p, 16);
-        KotH.Tools.Maps.Trees.Leaves(tubs, new PyRandom(seedTubs++), [(new V3(p.X, 1.0, p.Z), 0.6), (new V3(p.X, 1.6, p.Z), 0.5)]);
+        (double R, double Y)[] crater = [(0.34, 0), (0.34, 0.06), (0.2, 0.12), (0.16, 0.2), (0.3, 0.28), (0.52, 0.5), (0.58, 0.6), (0.56, 0.64)];
+        Turned(Pillar, [(0, 0), .. crater, (0.5, 0.62), (0.46, 0.52), (0, 0.52)], p, 16);
+        KotH.Tools.Maps.Trees.Leaves(tubs, new PyRandom(seedTubs++), [(new V3(p.X, 1.0, p.Z), 0.6), (new V3(p.X, 1.6, p.Z), 0.5)], InPot(p, 0, crater));
     }
 }
 
@@ -547,12 +568,12 @@ foreach (double m in arms)
     {
         V3 p = Polar(19.4, a, 0);
         Box(Trim, p, Hall, Hall + 1.6, 0.9, 0.9, true, a);
-        Box(Trim, p, Hall + 1.5, Hall + 1.6, 1.0, 1.0, false, a);
+        Box(Trim, p, Hall + 1.5, Hall + 1.62, 1.0, 1.0, false, a);
         arena.Lathe(Hull, [(0.17, Hall + 1.6), (0.24, Hall + 1.92), (0.21, Hall + 1.95), (0.18, Hall + 1.85), (0, Hall + 1.85)], true, p.X, p.Z,
                     chord: 0.05, least: 10);
-        Turned(Roof, [(0, Hall + 1.6), (0.12, Hall + 1.6), (0.1, Hall + 1.66), (0.14, Hall + 1.72), (0.26, Hall + 1.88), (0.28, Hall + 1.96),
-                      (0.25, Hall + 1.97), (0.22, Hall + 1.9), (0, Hall + 1.9)], p, 12);
-        KotH.Tools.Maps.Trees.Leaves(tubs, new PyRandom(seedTubs++), [(new V3(p.X, Hall + 2.15, p.Z), 0.3)]);
+        (double R, double Y)[] planter = [(0.12, 1.6), (0.1, 1.66), (0.14, 1.72), (0.26, 1.88), (0.28, 1.96), (0.25, 1.97)];
+        Turned(Roof, [(0, Hall + 1.6), .. planter.Select(q => (q.R, Hall + q.Y)), (0.22, Hall + 1.9), (0, Hall + 1.9)], p, 12);
+        KotH.Tools.Maps.Trees.Leaves(tubs, new PyRandom(seedTubs++), [(new V3(p.X, Hall + 2.15, p.Z), 0.3)], InPot(p, Hall, planter));
     }
 }
 double[] round = BenchAngles(0, 2 * Math.PI);
@@ -650,9 +671,10 @@ for (int i = 0; i < islands.Length; i++)
     double top = islands[i].Top, y = top - 11.2, deck = top + 9.0;
     arena.Rock([(0, y), (3.5, y + 2.5), (6.5, y + 6.5), (7.6, y + 9.6), (7.3, y + 10.9), (6.6, top - 0.05), (0, top)], 50 + i, 0.9, 4.0, true, x, z,
                colour: (p, n) => (n.Y > 0.7 && p.Y > top - 0.9 ? Arena.Grass : Arena.Plain, 0.75 + 0.25 * Math.Clamp((p.Y - y) / 11.0, 0, 1)));
+    // Seen from 66 m and more: coarse circles (32 corners at least, 3 cm off the circle at most).
     void Ring(string material, double inner, double outer, double bottom, double height)
         => arena.Lathe(material, [(outer, bottom), (outer, bottom + height), (inner, bottom + height), (inner, bottom), (outer, bottom)], true, x, z,
-                       chord: 0.4, least: 24);
+                       chord: 1.0, least: 32);
     V3 At(double r, double a) => new(x + r * Math.Cos(Rad(a)), 0, z + r * Math.Sin(Rad(a)));
     arena.Lathe(Trim, [(1.3, top - 0.1), (1.3, top + 0.4), (0.75, top + 0.4), (0.75, top + 0.05), (0, top + 0.05)], true, x, z, chord: 0.2, least: 14);
     Ring(Trim, 5.0, 7.3, top - 0.1, 0.15);
@@ -664,8 +686,8 @@ for (int i = 0; i < islands.Length; i++)
     Ring(Cast, 5.5, 6.45, top + 6.9, 0.5);
     Ring(Trim, 5.3, 6.8, top + 7.4, 0.25);
     arena.Lathe(Cast, [(0, top + 6.9), (5.45, top + 6.9), (5.45, top + 7.65), (6.2, top + 7.65), (6.2, top + 8.1), (5.95, top + 8.1), (5.95, top + 8.55),
-                       (5.7, top + 8.55), (5.7, deck)], true, x, z, chord: 0.4, least: 24);
-    arena.Lathe(Trim, [(5.7, deck), (5.7, deck + 0.4), (5.3, deck + 0.4), (5.3, deck)], true, x, z, chord: 0.4, least: 24);
+                       (5.7, top + 8.55), (5.7, deck)], true, x, z, chord: 1.0, least: 32);
+    arena.Lathe(Trim, [(5.7, deck), (5.7, deck + 0.4), (5.3, deck + 0.4), (5.3, deck)], true, x, z, chord: 1.0, least: 32);
     arena.Lathe("Terrain", [(5.3, deck), (0, deck)], true, x, z, colour: Arena.Grass);
     for (int k = 0; k < 4; k++)
         Box("Glow", At(2.9, 45 + 90 * k), top + 6.82, top + 6.9, 0.8, 0.8, false, 45 + 90 * k);
@@ -688,6 +710,9 @@ arena.Take(tubs, new V3(0, 0, 0));
 string glb = Path.Combine(root, "KotH.Game/Resources/Models/Domus.glb");
 // The hull is collision only.
 Piece[] drawn = [.. arena.Pieces.Values.Where(p => p.Name != Arena.Hull)];
+// Faces flat against others (feet on floors, plates on walls) are never seen (Luca: fewer triangles).
+int culled = Arena.CullContacts(drawn, name => name is not ("Glass" or "Water" or "Glow" or "Leaves" or "LeafCards"));
+Console.WriteLine($"{culled} triangles against other faces left out");
 Output.WriteGlb(glb, drawn.Select(p => p.ToPart()));
 foreach (Piece p in drawn)
     Console.WriteLine($"  {p.Name,-10} {p.Idx.Count / 3,7} triangles");

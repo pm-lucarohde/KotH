@@ -42,6 +42,113 @@ public sealed class Arena
     // TerrainTriplanar's COLOR_0: grass, sand, snow, cap; none of them is rock.
     public static readonly (double, double, double, double) Grass = (1, 0, 0, 0);
 
+    /// <summary>Leaves out every drawn triangle that lies flat against an opaque face turned the other way
+    /// (a foot on a floor, a plate's back on a wall): never seen. Covered = seven points of it on such faces,
+    /// within tol of their plane. Returns how many went.</summary>
+    public static int CullContacts(IReadOnlyList<Piece> drawn, Func<string, bool> opaque, double tol = 0.003)
+    {
+        var tris = new List<(Piece P, int K, V3 N, double D)>();
+        foreach (Piece p in drawn)
+            if (opaque(p.Name))
+                for (int k = 0; k < p.Idx.Count; k += 3)
+                {
+                    V3 a = p.Pos[p.Idx[k]], b = p.Pos[p.Idx[k + 1]], c = p.Pos[p.Idx[k + 2]];
+                    V3 n = Cross(Sub(b, a), Sub(c, a));
+                    double l = Math.Sqrt(Dot(n, n));
+                    if (l < 1e-10)
+                        continue;
+                    n = Scale(n, 1 / l);
+                    tris.Add((p, k, n, Dot(n, a)));
+                }
+        // Buckets by plane, then a 0.5 m grid in the plane's projection.
+        var buckets = new Dictionary<(int, int, int, long), List<int>>();
+        (int, int, int, long) Key(V3 n, double d) => ((int)Math.Round(n.X * 100), (int)Math.Round(n.Y * 100), (int)Math.Round(n.Z * 100), (long)Math.Floor(d / tol));
+        for (int t = 0; t < tris.Count; t++)
+        {
+            var key = Key(tris[t].N, tris[t].D);
+            if (!buckets.TryGetValue(key, out var list))
+                buckets[key] = list = new();
+            list.Add(t);
+        }
+        V3 Corner(int t, int i) => tris[t].P.Pos[tris[t].P.Idx[tris[t].K + i]];
+        static (double, double) Flat(V3 v, int drop) => drop == 0 ? (v.Y, v.Z) : drop == 1 ? (v.X, v.Z) : (v.X, v.Y);
+        bool Inside(int t, (double X, double Y) q, int drop)
+        {
+            var (ax, ay) = Flat(Corner(t, 0), drop); var (bx, by) = Flat(Corner(t, 1), drop); var (cx, cy) = Flat(Corner(t, 2), drop);
+            double den = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy);
+            if (Math.Abs(den) < 1e-14)
+                return false;
+            double l1 = ((by - cy) * (q.X - cx) + (cx - bx) * (q.Y - cy)) / den, l2 = ((cy - ay) * (q.X - cx) + (ax - cx) * (q.Y - cy)) / den;
+            return l1 >= -1e-6 && l2 >= -1e-6 && 1 - l1 - l2 >= -1e-6;
+        }
+        var gone = new HashSet<(Piece, int)>();
+        foreach (var (key, list) in buckets)
+        {
+            V3 n0 = tris[list[0]].N;
+            int drop = Math.Abs(n0.X) > Math.Abs(n0.Y) ? (Math.Abs(n0.X) > Math.Abs(n0.Z) ? 0 : 2) : (Math.Abs(n0.Y) > Math.Abs(n0.Z) ? 1 : 2);
+            var grid = new Dictionary<(int, int), List<int>>();
+            for (long dd = -1; dd <= 1; dd++)
+            {
+                if (!buckets.TryGetValue((-key.Item1, -key.Item2, -key.Item3, -key.Item4 - 1 + dd), out var facing))
+                    continue;
+                foreach (int o in facing)
+                {
+                    var (x0, y0) = Flat(Corner(o, 0), drop); var (x1, y1) = Flat(Corner(o, 1), drop); var (x2, y2) = Flat(Corner(o, 2), drop);
+                    int gx0 = (int)Math.Floor(Math.Min(x0, Math.Min(x1, x2)) / 0.5), gx1 = (int)Math.Floor(Math.Max(x0, Math.Max(x1, x2)) / 0.5);
+                    int gy0 = (int)Math.Floor(Math.Min(y0, Math.Min(y1, y2)) / 0.5), gy1 = (int)Math.Floor(Math.Max(y0, Math.Max(y1, y2)) / 0.5);
+                    if ((gx1 - gx0 + 1L) * (gy1 - gy0 + 1) > 40000)
+                        continue;
+                    for (int gx = gx0; gx <= gx1; gx++)
+                        for (int gy = gy0; gy <= gy1; gy++)
+                        {
+                            if (!grid.TryGetValue((gx, gy), out var cell))
+                                grid[(gx, gy)] = cell = new();
+                            cell.Add(o);
+                        }
+                }
+            }
+            if (grid.Count == 0)
+                continue;
+            foreach (int t in list)
+            {
+                V3 a = Corner(t, 0), b = Corner(t, 1), c = Corner(t, 2);
+                bool covered = true;
+                foreach (var (wa, wb) in new[] { (0.96, 0.02), (0.02, 0.96), (0.02, 0.02), (0.49, 0.49), (0.02, 0.49), (0.49, 0.02), (1 / 3.0, 1 / 3.0) })
+                {
+                    V3 s = Add(Add(Scale(a, wa), Scale(b, wb)), Scale(c, 1 - wa - wb));
+                    var q = Flat(s, drop);
+                    bool hit = false;
+                    if (grid.TryGetValue(((int)Math.Floor(q.Item1 / 0.5), (int)Math.Floor(q.Item2 / 0.5)), out var cell))
+                        foreach (int o in cell)
+                            if (Dot(tris[o].N, tris[t].N) < -0.999 && Math.Abs(tris[o].D + tris[t].D) <= tol && Inside(o, q, drop))
+                            {
+                                hit = true;
+                                break;
+                            }
+                    if (!hit)
+                    {
+                        covered = false;
+                        break;
+                    }
+                }
+                if (covered)
+                    gone.Add((tris[t].P, tris[t].K));
+            }
+        }
+        foreach (Piece p in drawn)
+        {
+            var kept = new List<int>(p.Idx.Count);
+            for (int k = 0; k < p.Idx.Count; k += 3)
+                if (!gone.Contains((p, k)))
+                    kept.AddRange([p.Idx[k], p.Idx[k + 1], p.Idx[k + 2]]);
+            p.Idx.Clear();
+            p.Idx.AddRange(kept);
+        }
+        return gone.Count;
+    }
+    static V3 Sub(V3 a, V3 b) => new(a.X - b.X, a.Y - b.Y, a.Z - b.Z);
+    static V3 Cross(V3 a, V3 b) => new(a.Y * b.Z - a.Z * b.Y, a.Z * b.X - a.X * b.Z, a.X * b.Y - a.Y * b.X);
+
     public Piece PieceOf(string name)
     {
         if (!Pieces.TryGetValue(name, out Piece piece))
