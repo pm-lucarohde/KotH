@@ -107,7 +107,7 @@ namespace KotH.Client.Net
 
         /// <summary>GameRoot: the lobby's next map is not here; starts its download before the round.</summary>
         public Action<string> PrefetchMap { get; set; }
-        string prefetched;
+        string prefetched, titled;
 
         /// <summary>GameRoot: a new bot director for the restarted world (or a host change's, whose states
         /// begin at the given tick), thinking from these states.</summary>
@@ -220,10 +220,12 @@ namespace KotH.Client.Net
                     MapUnavailable?.Invoke(missing);
                 }
             }
-            if (NextMap is { } next && next != prefetched && KotH.MapFormat.MapPackage.IsId(next) && !world.HasMap(next))
+            // Each next map checked once: HasMap and TitleOf read the map folders on disk (MapLibrary).
+            if (NextMap is { } next && next != prefetched)
             {
                 prefetched = next;
-                PrefetchMap?.Invoke(next);
+                if (KotH.MapFormat.MapPackage.IsId(next) && !world.HasMap(next))
+                    PrefetchMap?.Invoke(next);
             }
             if (joinWhen != null && Session.MapKnown && joinWhen())
             {
@@ -240,7 +242,11 @@ namespace KotH.Client.Net
             {
                 int players = HillMatch.CountPlayers(Session.Simulation.Bodies);
                 Lobby.SetPlayers(players);
-                Lobby.SetMap(world.Map, TitleOf?.Invoke(world.Map));
+                if (world.Map != titled)
+                {
+                    titled = world.Map;
+                    Lobby.SetMap(world.Map, TitleOf?.Invoke(world.Map));
+                }
                 Lobby.SetRunning(Host.Stage == MatchStage.Round);
                 Lobby.SetJoinable(players < Host.Capacity && !Host.Restarting);
             }
