@@ -324,13 +324,23 @@ sealed class KotHGame : Game
                 KotH.Client.Rendering.VulkanTimes.Install(GraphicsDeviceManager.GraphicsDevice);
         };
         // Stride pauses every sound while the window is in the background; a Play then does nothing.
-        Activated += (_, _) => StartLog.Mark("window active, audio resumed");
-        Deactivated += (_, _) => StartLog.Mark("window inactive, audio paused");
+        Activated += (_, _) =>
+        {
+            StartLog.Mark("window active, audio resumed");
+            if (!headless && !KotH.Client.Menu.MenuTextBox.IsTyping)
+                SdlGrab.SDL_StopTextInput();
+        };
+        Deactivated += (_, _) =>
+        {
+            StartLog.Mark("window inactive, audio paused");
+            ReleaseStuckKeys();
+        };
         KotH.Client.Rendering.EffectRecorder.Attach(EffectSystem);
         if (headless)
             return;
         if (Window.NativeWindow?.NativeWindow is not Stride.Graphics.SDL.Window sdl)
             return;
+        sdl.FocusLostActions += _ => ReleaseStuckKeys();
         KotH.Client.Settings.DisplayModes.Window = sdl.SdlHandle;
         KotH.Client.Rendering.WindowIcon.Set(sdl.SdlHandle);
         // SDL starts with text input on; on Wayland the input method then reports a held letter as released at
@@ -570,6 +580,15 @@ sealed class KotHGame : Game
         }
     }
 
+    // Steam Overlay or Alt+Tab can swallow KeyUp events on SDL/Wayland, leaving keys stuck down.
+    void ReleaseStuckKeys()
+    {
+        if (Input?.Keyboard is not Stride.Input.KeyboardDeviceBase kb || kb.DownKeys.Count == 0)
+            return;
+        foreach (Keys k in kb.DownKeys.ToArray())
+            kb.HandleKeyUp(k);
+    }
+
     protected override void Update(GameTime gameTime)
     {
         updateStart = System.Diagnostics.Stopwatch.GetTimestamp();
@@ -626,6 +645,12 @@ sealed class KotHGame : Game
         }
         // Steam's callbacks before the scripts, which read lobbies and sessions.
         SteamClient.RunFrame();
+        if (!headless)
+        {
+            KotH.Client.Menu.MenuTextBox.SyncTextInput(Input);
+            if (!KotH.Client.Menu.MenuTextBox.IsTyping && SdlGrab.SDL_IsTextInputActive() != 0)
+                SdlGrab.SDL_StopTextInput();
+        }
         settings.Update();
         KotH.Client.Gamepad.Pad.Update(Input, gameTime.Elapsed.TotalSeconds);
         if (windowVersion != ClientSettings.Version)
@@ -1400,6 +1425,7 @@ static class SdlGrab
     [DllImport(Lib)] public static extern nint SDL_GetKeyboardFocus();
     [DllImport(Lib)] public static extern void SDL_PumpEvents();
     [DllImport(Lib)] public static extern void SDL_StopTextInput();
+    [DllImport(Lib)] public static extern int SDL_IsTextInputActive();
     [DllImport(Lib)] public static extern int SDL_SetWindowFullscreen(nint window, uint flags);
 
     /// <summary>SDL_WINDOW_FULLSCREEN_DESKTOP: borderless at the desktop's size; SDL_WINDOW_FULLSCREEN: the screen's mode switched.</summary>

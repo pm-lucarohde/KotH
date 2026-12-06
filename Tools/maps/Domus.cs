@@ -524,14 +524,25 @@ foreach (double m in arms)
 // arched doorways under the arms, eight small trees, lights in the floor and over the doorways, terracotta
 // planters on pedestals ----
 const double BenchSide = 18.0, BenchDiagonal = 17.68;
-Func<double, double> Bench(double off) => Arena.Octagon(BenchSide + off, BenchDiagonal + off);
-double[] BenchAngles(double a0, double a1) => Union(Arena.Angles(a0, a1, BenchSide - 1.5, BenchDiagonal - 1.5),
-                                                    Arena.Angles(a0, a1, BenchSide + 0.5, BenchDiagonal + 0.5));
+// Scale both apothems proportionally so every bench/ceiling band shares the same octagon corner angles (no thin slivers).
+Func<double, double> Bench(double off) => Arena.Octagon(BenchSide + off, BenchDiagonal * (BenchSide + off) / BenchSide);
+double[] BenchCorners(double a0, double a1)
+{
+    var set = new SortedSet<double> { a0, a1 };
+    double c = Math.Atan2(BenchDiagonal * Math.Sqrt(2) - BenchSide, BenchSide);
+    for (int q = -8; q < 12; q++)
+        foreach (double a in new[] { q * Math.PI / 2 + c, q * Math.PI / 2 + Math.PI / 2 - c })
+            if (a > a0 + 1e-9 && a < a1 - 1e-9)
+                set.Add(a);
+    return [.. set];
+}
+double[] BenchAngles(double a0, double a1) => Arena.Angles(a0, a1, BenchSide, BenchDiagonal);
 foreach (double m in arms)
 {
+    double[] straight = BenchCorners(Rad(m + 7), Rad(m + 83));
     double[] between = BenchAngles(Rad(m + 7), Rad(m + 83));
-    arena.Band(Trim, Bench(-1.5), Bench(-0.5), Hall, Hall + 0.4, between, true);
-    arena.Band(Trim, Bench(-0.5), Bench(0.5), Hall, Hall + 0.8, between, true);
+    arena.Band(Trim, Bench(-1.5), Bench(-0.5), Hall, Hall + 0.4, straight, true);
+    arena.Band(Trim, Bench(-0.5), Bench(0.5), Hall, Hall + 0.8, straight, true);
     arena.Band(Floor, Bench(0.5), _ => HallEdge, Hall, Hall + 0.8, between, true);
     // The doorway out under the arm, a flat arch under its lintel, a light hung over it.
     foreach (int s in new[] { -1, 1 })
@@ -560,9 +571,10 @@ foreach (double m in arms)
         KotH.Tools.Maps.Trees.Leaves(tubs, new PyRandom(seedTubs++), [(new V3(p.X, Hall + 2.15, p.Z), 0.3)]);
     }
 }
+double[] roundCorners = BenchCorners(0, 2 * Math.PI);
 double[] round = BenchAngles(0, 2 * Math.PI);
-arena.Band(Trim, Bench(-1.5), Bench(-0.5), -1.2, -Slab, round, true);
-arena.Band(Trim, Bench(-0.5), Bench(0.5), -1.6, -Slab, round, true);
+arena.Band(Trim, Bench(-1.5), Bench(-0.5), -1.2, -Slab, roundCorners, true);
+arena.Band(Trim, Bench(-0.5), Bench(0.5), -1.6, -Slab, roundCorners, true);
 arena.Band(Cast, Bench(0.5), _ => InnerOut, -1.6, -Slab, round, true);
 // Small columns by the skylight's corners.
 foreach (double m in arms)

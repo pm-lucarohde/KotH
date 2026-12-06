@@ -17,6 +17,10 @@ namespace KotH.Client.Menu
     {
         static MenuTextBox focused;
         static bool typing;
+        static InputManager lastInput;
+
+        /// <summary>Whether any text box currently holds keyboard focus.</summary>
+        public static bool IsTyping => focused != null;
 
         readonly TextBlock shown = new TextBlock
         {
@@ -77,6 +81,29 @@ namespace KotH.Client.Menu
             focused = box;
             was?.Redraw();
             box?.Redraw();
+            SyncTextInput(lastInput);
+        }
+
+        /// <summary>Keeps SDL's text input matched to whether a text box is focused, even right after
+        /// a menu or chat closes so Wayland's input method never stays active during play.</summary>
+        public static void SyncTextInput(InputManager input)
+        {
+            if (input != null)
+                lastInput = input;
+            if (focused != null && !focused.IsEffectivelyVisible)
+            {
+                MenuTextBox was = focused;
+                focused = null;
+                was.Redraw();
+            }
+            bool want = focused != null;
+            if (typing == want)
+                return;
+            typing = want;
+            if (want)
+                lastInput?.TextInput?.EnabledTextInput();
+            else
+                lastInput?.TextInput?.DisableTextInput();
         }
 
         /// <summary>Once per frame by the menu that shows fields: the focused one takes the typed text,
@@ -84,16 +111,7 @@ namespace KotH.Client.Menu
         /// the menu leaves Escape alone.</summary>
         public static bool Capture(InputManager input)
         {
-            if (focused != null && !focused.IsEffectivelyVisible)
-                Focus(null);
-            if (typing != (focused != null))
-            {
-                typing = focused != null;
-                if (typing)
-                    input.TextInput?.EnabledTextInput();
-                else
-                    input.TextInput?.DisableTextInput();
-            }
+            SyncTextInput(input);
             if (focused == null)
                 return false;
             MenuTextBox box = focused;
@@ -115,6 +133,7 @@ namespace KotH.Client.Menu
             }
             else if (input.IsKeyPressed(Keys.Escape) || Pad.Pressed(PadButton.B))
                 Focus(null);
+            SyncTextInput(input);
             return true;
         }
 

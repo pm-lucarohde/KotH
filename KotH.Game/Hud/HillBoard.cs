@@ -120,9 +120,9 @@ namespace KotH.Client.Hud
             // Everyone in the best list's place, while the scoreboard key is held.
             full = new MenuOverlay(view.FullPart, Corner.TopRight, 8f, 8f, Size);
             hurt = new MenuOverlay(view.DamagePart, Corner.BottomCenter, 0f, 16f, Size);
-            // The dash in the corner, the blaster's spores beside it while it is up.
-            dashChip = new MenuOverlay(view.DashPart, Corner.BottomRight, 8f, 12f, Size);
-            ammo = new MenuOverlay(view.AmmoPart, Corner.BottomRight, 206f, 12f, Size);
+            // Dash in the bottom-left corner, the blaster's spores in the bottom-right while it is up.
+            dashChip = new MenuOverlay(view.DashPart, Corner.BottomLeft, 8f, 12f, Size);
+            ammo = new MenuOverlay(view.AmmoPart, Corner.BottomRight, 8f, 12f, Size);
             // The middle ones stay at a third of the height however small: 322 / Size.
             banner = new MenuOverlay(view.BannerPart, Corner.TopCenter, 0f, 358f, Size);
             countdown = new MenuOverlay(view.CountdownPart, Corner.TopCenter, 0f, 470f, Size);
