@@ -133,7 +133,8 @@ namespace KotH.Client.Audio
             // The ambience after the first frame (its stream start waits on the thread pool the compiles fill).
             if (failed || Game.DrawTime.FrameCount < 1 || Audio.AudioEngine is not { State: not AudioEngineState.Invalidated })
                 return;
-            listener ??= Audio.AudioEngine.DefaultListener;
+            listener = Audio.AudioEngine.DefaultListener;
+            NativeSound.InitListener(listener);
             if (Ambient == null)
                 return;
             if (ambient == null)

@@ -173,7 +173,7 @@ namespace KotH.Shared.Net
 
         /// <summary>A private round's key, for the host's own peer and the heir (Key) only, null otherwise:
         /// what this peer checks passwords with should it become the host.</summary>
-        public PasswordKey HostPassword { get; private set; }
+        public PasswordKey HostPassword { get; set; }
 
         /// <summary>When something last came from the host (local milliseconds); a long silence means it is gone.</summary>
         public double LastHeard { get; private set; }
@@ -471,11 +471,20 @@ namespace KotH.Shared.Net
                 case MsgType.Welcome: Welcome(ref r, now); break;
                 case MsgType.Reject: Rejected = (RejectReason)r.Byte(); break;
                 case MsgType.Map:
+                    if (Joined)
+                        break;
                     string map = r.Text();
-                    if (r.Byte() == 1)
-                        challenge = (r.Bytes(PasswordKey.SaltSize).ToArray(), r.Bytes(PasswordKey.NonceSize).ToArray());
+                    byte[] cSalt = null, cNonce = null;
+                    bool hasChallenge = r.Byte() == 1;
+                    if (hasChallenge)
+                    {
+                        cSalt = r.Bytes(PasswordKey.SaltSize).ToArray();
+                        cNonce = r.Bytes(PasswordKey.NonceSize).ToArray();
+                    }
                     if (!r.Failed)
                     {
+                        if (hasChallenge)
+                            challenge = (cSalt, cNonce);
                         MissingMap = map;
                         MapInstalled();
                     }
@@ -484,7 +493,10 @@ namespace KotH.Shared.Net
                     if (Joined && r.Byte() == generation)
                         Confirm(ref r, now);
                     break;
-                case MsgType.Repair: Repair(ref r, now); break;
+                case MsgType.Repair:
+                    if (Joined)
+                        Repair(ref r, now);
+                    break;
                 case MsgType.Restart:
                     string to = r.Text();
                     var stage = (Match.MatchStage)r.Byte();
@@ -506,23 +518,34 @@ namespace KotH.Shared.Net
 
         void Welcome(ref Reader r, double now)
         {
-            LocalNetId = r.Int();
+            // A founder starts with Joined = true and LocalNetId == 0 until its first Welcome arrives.
+            if (Joined && LocalNetId != 0)
+                return;
+            int localId = r.Int();
             int hostTick = r.Int();
             double echo = r.Double();
-            RoundTripMs = Math.Max(0.0, now - echo);
             string map = r.Text();
-            generation = r.Byte();
-            Stage = (Match.MatchStage)r.Byte();
-            NextMap = r.Text();
-            if (r.Byte() == 1)
-                HostPassword = new PasswordKey(r.Bytes(PasswordKey.SaltSize).ToArray(), r.Bytes(PasswordKey.KeySize).ToArray());
+            byte gen = r.Byte();
+            var stage = (Match.MatchStage)r.Byte();
+            string next = r.Text();
+            bool hasKey = r.Byte() == 1;
+            byte[] kSalt = hasKey ? r.Bytes(PasswordKey.SaltSize).ToArray() : null;
+            byte[] kKey = hasKey ? r.Bytes(PasswordKey.KeySize).ToArray() : null;
+            int length = r.Int();
+            if (r.Failed || !double.IsFinite(echo))
+                return;
+
+            LocalNetId = localId;
+            RoundTripMs = Math.Max(0.0, now - echo);
+            generation = gen;
+            Stage = stage;
+            NextMap = next;
+            if (hasKey)
+                HostPassword = new PasswordKey(kSalt, kKey);
 
             // A founder already has the world; anyone else builds the host's map and takes its state.
-            int length = r.Int();
             if (length > 0)
             {
-                if (r.Failed)
-                    return;
                 if (!world.HasMap(map))
                 {
                     MissingMap = map;   // a joiner that skipped the Map step; the game gives up
@@ -566,12 +589,26 @@ namespace KotH.Shared.Net
                 return false;
 
             players.Sort((a, b) => a.NetId.CompareTo(b.NetId));
+            List<int> added = null;
             foreach (NetEvent p in players)
                 if (!bodies.ContainsKey(p.NetId))
+                {
                     Spawn(p);
+                    (added ??= new List<int>()).Add(p.NetId);
+                }
 
             if (!LoadState(state))
+            {
+                if (added != null)
+                    foreach (int id in added)
+                        if (bodies.Remove(id, out SimulationBody body))
+                        {
+                            world.Despawn(body);
+                            joinStates.Remove(id);
+                            roster.Remove(id);
+                        }
                 return false;
+            }
             if (ResumeNetId != 0)
                 DropStrangers(players);
             return true;
@@ -618,6 +655,8 @@ namespace KotH.Shared.Net
             return true;
         }
 
+        const int MaxFutureConfirmed = 256;
+
         void Confirm(ref Reader r, double now)
         {
             int hostTick = r.Int();
@@ -626,27 +665,32 @@ namespace KotH.Shared.Net
             int ackInputs = r.Int();
             int first = r.Int();
             int count = r.Byte();
+            if (r.Failed)
+                return;
 
             // The welcome's round trip includes any pause before either side
             // ran its next frame, such as loading. A far shorter one now
             // means the clock started wrong: set it again from this one.
-            double sample = Math.Max(0.0, now - echo);
-            if (sample * 2.0 < RoundTripMs && sample + 50.0 < RoundTripMs)
+            if (double.IsFinite(echo))
             {
-                RoundTripMs = sample;
-                syncTick = hostTick + sample / 1000.0 / SimulationSystem.TickSeconds + LeadTarget - InputDelay;
-                syncTime = now;
-                steadyFrom = now + sample + 600.0;
+                double sample = Math.Max(0.0, now - echo);
+                if (sample * 2.0 < RoundTripMs && sample + 50.0 < RoundTripMs)
+                {
+                    RoundTripMs = sample;
+                    syncTick = hostTick + sample / 1000.0 / SimulationSystem.TickSeconds + LeadTarget - InputDelay;
+                    syncTime = now;
+                    steadyFrom = now + sample + 600.0;
+                }
+                else
+                    RoundTripMs = RoundTripMs * 0.9 + sample * 0.1;
             }
-            else
-                RoundTripMs = RoundTripMs * 0.9 + sample * 0.1;
             ackInputTick = Math.Max(ackInputTick, ackInputs);
 
             // Steer the clock: our input should reach the host LeadTarget
             // ticks early. Slowly, the measurement is a round trip old. After
             // a jump the host's last samples still show the old lead: wait
             // for fresh ones, or every message would jump again.
-            if (!float.IsNaN(lead))
+            if (float.IsFinite(lead))
             {
                 Lead = lead;
                 double error = LeadTarget - lead;
@@ -674,7 +718,7 @@ namespace KotH.Shared.Net
                 int events = r.Byte();
                 for (int k = 0; k < events; k++)
                     rec.Events.Add(NetProtocol.ReadEvent(ref r));
-                if (r.Failed || tick <= confirmedTick || !confirmed.TryAdd(tick, rec))
+                if (r.Failed || tick <= confirmedTick || tick > confirmedTick + MaxFutureConfirmed || !confirmed.TryAdd(tick, rec))
                     spareRecords.Push(rec);
                 if (r.Failed)
                     return;
@@ -969,12 +1013,12 @@ namespace KotH.Shared.Net
             }
         }
 
-        /// <summary>A body that left before the confirmed tick is out of every rollback's reach.</summary>
+        /// <summary>A body that left before the confirmed tick and has already been stepped is out of rollback reach.</summary>
         void DropLeavers()
         {
             List<int> gone = null;
             foreach (KeyValuePair<int, int> leave in leaveTicks)
-                if (leave.Value <= confirmedTick)
+                if (leave.Value <= confirmedTick && leave.Value < sim.CurrentTick)
                     (gone ??= new List<int>()).Add(leave.Key);
             if (gone == null)
                 return;

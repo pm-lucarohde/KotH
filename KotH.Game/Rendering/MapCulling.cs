@@ -102,6 +102,7 @@ namespace KotH.Client.Rendering
             var made = new List<Cut>(cuts);
             var vertexData = new Dictionary<Buffer, byte[]>();
             var stack = new Stack<Entity>(entities);
+            var visited = new HashSet<Mesh>();
             int clusters = 0;
             while (stack.Count > 0)
             {
@@ -110,8 +111,11 @@ namespace KotH.Client.Rendering
                     stack.Push(child.Entity);
                 if (e.Get<ModelComponent>()?.Model is not { } model)
                     continue;
+                // Clusters are built in local mesh space; skip entities with non-identity transforms.
+                if (e.Transform.Position != Vector3.Zero || e.Transform.Rotation != Quaternion.Identity || e.Transform.Scale != Vector3.One)
+                    continue;
                 foreach (Mesh mesh in model.Meshes)
-                    if (Big(mesh) && Build(mesh, vertexData, services, device) is { } cut)
+                    if (visited.Add(mesh) && Big(mesh) && Build(mesh, model, vertexData, services, device) is { } cut)
                     {
                         made.Add(cut);
                         clusters += cut.Clusters.Length;
@@ -140,18 +144,23 @@ namespace KotH.Client.Rendering
                    && draw.DrawCount / 3 >= MinTriangles && mesh.Skinning == null && Math.Max(size.X, Math.Max(size.Y, size.Z)) > 64f;
         }
 
-        static Cut Build(Mesh mesh, Dictionary<Buffer, byte[]> vertexData, IServiceRegistry services, GraphicsDevice device)
+        static Cut Build(Mesh mesh, Model model, Dictionary<Buffer, byte[]> vertexData, IServiceRegistry services, GraphicsDevice device)
         {
             MeshDraw draw = mesh.Draw;
             Vector3 size = mesh.BoundingBox.Maximum - mesh.BoundingBox.Minimum;
+            if (!float.IsFinite(size.X) || !float.IsFinite(size.Y) || !float.IsFinite(size.Z) || size.X < 0f || size.Y < 0f || size.Z < 0f)
+                return null;
             VertexBufferBinding vertices = draw.VertexBuffers[0];
             if (!vertices.Declaration.TryGetElement("POSITION", 0, out VertexElementWithOffset position)
                 || position.VertexElement.Format != PixelFormat.R32G32B32_Float)
                 return null;
             bool hasNormal = vertices.Declaration.TryGetElement("NORMAL", 0, out VertexElementWithOffset normal)
                              && normal.VertexElement.Format == PixelFormat.R32G32B32_Float;
-            // Only what never moves gets the facing test: the leaves sway in the vertex shader.
-            bool still = vertices.Declaration.TryGetElement("TEXCOORD", 1, out _);
+            // Only static single-sided meshes get the facing test (leaves sway or have CullMode.None).
+            bool doubleSided = mesh.MaterialIndex >= 0 && mesh.MaterialIndex < model.Materials.Count
+                && model.Materials[mesh.MaterialIndex]?.Material?.Passes is { Count: > 0 } passes
+                && passes[0].CullMode == CullMode.None;
+            bool still = !doubleSided && vertices.Declaration.TryGetElement("TEXCOORD", 1, out _);
             if (!vertexData.TryGetValue(vertices.Buffer, out byte[] bytes))
             {
                 vertices.AsReadable(services, out VertexBufferHelper helper, out _);
@@ -182,8 +191,12 @@ namespace KotH.Client.Rendering
 
             // The key of every triangle: its cube (by its centre), then its dominant facing axis.
             Vector3 min = mesh.BoundingBox.Minimum;
-            int nx = (int)(size.X / Cell) + 1, ny = (int)(size.Y / Cell) + 1, nz = (int)(size.Z / Cell) + 1;
+            long lnx = (long)(size.X / Cell) + 1, lny = (long)(size.Y / Cell) + 1, lnz = (long)(size.Z / Cell) + 1;
             int bins = still ? 6 : 1;
+            const long MaxBins = 2_000_000;
+            if (lnx <= 0 || lny <= 0 || lnz <= 0 || lnx > MaxBins || lny > MaxBins / lnx || lnz > MaxBins / (lnx * lny) || lnx * lny * lnz * bins > MaxBins)
+                return null;
+            int nx = (int)lnx, ny = (int)lny, nz = (int)lnz;
             var key = new int[triangles];
             var counts = new int[nx * ny * nz * bins];
             for (int t = 0; t < triangles; t++)

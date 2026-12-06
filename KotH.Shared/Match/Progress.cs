@@ -98,12 +98,21 @@ namespace KotH.Shared.Match
         /// <summary>One confirmed tick: the round, the own body's score ticks, whether the own team won it.</summary>
         public void Step(in MatchState m, int ownScoreTicks, bool ownTeamWon, bool online)
         {
-            // Running: what the clocks gained since the last tick; a clock that went back is a new round.
+            // Running (or final Running -> Over tick): count deltas; a fresh round counts tick 1 without awarding mid-round join jumps.
             int played = 0, held = 0;
-            if (seen && m.Phase == MatchPhase.Running)
+            bool finalRunningTick = m.Over && !over && phase == MatchPhase.Running;
+            if (seen && (m.Phase == MatchPhase.Running || finalRunningTick))
             {
-                played = m.RoundTicks >= roundTicks ? m.RoundTicks - roundTicks : m.RoundTicks;
-                held = ownScoreTicks >= scoreTicks ? ownScoreTicks - scoreTicks : ownScoreTicks;
+                if (phase == MatchPhase.Running)
+                {
+                    played = m.RoundTicks >= roundTicks ? m.RoundTicks - roundTicks : m.RoundTicks;
+                    held = ownScoreTicks >= scoreTicks ? ownScoreTicks - scoreTicks : ownScoreTicks;
+                }
+                else if (m.RoundTicks <= 1)
+                {
+                    played = m.RoundTicks;
+                    held = ownScoreTicks <= 1 ? ownScoreTicks : 0;
+                }
             }
             bool won = seen && m.Over && !over && ownTeamWon;
             // A round begins with its first running tick, or anew where its clock went back.
@@ -137,21 +146,36 @@ namespace KotH.Shared.Match
         /// <summary>A snapshot's tick for the body: its score, its team's win, and whether another person plays.</summary>
         public void Step(WorldSnapshot snapshot, SimulationBody self, bool connected)
         {
-            int score = 0;
+            int score = 0, selfTeam = 0, winnerTeam = 0;
             bool person = false;
             FreeRole role = FreeRole.None;
+            MatchState m = snapshot.Match;
             for (int i = 0; i < snapshot.Count; i++)
             {
                 SimulationBody body = snapshot.BodyAt(i);
+                BodyState bs = snapshot.StateAt(i);
                 if (body == self)
-                    (score, role) = (snapshot.StateAt(i).ScoreTicks, (FreeRole)snapshot.StateAt(i).Role);
+                    (score, role, selfTeam) = (bs.ScoreTicks, (FreeRole)bs.Role, bs.Team);
                 else if (body.NetId >= NetWorld.FirstPlayerId && !body.Bot)
                     person = true;
+                if (m.Winner != null && body == m.Winner)
+                    winnerTeam = bs.Team;
             }
-            MatchState m = snapshot.Match;
-            bool won = m.Mode == MatchMode.Free ? FreeWon(snapshot, self, role) : HillMatch.SameTeam(m.Winner, self);
+            bool sameTeam = m.Winner != null && (m.Winner == self || (selfTeam != 0 && selfTeam == winnerTeam));
+            bool won = m.Mode == MatchMode.Free ? FreeWon(snapshot, self, role) : sameTeam;
             // A spectator (joined late) neither earns nor pays for leaving.
             Step(m, score, m.Over && won, connected && (person || Solo) && role != FreeRole.Waiting);
+        }
+
+        /// <summary>Re-anchors tick deltas after a stall skip without clearing earned XP or round card.</summary>
+        public void Resync() => seen = false;
+
+        /// <summary>Clears per-session tracking when leaving a game so the next session starts clean.</summary>
+        public void Reset()
+        {
+            seen = over = AtStake = false;
+            roundTicks = scoreTicks = 0;
+            phase = default;
         }
 
         // HillMatch.Won on a snapshot's states: free, or a catcher with one of its catches still caught.

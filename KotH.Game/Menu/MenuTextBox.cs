@@ -90,7 +90,7 @@ namespace KotH.Client.Menu
         {
             if (input != null)
                 lastInput = input;
-            if (focused != null && !focused.IsEffectivelyVisible)
+            if (focused != null && (!focused.IsEffectivelyVisible || !focused.IsEffectivelyEnabled))
             {
                 MenuTextBox was = focused;
                 focused = null;

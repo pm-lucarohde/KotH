@@ -117,11 +117,9 @@ namespace KotH.Shared.Combat
             // transform the server would not have.
             Vector3 aim = UMath.Rotate(UMath.Euler(input.Pitch, input.Yaw), UMath.Forward);
 
-            // Hit hulls sit on their own layer, which movement never asks.
-            // The ray starts inside this body's own hull, and unlike PhysX
-            // Bepu reports that one, so it is skipped by name.
+            // World and hit hulls together so a wall or closed gate blocks swings; own hull is skipped by name.
             if (!motor.World.Raycast(motor.EyePosition, aim, Range,
-                                     WorldQueries.HittableMask, out QueryHit hit,
+                                     WorldQueries.WorldMask | WorldQueries.HittableMask, out QueryHit hit,
                                      motor.Hull))
                 return;
 

@@ -160,7 +160,7 @@ namespace KotH.Client.Settings
                 case ("sound", "voice"): s.Voice = Unit(v, s.Voice); break;
                 case ("sound", "output_device"): s.OutputDevice = v; break;
                 case ("sound", "input_device"): s.InputDevice = v; break;
-                case ("graphics", "window"): s.Window = Enum.TryParse(v, true, out WindowMode w) ? w : s.Window; break;
+                case ("graphics", "window"): s.Window = Enum.TryParse(v, true, out WindowMode w) && Enum.IsDefined(w) ? w : s.Window; break;
                 case ("graphics", "width"): s.Width = Math.Max(0, Int(v, s.Width)); break;
                 case ("graphics", "height"): s.Height = Math.Max(0, Int(v, s.Height)); break;
                 case ("graphics", "fps_limit"): s.FpsLimit = FpsLimit(Int(v, s.FpsLimit)); break;

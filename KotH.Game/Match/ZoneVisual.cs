@@ -63,7 +63,15 @@ namespace KotH.Client.Match
         public override void Update()
         {
             if (Zone == null || Match == null && LookOf == null || Cube == null)
+            {
+                if (builtFor != null)
+                {
+                    Clear();
+                    builtFor = null;
+                    shown = (ZoneLook)(-1);
+                }
                 return;
+            }
 
             // A map change in-process wires another zone: the old rails go (Luca: the lobby's
             // square stayed in Volcano's crater).

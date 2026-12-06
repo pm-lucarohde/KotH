@@ -31,7 +31,7 @@ namespace KotH.Client.Steam
         // EChatMemberStateChange: left, disconnected, kicked, banned.
         const uint Gone = 2 | 4 | 8 | 16;
 
-        bool joinable = true;
+        bool? joinable;
         int players = -1;
         bool disposed;
 
@@ -97,7 +97,7 @@ namespace KotH.Client.Steam
                 foreach (string language in flags.Languages)
                     lobby.Set("lang_" + language, "1");
                 lobby.Set("modded", flags.Modded ? "1" : "0");
-                lobby.Set("mode", HillMatch.ModeName(lobby.mode));
+                lobby.Set("mode", HillMatch.ModeName(lobby.mode ?? flags.Mode));
                 lobby.Set("running", lobby.running == true ? "1" : "0");
                 if (lobby.max > 0)
                     lobby.Set("max", lobby.max.ToString(CultureInfo.InvariantCulture));
@@ -105,7 +105,7 @@ namespace KotH.Client.Steam
                 lobby.Refresh(force: true);
                 if (lobby.players >= 0)
                     lobby.Set("players", lobby.players.ToString(CultureInfo.InvariantCulture));
-                if (!lobby.joinable)
+                if (lobby.joinable == false)
                     SteamAPI_ISteamMatchmaking_SetLobbyJoinable(SteamClient.Matchmaking, lobby.Id, 0);
                 Console.WriteLine($"[steam] lobby {lobby.Id} open on {map}");
             });
@@ -113,7 +113,7 @@ namespace KotH.Client.Steam
         }
 
         /// <summary>Opens a party (SteamParty): friends only, two members, never in a round's search.</summary>
-        public static SteamLobby OpenParty()
+        public static SteamLobby OpenParty(Action onOpen = null)
         {
             var lobby = new SteamLobby(hosting: true) { IsParty = true };
             const int FriendsOnly = 1;   // k_ELobbyTypeFriendsOnly
@@ -121,6 +121,7 @@ namespace KotH.Client.Steam
             {
                 lobby.Set("kind", "party");
                 Console.WriteLine($"[steam] party {lobby.Id} open");
+                onOpen?.Invoke();
             });
             return lobby;
         }
@@ -352,14 +353,22 @@ namespace KotH.Client.Steam
                 return Id == 0 ? null : Text(SteamAPI_ISteamMatchmaking_GetLobbyMemberData(SteamClient.Matchmaking, Id, member, k)) is { Length: > 0 } s ? s : null;
         }
 
+        bool IsOwner => Id != 0 && Owner == SteamClient.SteamId;
+
         /// <summary>The host: whether others may still join; closed, searches no longer find it.</summary>
         public void SetJoinable(bool open)
         {
             if (open == joinable)
                 return;
-            joinable = open;
-            if (Id != 0)
-                SteamAPI_ISteamMatchmaking_SetLobbyJoinable(SteamClient.Matchmaking, Id, open ? (byte)1 : (byte)0);
+            if (Id == 0)
+            {
+                joinable = open;
+                return;
+            }
+            if (!IsOwner)
+                return;
+            if (SteamAPI_ISteamMatchmaking_SetLobbyJoinable(SteamClient.Matchmaking, Id, open ? (byte)1 : (byte)0) != 0)
+                joinable = open;
         }
 
         /// <summary>The host: the map the game is on now and its title (a custom map's id says little), for the list.</summary>
@@ -367,29 +376,41 @@ namespace KotH.Client.Steam
         {
             if (value == null || value == map)
                 return;
-            map = value;
-            mapTitle = title;
             if (Id == 0)
+            {
+                map = value;
+                mapTitle = title;
+                return;
+            }
+            if (!IsOwner)
                 return;
             Set("map", value);
             Set("maptitle", title ?? value);
+            map = value;
+            mapTitle = title;
         }
 
         string mapTitle;
-        MatchMode mode;
-        int max;
+        MatchMode? mode;
+        int max = -1;
 
         /// <summary>The most players the host lets in (Host page, Round), for the list; 0 unknown.</summary>
-        public int Max => int.TryParse(Get("max"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int m) ? m : max;
+        public int Max => int.TryParse(Get("max"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int m) ? m : Math.Max(0, max);
 
         /// <summary>The host: the most it lets in now (Round, a mode change), for the list.</summary>
         public void SetMax(int value)
         {
             if (value == max)
                 return;
+            if (Id == 0)
+            {
+                max = value;
+                return;
+            }
+            if (!IsOwner)
+                return;
+            Set("max", value.ToString(CultureInfo.InvariantCulture));
             max = value;
-            if (Id != 0)
-                Set("max", value.ToString(CultureInfo.InvariantCulture));
         }
 
         /// <summary>The host changed the mode in the lobby (Esc, Round): the list shows the new one (Luca).</summary>
@@ -397,9 +418,15 @@ namespace KotH.Client.Steam
         {
             if (value == mode)
                 return;
+            if (Id == 0)
+            {
+                mode = value;
+                return;
+            }
+            if (!IsOwner)
+                return;
+            Set("mode", HillMatch.ModeName(value));
             mode = value;
-            if (Id != 0)
-                Set("mode", HillMatch.ModeName(value));
         }
 
         string map;
@@ -410,9 +437,15 @@ namespace KotH.Client.Steam
         {
             if (value == running)
                 return;
+            if (Id == 0)
+            {
+                running = value;
+                return;
+            }
+            if (!IsOwner)
+                return;
+            Set("running", value ? "1" : "0");
             running = value;
-            if (Id != 0)
-                Set("running", value ? "1" : "0");
         }
 
         /// <summary>The host: players in the round, bots included, for the list.</summary>
@@ -420,9 +453,15 @@ namespace KotH.Client.Steam
         {
             if (count == players)
                 return;
+            if (Id == 0)
+            {
+                players = count;
+                return;
+            }
+            if (!IsOwner)
+                return;
+            Set("players", count.ToString(CultureInfo.InvariantCulture));
             players = count;
-            if (Id != 0)
-                Set("players", count.ToString(CultureInfo.InvariantCulture));
         }
 
         /// <summary>Whether someone is in this lobby.</summary>

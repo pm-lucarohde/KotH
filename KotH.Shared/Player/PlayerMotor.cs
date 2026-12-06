@@ -222,6 +222,7 @@ namespace KotH.Shared.Player
         // Preallocated so the probes allocate nothing per tick.
         readonly CollidableComponent[] headroomHits = new CollidableComponent[8];
         readonly QueryHit[] groundHits = new QueryHit[8];
+        float appliedHeight = float.NaN;
 
         public Vector3 EyePosition => eyePosition;
         public Vector3 PreviousEyePosition => previousEyePosition;
@@ -300,7 +301,12 @@ namespace KotH.Shared.Player
 
         /// <summary>A dash from the next tick on: straight down at speed, no steering or jumping,
         /// until the ground. Dash decides when; a knock ends it.</summary>
-        public void StartSlam(float speed) => slamSpeed = UMath.Max(0f, speed);
+        public void StartSlam(float speed)
+        {
+            slamSpeed = UMath.Max(0f, speed);
+            if (slamSpeed > 0f)
+                knock = Vector3.Zero;
+        }
 
         /// <summary>The simulated pose, which the entity only learns in Publish.</summary>
         public Vector3 Position => position;
@@ -598,11 +604,11 @@ namespace KotH.Shared.Player
             bodyCenter = s.BodyCenter;
             previousBodyCenter = s.PreviousBodyCenter;
 
-            // maxStepHeight and the eye are derived from the height.
-            ApplyHeight(currentHeight);
+            // maxStepHeight and the eye are derived from the height; Publish/SyncHull run before ApplyHeight.
             PlaceEye();
             Publish();
             SyncHull();
+            ApplyHeight(currentHeight);
         }
 
         /// <summary>Shifts the body out of another one, never into the world: unchecked, a crowd
@@ -613,6 +619,8 @@ namespace KotH.Shared.Player
             Vector3 free = sweep.Clear(world, position, FootOffset, currentHeight,
                                        BodyRadius, SkinWidth, delta, WorldMask);
             position = UMath.Add(position, free);
+            eyePosition = CurrentEyeWorldPosition();
+            bodyCenter = CurrentBodyCenter();
         }
 
         /// <summary>The team chain's pull on the position, swept and sliding along what it meets (Luca:
@@ -831,7 +839,10 @@ namespace KotH.Shared.Player
                 UpdateJumpCut(input.JumpHeld, dt);
 
             if (slam)
+            {
+                knock = Vector3.Zero;
                 velocity = new Vector3(0f, -slamSpeed, 0f);
+            }
             else if (climbing)
                 Climb(input, dt);
             else if (onSteepGround && !jumped)
@@ -1008,6 +1019,7 @@ namespace KotH.Shared.Player
             climbing = false;
             ladder = 0;
             climbWait = RegrabWait;
+            knock = Vector3.Zero;
             velocity = new Vector3(s.Out.X * ClimbJumpOff, UMath.Sqrt(TunedJumpHeight * -2f * Gravity), s.Out.Z * ClimbJumpOff);
             doubleJumpUsed = false;
             jumpWindowOpen = true;
@@ -1337,12 +1349,15 @@ namespace KotH.Shared.Player
         void ClampToSprintSpeed()
         {
             Vector3 flat = new Vector3(velocity.X, 0f, velocity.Z);
-            if (UMath.Magnitude(flat) <= TunedSprint)
+            float speed = UMath.Magnitude(flat);
+            if (speed <= TunedSprint)
                 return;
 
-            flat = UMath.Mul(UMath.Normalized(flat), TunedSprint);
-            velocity.X = flat.X;
-            velocity.Z = flat.Z;
+            float scale = TunedSprint / speed;
+            velocity.X *= scale;
+            velocity.Z *= scale;
+            knock.X *= scale;
+            knock.Z *= scale;
         }
 
         // Called right after the presses, so a tap shorter than a single
@@ -1413,6 +1428,14 @@ namespace KotH.Shared.Player
         /// every tick while the pose changes, not once per keypress.</summary>
         void ApplyHeight(float height)
         {
+            // The standing budget only once fully upright: anywhere in
+            // between, the crouched one holds, or tapping crouch would grant
+            // the tall reach for a few ticks at crouch collision height.
+            maxStepHeight = height >= StandHeight ? StandStepOffset : CrouchStepOffset;
+            if (height == appliedHeight)
+                return;
+            appliedHeight = height;
+
             // The hit hull follows the pose: crouching has to make the body
             // a smaller target, or ducking would be free cover. Every shape
             // squashes toward the feet like the model does. Bepu's capsule
@@ -1427,20 +1450,20 @@ namespace KotH.Shared.Player
 
                 if (part.Shape is CapsuleCollider capsule)
                 {
-                    capsule.Length = tall - 2f * capsule.Radius;
-                    capsule.PositionLocal = local;
+                    float len = tall - 2f * capsule.Radius;
+                    if (capsule.Length != len)
+                        capsule.Length = len;
+                    if (capsule.PositionLocal != local)
+                        capsule.PositionLocal = local;
                 }
                 else if (part.Shape is CylinderCollider cylinder)
                 {
-                    cylinder.Length = tall;
-                    cylinder.PositionLocal = local;
+                    if (cylinder.Length != tall)
+                        cylinder.Length = tall;
+                    if (cylinder.PositionLocal != local)
+                        cylinder.PositionLocal = local;
                 }
             }
-
-            // The standing budget only once fully upright: anywhere in
-            // between, the crouched one holds, or tapping crouch would grant
-            // the tall reach for a few ticks at crouch collision height.
-            maxStepHeight = height >= StandHeight ? StandStepOffset : CrouchStepOffset;
         }
 
         /// <summary>Moves the body and keeps the most upright upward contact of the whole

@@ -13,9 +13,10 @@ namespace KotH.Client.CustomMaps
     /// reflection for AOT; anything malformed is an InvalidDataException naming what.</summary>
     public static class MapGlbReader
     {
-        // Textures in all: 64 images, 3 × 4096² pixels (~200 MB decoded), far above a real map.
-        const int MaxImages = 64;
-        const long MaxPixels = 3L * 4096 * 4096;
+        // Caps against crafted Workshop GLBs: image count/pixels/bytes, nodes, vertices and indices.
+        const int MaxImages = 64, MaxNodes = 2048;
+        const long MaxPixels = 3L * 4096 * 4096, MaxImageBytes = 64L * 1024 * 1024;
+        const long MaxTotalVertices = MapCollision.MaxVertices, MaxTotalIndices = (long)MapCollision.MaxTriangles * 3;
 
         public static MapModel Read(string path)
         {
@@ -61,15 +62,20 @@ namespace KotH.Client.CustomMaps
                 return bin.Span.Slice(offset, length);
             }
 
-            long pixels = 0;
+            long pixels = 0, imageBytes = 0;
             if (root.TryGetProperty("images", out JsonElement images))
                 foreach (JsonElement image in images.EnumerateArray())
                 {
                     ReadOnlySpan<byte> png = View(image.GetProperty("bufferView").GetInt32());
-                    // IHDR's width and height (bytes 16 to 24); MapTextures checks the rest when it decodes.
-                    if (png.Length >= 24)
-                        pixels += (long)BinaryPrimitives.ReadUInt32BigEndian(png[16..]) * BinaryPrimitives.ReadUInt32BigEndian(png[20..]);
-                    if (model.Textures.Count >= MaxImages || pixels > MaxPixels)
+                    if (png.Length < 29 || png[12] != 'I' || png[13] != 'H' || png[14] != 'D' || png[15] != 'R')
+                        throw new InvalidDataException("texture: PNG missing IHDR");
+                    uint w = BinaryPrimitives.ReadUInt32BigEndian(png[16..]);
+                    uint h = BinaryPrimitives.ReadUInt32BigEndian(png[20..]);
+                    if (w == 0 || h == 0 || w > MapTextures.MaxSize || h > MapTextures.MaxSize)
+                        throw new InvalidDataException($"texture: PNG {w}×{h} out of range");
+                    pixels += (long)w * h;
+                    imageBytes += png.Length;
+                    if (model.Textures.Count >= MaxImages || pixels > MaxPixels || imageBytes > MaxImageBytes)
                         throw new InvalidDataException($"textures: at most {MaxImages} images and {MaxPixels >> 20} M pixels in all");
                     model.Textures.Add(png.ToArray());
                 }
@@ -87,10 +93,10 @@ namespace KotH.Client.CustomMaps
                 {
                     if (pbr.TryGetProperty("baseColorFactor", out JsonElement c) && c.GetArrayLength() == 4)
                         for (int i = 0; i < 4; i++)
-                            mat.Color[i] = c[i].GetSingle();
+                            mat.Color[i] = Finite(c[i].GetSingle(), "baseColorFactor");
                     mat.ColorTexture = Texture(pbr, "baseColorTexture");
-                    mat.Metalness = pbr.TryGetProperty("metallicFactor", out JsonElement mf) ? mf.GetSingle() : 1f;
-                    mat.Roughness = pbr.TryGetProperty("roughnessFactor", out JsonElement rf) ? rf.GetSingle() : 1f;
+                    mat.Metalness = pbr.TryGetProperty("metallicFactor", out JsonElement mf) ? Finite(mf.GetSingle(), "metallicFactor") : 1f;
+                    mat.Roughness = pbr.TryGetProperty("roughnessFactor", out JsonElement rf) ? Finite(rf.GetSingle(), "roughnessFactor") : 1f;
                 }
                 mat.NormalTexture = Texture(m, "normalTexture");
                 if (m.TryGetProperty("extras", out JsonElement extras))
@@ -98,26 +104,33 @@ namespace KotH.Client.CustomMaps
                     if (extras.TryGetProperty("template", out JsonElement t))
                         mat.Template = t.GetString();
                     if (extras.TryGetProperty("textureScale", out JsonElement s))
-                        mat.TextureScale = s.GetSingle();
+                        mat.TextureScale = Finite(s.GetSingle(), "textureScale");
                 }
                 model.Materials.Add(mat);
             }
 
-            float[] Floats(int accessor, int width)
+            float[] Floats(int accessor, int width, bool boundCoord)
             {
                 JsonElement a = accessors[accessor];
                 if (a.GetProperty("componentType").GetInt32() != 5126)
                     throw new InvalidDataException("attribute not float");
                 int count = a.GetProperty("count").GetInt32();
                 ReadOnlySpan<byte> bytes = View(a.GetProperty("bufferView").GetInt32());
-                if (count < 0 || bytes.Length < (long)count * width * 4)
+                if (count < 0 || count > MaxTotalVertices || bytes.Length < (long)count * width * 4)
                     throw new InvalidDataException("attribute shorter than its count");
-                return MemoryMarshal.Cast<byte, float>(bytes[..(count * width * 4)]).ToArray();
+                float[] data = MemoryMarshal.Cast<byte, float>(bytes[..(count * width * 4)]).ToArray();
+                for (int i = 0; i < data.Length; i++)
+                    if (!float.IsFinite(data[i]) || (boundCoord && Math.Abs(data[i]) > MapCollision.MaxCoord))
+                        throw new InvalidDataException("attribute has non-finite or out-of-range value");
+                return data;
             }
 
+            long totalVertices = 0, totalIndices = 0;
             JsonElement meshes = Get(root, "meshes");
             foreach (JsonElement node in Get(root, "nodes").EnumerateArray())
             {
+                if (model.Meshes.Count >= MaxNodes)
+                    throw new InvalidDataException($"glb: more than {MaxNodes} nodes");
                 JsonElement mesh = meshes[node.GetProperty("mesh").GetInt32()];
                 JsonElement prim = mesh.GetProperty("primitives")[0];
                 JsonElement attributes = prim.GetProperty("attributes");
@@ -125,14 +138,17 @@ namespace KotH.Client.CustomMaps
                 {
                     Name = node.TryGetProperty("name", out JsonElement n) ? n.GetString() : "Mesh",
                     Material = prim.TryGetProperty("material", out JsonElement mat) ? mat.GetInt32() : 0,
-                    Positions = Floats(attributes.GetProperty("POSITION").GetInt32(), 3),
+                    Positions = Floats(attributes.GetProperty("POSITION").GetInt32(), 3, boundCoord: true),
                 };
+                totalVertices += m.VertexCount;
+                if (totalVertices > MaxTotalVertices)
+                    throw new InvalidDataException("glb: too many vertices in all");
                 if (attributes.TryGetProperty("NORMAL", out JsonElement nrm))
-                    m.Normals = Floats(nrm.GetInt32(), 3);
+                    m.Normals = Floats(nrm.GetInt32(), 3, boundCoord: false);
                 if (attributes.TryGetProperty("TEXCOORD_0", out JsonElement uv0))
-                    m.Uv0 = Floats(uv0.GetInt32(), 2);
+                    m.Uv0 = Floats(uv0.GetInt32(), 2, boundCoord: false);
                 if (attributes.TryGetProperty("TEXCOORD_1", out JsonElement uv1))
-                    m.Uv1 = Floats(uv1.GetInt32(), 2);
+                    m.Uv1 = Floats(uv1.GetInt32(), 2, boundCoord: false);
                 int vertices = m.VertexCount;
                 if (m.Normals != null && m.Normals.Length != vertices * 3 || m.Uv0 != null && m.Uv0.Length != vertices * 2
                     || m.Uv1 != null && m.Uv1.Length != vertices * 2)
@@ -142,8 +158,11 @@ namespace KotH.Client.CustomMaps
                     throw new InvalidDataException("indices not uint32");
                 int count = ia.GetProperty("count").GetInt32();
                 ReadOnlySpan<byte> ib = View(ia.GetProperty("bufferView").GetInt32());
-                if (count < 0 || ib.Length < (long)count * 4)
-                    throw new InvalidDataException("indices shorter than their count");
+                if (count < 0 || count % 3 != 0 || count > MaxTotalIndices || ib.Length < (long)count * 4)
+                    throw new InvalidDataException("indices invalid or shorter than their count");
+                totalIndices += count;
+                if (totalIndices > MaxTotalIndices)
+                    throw new InvalidDataException("glb: too many indices in all");
                 m.Indices = MemoryMarshal.Cast<byte, int>(ib[..(count * 4)]).ToArray();
                 foreach (int i in m.Indices)
                     if ((uint)i >= (uint)m.VertexCount)
@@ -161,6 +180,9 @@ namespace KotH.Client.CustomMaps
             }
             return model;
         }
+
+        static float Finite(float value, string name)
+            => float.IsFinite(value) ? value : throw new InvalidDataException($"glb: non-finite {name}");
 
         static JsonElement Get(JsonElement root, string name)
             => root.TryGetProperty(name, out JsonElement e) ? e : throw new InvalidDataException($"glb without {name}");

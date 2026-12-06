@@ -439,7 +439,7 @@ foreach (double m in arms)
     (double U, double V)[] gable = [(-3.2, 0), (3.2, 0), (0.2, 1.35), (-0.2, 1.35)];
     arena.Bar(Roof, Polar(21.6, m, 5.1), Polar(26.3, m, 5.1), gable, true);
     arena.Bar(Trim, Polar(26.28, m, 5.1), Polar(26.34, m, 5.1), gable, false);
-    arena.Bar(Cast, Polar(Eave, m, 5.09), Polar(26.28, m, 5.09), chunky(6.36, 0.005, 0.0), false);
+    arena.Bar(Cast, Polar(Eave, m, 5.105), Polar(26.28, m, 5.105), chunky(6.36, 0.04, 0.0), false);
     V3 tangent = Polar(1, m + 90, 0);
     V3 End(double u, double v) => new(Polar(26.36, m, 0).X + tangent.X * u, 5.1 + v, Polar(26.36, m, 0).Z + tangent.Z * u);
     foreach (int s in new[] { -1, 1 })
@@ -466,9 +466,9 @@ arena.Lathe(Trim, [(GardenOut, GardenUnder), (GardenOut, GardenRim), (GardenOut 
 arena.Lathe("Terrain", [(GardenOut - 0.6, GardenTop), (GardenIn + 0.4, GardenTop)], true, colour: Arena.Grass);
 arena.Lathe(Trim, [(GardenIn + 0.4, GardenTop), (GardenIn + 0.04, GardenTop), (GardenIn, GardenTop - 0.04), (GardenIn, 5.6)], true);
 arena.Lathe(Trim, [(GardenIn, 5.6), (GardenIn - 0.06, 5.55), (GardenIn - 0.06, GardenUnder + 0.05), (GardenIn, GardenUnder)], true);
-// The architrave's fasciae and a cornice under the rim (drawn only).
-arena.Lathe(Trim, [(GardenIn - 0.06, 5.2), (GardenIn - 0.1, 5.2), (GardenIn - 0.1, 5.24), (GardenIn - 0.06, 5.28)], false);
-arena.Lathe(Trim, [(GardenIn, 6.0), (GardenIn - 0.12, 6.06), (GardenIn - 0.16, 6.2), (GardenIn, 6.2)], false);
+// The architrave's fasciae and a cornice under the rim (drawn only; wound top-to-bottom to face -R inward).
+arena.Lathe(Trim, [(GardenIn - 0.06, 5.28), (GardenIn - 0.1, 5.24), (GardenIn - 0.1, 5.2), (GardenIn - 0.06, 5.2)], false);
+arena.Lathe(Trim, [(GardenIn, 6.2), (GardenIn - 0.16, 6.2), (GardenIn - 0.12, 6.06), (GardenIn, 6.0)], false);
 foreach (double a in new[] { 8.5, 24.0, 36.9, 53.1, 66.0, 81.5 }.SelectMany(a => arms.Select(m => m + a)))
     Panel(GardenOut - 0.6, a, 6.8, 0.5, -1);
 for (int k = 0; k < 24; k++)

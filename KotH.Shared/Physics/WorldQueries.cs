@@ -41,6 +41,7 @@ namespace KotH.Shared.Physics
         // Reused, so a query allocates nothing once they have grown.
         readonly List<HitInfo> hitBuffer = new List<HitInfo>(64);
         readonly List<OverlapInfo> overlapBuffer = new List<OverlapInfo>(64);
+        readonly List<CollidableComponent> overlapUnique = new List<CollidableComponent>(64);
         readonly QueryHit[] anyHits = new QueryHit[16];
 
         // Stable order for colliders, by registration. Bepu reports overlaps
@@ -160,15 +161,28 @@ namespace KotH.Shared.Physics
             overlapBuffer.Clear();
             simulation.Overlap(shape, pose, overlapBuffer, mask);
 
-            int count = 0;
-            for (int i = 0; i < overlapBuffer.Count && count < results.Length; i++)
+            overlapUnique.Clear();
+            for (int i = 0; i < overlapBuffer.Count; i++)
             {
                 CollidableComponent c = overlapBuffer[i].Collidable;
-                if (!Contains(results, count, c))
-                    results[count++] = c;
+                if (!overlapUnique.Contains(c))
+                    overlapUnique.Add(c);
             }
-
-            SortById(results, count);
+            for (int i = 1; i < overlapUnique.Count; i++)
+            {
+                CollidableComponent key = overlapUnique[i];
+                int keyId = IdOf(key);
+                int j = i - 1;
+                while (j >= 0 && IdOf(overlapUnique[j]) > keyId)
+                {
+                    overlapUnique[j + 1] = overlapUnique[j];
+                    j--;
+                }
+                overlapUnique[j + 1] = key;
+            }
+            int count = System.Math.Min(overlapUnique.Count, results.Length);
+            for (int i = 0; i < count; i++)
+                results[i] = overlapUnique[i];
             return count;
         }
 
@@ -240,18 +254,44 @@ namespace KotH.Shared.Physics
             var velocity = new BodyVelocity(UMath.Mul(direction, maxDistance), Vector3.Zero);
             simulation.SweepCastPenetrating(shape, pose, velocity, 1f, hitBuffer, mask);
 
-            for (int i = 0; i < hitBuffer.Count && count < results.Length; i++)
+            for (int i = 0; i < hitBuffer.Count; i++)
             {
                 HitInfo h = hitBuffer[i];
-                if (ContainsHit(results, started, h.Collidable))
+                // Keep forward hits on a CompoundCollider chunk even if another triangle touched at t=0.
+                if (h.Distance <= 0f && ContainsHit(results, started, h.Collidable))
                     continue;
 
                 QueryHit hit = ToHit(h);
                 hit.Distance = h.Distance * maxDistance;
-                results[count++] = hit;
+                InsertHit(results, started, ref count, hit);
             }
 
             return count;
+        }
+
+        // Keeps the closest swept hits in results[started..count], breaking ties by collider ID.
+        void InsertHit(QueryHit[] results, int started, ref int count, in QueryHit hit)
+        {
+            int hitId = IdOf(hit.Collider);
+            int limit = results.Length;
+            if (count < limit)
+                count++;
+            else
+            {
+                QueryHit last = results[limit - 1];
+                if (hit.Distance > last.Distance || (hit.Distance == last.Distance && hitId >= IdOf(last.Collider)))
+                    return;
+            }
+            int j = count - 1;
+            while (j > started)
+            {
+                QueryHit prev = results[j - 1];
+                if (prev.Distance < hit.Distance || (prev.Distance == hit.Distance && IdOf(prev.Collider) <= hitId))
+                    break;
+                results[j] = prev;
+                j--;
+            }
+            results[j] = hit;
         }
 
         static void Capsule(Vector3 bottom, Vector3 top, float radius,

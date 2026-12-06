@@ -74,23 +74,25 @@ namespace KotH.Shared.Bots
         /// Only for settings that are safe for a map to change, not for the reaction time.</summary>
         public bool Set(string name, double value)
         {
+            if (!double.IsFinite(value))
+                return false;
             switch (name)
             {
                 case nameof(ThinkTicks): ThinkTicks = Math.Clamp((int)value, 1, 40); return true;
-                case nameof(AimError): AimError = (float)value; return true;
-                case nameof(BlasterAimError): BlasterAimError = (float)value; return true;
-                case nameof(TurnRate): TurnRate = (float)value; return true;
-                case nameof(EngageRange): EngageRange = (float)value; return true;
-                case nameof(BlasterRange): BlasterRange = (float)value; return true;
-                case nameof(Randomness): Randomness = (float)value; return true;
-                case nameof(Persistence): Persistence = (float)value; return true;
-                case nameof(StartWait): StartWait = (float)value; return true;
+                case nameof(AimError): AimError = Math.Clamp((float)value, 0f, 30f); return true;
+                case nameof(BlasterAimError): BlasterAimError = Math.Clamp((float)value, 0f, 30f); return true;
+                case nameof(TurnRate): TurnRate = Math.Clamp((float)value, 30f, 1440f); return true;
+                case nameof(EngageRange): EngageRange = Math.Clamp((float)value, 1f, 60f); return true;
+                case nameof(BlasterRange): BlasterRange = Math.Clamp((float)value, 2f, 120f); return true;
+                case nameof(Randomness): Randomness = Math.Clamp((float)value, 0f, 5f); return true;
+                case nameof(Persistence): Persistence = Math.Clamp((float)value, 0f, 5f); return true;
+                case nameof(StartWait): StartWait = Math.Clamp((float)value, 0f, 15f); return true;
                 case nameof(CellSize): CellSize = Math.Clamp((float)value, 0.25f, 2f); return true;
                 case nameof(RouteVariants): RouteVariants = Math.Clamp((int)value, 0, 16); return true;
-                case nameof(RouteDetour): RouteDetour = (float)value; return true;
-                case nameof(JumpUp): JumpUp = (float)value; return true;
-                case nameof(DoubleJumpUp): DoubleJumpUp = (float)value; return true;
-                case nameof(GapMax): GapMax = (float)value; return true;
+                case nameof(RouteDetour): RouteDetour = Math.Clamp((float)value, 0f, 2f); return true;
+                case nameof(JumpUp): JumpUp = Math.Clamp((float)value, 0.2f, 5f); return true;
+                case nameof(DoubleJumpUp): DoubleJumpUp = Math.Clamp((float)value, 0.2f, 8f); return true;
+                case nameof(GapMax): GapMax = Math.Clamp((float)value, 0.5f, 12f); return true;
                 case nameof(FloorsPerColumn): FloorsPerColumn = Math.Clamp((int)value, 1, 16); return true;
                 default: return false;
             }

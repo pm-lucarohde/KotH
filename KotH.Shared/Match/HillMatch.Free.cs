@@ -161,8 +161,8 @@ namespace KotH.Shared.Match
                 return;
             if (state.RoundTicks == 0)
                 Draw(bodies, true);
-            else if (Count(FreeRole.Catcher) < state.Catchers && Count(FreeRole.Runner) > 0)
-                Draw(bodies, false);   // a catcher left: another at once, nobody waits
+            else if (Count(FreeRole.Catcher) < state.Catchers && Count(FreeRole.Runner) > 1)
+                Draw(bodies, false);   // a catcher left: another at once while at least two runners remain
 
             bool playing = state.RoundTicks >= DrawTicks + HeadStartTicks;
             if (playing)
@@ -201,7 +201,10 @@ namespace KotH.Shared.Match
                     else if (body.Role == FreeRole.Rescuing)
                     {
                         if (!isIn)
+                        {
                             body.Role = FreeRole.Free;    // left before 6 s: free alone
+                            body.ClearShots();
+                        }
                         else
                         {
                             body.RoleTicks = catcherIn ? 0 : body.RoleTicks + 1;
@@ -257,6 +260,7 @@ namespace KotH.Shared.Match
             runner.CaughtOrder = last + 1;
             runner.MarkedBy = catcher.NetId;
             runner.RoleTicks = 0;
+            runner.ClearShots();
         }
 
         // The catcher 3 s in the zone since its mark: its marked runners are caught.
@@ -277,6 +281,7 @@ namespace KotH.Shared.Match
             {
                 runner.Role = FreeRole.Free;
                 runner.RoleTicks = 0;
+                runner.ClearShots();
             }
         }
 
@@ -291,6 +296,7 @@ namespace KotH.Shared.Match
                     b.MarkedBy = 0;
                 }
             last.Role = FreeRole.Free;
+            last.ClearShots();
         }
 
         /// <summary>The draw: at the round's start everyone a runner, then the catchers by the Odds (certain ones

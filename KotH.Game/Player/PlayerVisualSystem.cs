@@ -274,7 +274,7 @@ namespace KotH.Client.Player
         ModelComponent armsModel;
         MeleeAttack armsMelee;
         int armsNetId, forcedSwing;
-        readonly ArmSwing armsSwing = new ArmSwing();
+        ArmSwing armsSwing = new ArmSwing();
         PlayingAnimation[] armPlays;
         readonly float[] armWeights = new float[ArmClips.Length];
         float armPhase, lastStepPhase, armSwayClock, armsGive;
@@ -416,6 +416,7 @@ namespace KotH.Client.Player
             armsDash = motor.Entity.Get<Dash>();
             armsNetId = motor.Entity.Get<SimulationBody>()?.NetId ?? 0;
             armPlays = null;
+            armsSwing = new ArmSwing();
             Array.Clear(armWeights);
         }
 

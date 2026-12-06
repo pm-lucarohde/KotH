@@ -180,6 +180,15 @@ namespace KotH.Client.Rendering.Dlss
         {
             if (!active)
             {
+                // Release render targets and NGX feature when DLSS is turned off (avoids 100-300 MB VRAM leak).
+                if (lowColor != null || output != null || feature != null)
+                {
+                    Release();
+                    output?.Dispose();
+                    output = null;
+                    feature?.Dispose();
+                    feature = null;
+                }
                 Child?.Draw(drawContext);
                 return;
             }
@@ -227,8 +236,11 @@ namespace KotH.Client.Rendering.Dlss
                                        TextureFlags.DepthStencil | TextureFlags.ShaderResource);
             output ??= Texture.New2D(device, outputWidth, outputHeight, PixelFormat.R16G16B16A16_Float,
                                      TextureFlags.RenderTarget | TextureFlags.ShaderResource | TextureFlags.UnorderedAccess);
-            if (active)
-                feature ??= new DlssFeature(device);
+            if (active && feature == null)
+            {
+                feature = new DlssFeature(device);
+                Dlss.Register(feature);
+            }
         }
 
         void Release()

@@ -85,6 +85,11 @@ namespace KotH.Server
             }
             else
             {
+                if (string.IsNullOrWhiteSpace(join))
+                {
+                    Console.WriteLine("[net] --join needs an address or invite code");
+                    return 2;
+                }
                 (string address, int at) = Address(join, port);
                 string pin = Text(args, "--key");
                 if (Invites.TryParse(join, out string invited, out int invitedPort, out string invitedKey))

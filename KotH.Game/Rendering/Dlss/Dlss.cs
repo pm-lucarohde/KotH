@@ -24,7 +24,17 @@ namespace KotH.Client.Rendering.Dlss
         static VkDevice device;
         static GraphicsDevice waiting;
         static DlssMode mode;
-        static bool tried;
+        static bool tried, initialized;
+        static GraphicsDevice activeGraphics;
+        static readonly System.Collections.Generic.List<DlssFeature> activeFeatures = new();
+
+        internal static void Register(DlssFeature feature)
+        {
+            if (feature != null && !activeFeatures.Contains(feature))
+                activeFeatures.Add(feature);
+        }
+
+        internal static void Unregister(DlssFeature feature) => activeFeatures.Remove(feature);
 
         /// <summary>Whether DLSS can run: NGX started and the feature is available.</summary>
         public static bool Ready { get; private set; }
@@ -170,6 +180,7 @@ namespace KotH.Client.Rendering.Dlss
                 object factory = StrideVulkan.FactoryOf(null, false);
                 VkInstance instance = StrideVulkan.Instance(factory);
                 device = StrideVulkan.Device(graphics);
+                activeGraphics = graphics;
                 Ngx.FeatureDiscoveryInfo* d = Discovery();
                 int result = Ngx.NVSDK_NGX_VULKAN_Init_with_ProjectID(d->Identifier.Project.ProjectId, 0, d->Identifier.Project.EngineVersion,
                     d->ApplicationDataPath, instance, StrideVulkan.PhysicalDevice(graphics), device, null, null, common, Ngx.VersionApi);
@@ -179,6 +190,7 @@ namespace KotH.Client.Rendering.Dlss
                     Console.WriteLine($"[dlss] off: {Failure}");
                     return;
                 }
+                initialized = true;
                 void* parameters = null;
                 result = Ngx.NVSDK_NGX_VULKAN_GetCapabilityParameters(&parameters);
                 if (Ngx.Failed(result))
@@ -213,15 +225,26 @@ namespace KotH.Client.Rendering.Dlss
             StartLog.Took("dlss start", at, Ready ? "ready" : Failure);
         }
 
-        /// <summary>Before the device goes: NGX lets go of it (else the process crashes on exit).</summary>
+        /// <summary>Before the device goes: waits for GPU idle, releases live features, then shuts NGX down.</summary>
         public static void Shutdown()
         {
-            if (capabilities == null)
+            if (!initialized && capabilities == null)
                 return;
             Ready = false;
-            Ngx.NVSDK_NGX_VULKAN_DestroyParameters(capabilities);
-            capabilities = null;
-            Ngx.NVSDK_NGX_VULKAN_Shutdown1(device);
+            if (activeGraphics != null && device.Handle != 0)
+                StrideVulkan.DeviceApi(activeGraphics).vkDeviceWaitIdle(device);
+            foreach (DlssFeature f in activeFeatures.ToArray())
+                f.Dispose();
+            activeFeatures.Clear();
+            if (capabilities != null)
+            {
+                Ngx.NVSDK_NGX_VULKAN_DestroyParameters(capabilities);
+                capabilities = null;
+            }
+            if (initialized && device.Handle != 0)
+                Ngx.NVSDK_NGX_VULKAN_Shutdown1(device);
+            initialized = false;
+            activeGraphics = null;
         }
 
         // The common heights the render size steps down, highest first.

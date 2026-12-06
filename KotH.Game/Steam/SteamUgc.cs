@@ -100,17 +100,16 @@ namespace KotH.Client.Steam
                 return Fetched.Failed;
             if (!downloads.TryGetValue(item, out Download d))
             {
-                if (downloads.Count >= MaxItems || ahead && Running())
+                if (downloads.Count >= MaxItems || ahead && Running(now))
                     return Fetched.Failed;
                 // High priority; Steam also checks for a newer version of an installed item.
                 if (SteamAPI_ISteamUGC_DownloadItem(ugc, item, 1) == 0)
                     return Fetched.Failed;
                 downloads[item] = d = new Download { Started = now };
             }
-            if (d.Result == ResultOk)
-                return (SteamAPI_ISteamUGC_GetItemState(ugc, item) & (ItemInstalled | ItemNeedsUpdate)) == ItemInstalled
-                    ? Fetched.Installed : Fetched.Downloading;
-            if (d.Result != 0 || d.TooBig || now - d.Started > 120.0)
+            if (d.Result == ResultOk && (SteamAPI_ISteamUGC_GetItemState(ugc, item) & (ItemInstalled | ItemNeedsUpdate)) == ItemInstalled)
+                return Fetched.Installed;
+            if ((d.Result != 0 && d.Result != ResultOk) || d.TooBig || now - d.Started > 120.0)
                 return Fetched.Failed;
             ulong done, total;
             if (SteamAPI_ISteamUGC_GetItemDownloadInfo(ugc, item, &done, &total) != 0 && total > 0)
@@ -122,10 +121,10 @@ namespace KotH.Client.Steam
             return Fetched.Downloading;
         }
 
-        static bool Running()
+        static bool Running(double now)
         {
             foreach (Download d in downloads.Values)
-                if (d.Result == 0 && !d.TooBig)
+                if (d.Result == 0 && !d.TooBig && now - d.Started <= 120.0)
                     return true;
             return false;
         }

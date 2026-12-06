@@ -180,20 +180,31 @@ namespace KotH.Shared.Bots
         public static ClimbGrid Build(List<Triangle> tris, IReadOnlyList<LadderStrip> ladders, PlayerMotor motor, BotSettings s,
                                       HillMatch zone, int seed, Vector3 start, IReadOnlyList<Jumped> jumps = null)
         {
+            const long MaxColumns = 2_000_000;
             float cell = UMath.Max(0.25f, s.CellSize);
             float minX = float.MaxValue, minZ = float.MaxValue, maxX = float.MinValue, maxZ = float.MinValue;
+            bool any = false;
             foreach (Triangle t in tris)
                 foreach (Vector3 p in new[] { t.A, t.B, t.C })
                 {
+                    if (!float.IsFinite(p.X) || !float.IsFinite(p.Y) || !float.IsFinite(p.Z))
+                        continue;
+                    any = true;
                     minX = UMath.Min(minX, p.X);
                     minZ = UMath.Min(minZ, p.Z);
                     maxX = UMath.Max(maxX, p.X);
                     maxZ = UMath.Max(maxZ, p.Z);
                 }
-            if (tris.Count == 0)
+            if (!any)
                 minX = minZ = maxX = maxZ = 0f;
-            int nx = Math.Max(1, (int)MathF.Ceiling((maxX - minX) / cell));
-            int nz = Math.Max(1, (int)MathF.Ceiling((maxZ - minZ) / cell));
+            double spanX = Math.Max(0.0, (double)maxX - minX);
+            double spanZ = Math.Max(0.0, (double)maxZ - minZ);
+            // Coarsen cell if a giant custom map would overflow nx * nz or exceed the column budget.
+            double est = Math.Ceiling(spanX / cell) * Math.Ceiling(spanZ / cell);
+            if (est > MaxColumns)
+                cell = (float)Math.Ceiling(cell * Math.Sqrt(est / MaxColumns) * 4.0) / 4f;
+            int nx = (int)Math.Clamp(Math.Ceiling(spanX / cell), 1.0, MaxColumns);
+            int nz = (int)Math.Clamp(Math.Ceiling(spanZ / cell), 1.0, Math.Max(1L, MaxColumns / nx));
             var grid = new ClimbGrid(minX, minZ, cell, nx, nz, motor, s);
             grid.Rasterize(tris, DetMath.CosF(motor.SlopeLimit * (MathF.PI / 180f)));
             grid.FindFloors(zone);
@@ -753,7 +764,7 @@ namespace KotH.Shared.Bots
         public bool LadderRoute(int from, int exit, List<int> route)
         {
             route.Clear();
-            if (from < 0 || from >= strips.Length)
+            if (from < 0 || from >= strips.Length || exit < 0)
                 return false;
             int[] back = ladderBack;
             Array.Fill(back, -2);
@@ -825,7 +836,7 @@ namespace KotH.Shared.Bots
                 LadderStrip s = strips[l];
                 entries.Clear();
                 // In front: the feet at most a little under the foot, so the body's middle is over it.
-                float reach = UMath.Max(0.25f, s.HalfWidth - 0.25f);
+                float reach = Math.Clamp(s.HalfWidth - 0.25f, 0.25f, 16f);
                 for (float before = 0.3f; before <= 0.91f; before += 0.3f)
                     for (float side = -reach; side <= reach + 1e-3f; side += 0.25f)
                     {

@@ -185,6 +185,7 @@ namespace KotH.Client.Rendering
             readonly InstancingUserBuffer instancing = new InstancingUserBuffer();
             readonly Buffer<Matrix>[] worlds = new Buffer<Matrix>[Ring], inverses = new Buffer<Matrix>[Ring];
             readonly GraphicsDevice device;
+            readonly Mesh patchMesh;
             readonly ModelComponent component;
             Matrix[] shown = Array.Empty<Matrix>(), shownInverse = Array.Empty<Matrix>();
             int shownCount = -1, slot;
@@ -197,7 +198,8 @@ namespace KotH.Client.Rendering
                 shown = new Matrix[room];
                 shownInverse = new Matrix[room];
                 device = field.GraphicsDevice;
-                var model = new Model { GrassPatch.Build(device, blades) };
+                patchMesh = GrassPatch.Build(device, blades);
+                var model = new Model { patchMesh };
                 model.Materials.Add(new MaterialInstance(field.Material) { IsShadowCaster = false });
                 model.BoundingBox = model.Meshes[0].BoundingBox;
                 component = new ModelComponent(model) { RenderGroup = Group, IsShadowCaster = false, Enabled = false };
@@ -254,6 +256,12 @@ namespace KotH.Client.Rendering
                 {
                     worlds[i]?.Dispose();
                     inverses[i]?.Dispose();
+                }
+                if (patchMesh?.Draw != null)
+                {
+                    foreach (VertexBufferBinding vb in patchMesh.Draw.VertexBuffers)
+                        vb.Buffer?.Dispose();
+                    patchMesh.Draw.IndexBuffer?.Buffer?.Dispose();
                 }
             }
 

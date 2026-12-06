@@ -22,9 +22,14 @@ shader DlssObjectVelocity : PositionStream4, TransformationBase, VelocityStream
 
     stage override void PSMain()
     {
-        float2 now = streams.DlssNow.xy / streams.DlssNow.w;
-        float2 before = streams.DlssBefore.xy / streams.DlssBefore.w;
-        streams.velocity = (before - now) * float2(0.5, -0.5);
+        if (streams.DlssNow.w <= 1e-4 || streams.DlssBefore.w <= 1e-4)
+            streams.velocity = float2(0.0, 0.0);
+        else
+        {
+            float2 now = streams.DlssNow.xy / streams.DlssNow.w;
+            float2 before = streams.DlssBefore.xy / streams.DlssBefore.w;
+            streams.velocity = (before - now) * float2(0.5, -0.5);
+        }
         base.PSMain();
     }
 };

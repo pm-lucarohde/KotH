@@ -150,13 +150,18 @@ namespace KotH.Client.Rendering.Dlss
 
         void Release()
         {
-            if (handle != null)
-                Ngx.NVSDK_NGX_VULKAN_ReleaseFeature(handle);
+            if (handle == null)
+                return;
+            // Wait for in-flight frames before releasing the NGX Vulkan feature (prevents VK_ERROR_DEVICE_LOST).
+            if (graphics != null)
+                StrideVulkan.DeviceApi(graphics).vkDeviceWaitIdle(StrideVulkan.Device(graphics));
+            Ngx.NVSDK_NGX_VULKAN_ReleaseFeature(handle);
             handle = null;
         }
 
         public void Dispose()
         {
+            Dlss.Unregister(this);
             Release();
             if (parameters != null)
                 Ngx.NVSDK_NGX_VULKAN_DestroyParameters(parameters);

@@ -112,7 +112,7 @@ namespace KotH.Client.Player
                 cam.NearClipPlane = ViewMath.NearPlane(Motor, cam.VerticalFieldOfView, aspect, NearClipMargin);
                 // Steps out at full distance at once; only a wall pulls it in.
                 shown = Distance;
-                ShowOwnFigure(false, true);
+                ShowOwnFigure(false, !Reader.IsOut);
                 Reader.AimAt(null);
                 return;
             }
@@ -172,7 +172,7 @@ namespace KotH.Client.Player
                 own = Motor.Entity.Get<DamagePercent>();
                 shakenFor = own?.LastHitTick ?? -1;
             }
-            if (own != null && own.LastHitTick != shakenFor)
+            if (own != null && own.LastHitTick > shakenFor)
             {
                 shakenFor = own.LastHitTick;
                 shakeTime = 0f;

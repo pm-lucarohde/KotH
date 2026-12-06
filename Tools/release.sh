@@ -15,8 +15,10 @@ for t in ${*:-linux}; do
   to=Bin/Release/$t; symbols=.work/symbols/$t-$commit
   rm -rf "$to"; mkdir -p "$to" "$symbols"
   cp -a "$from/." "$to/"
-  rm -f "$to/koth.dev"
+  rm -rf "$to/koth.dev" "$to/cache" "$to/local" "$to/roaming"
   find "$to" -type f \( -name '*.dbg' -o -name '*.pdb' \) -exec mv -t "$symbols" {} +
+  sym=$(find "$symbols" -type f \( -name '*.dbg' -o -name '*.pdb' \) | wc -l)
+  [ "$sym" -gt 0 ] || { echo "$t: no debug symbols archived in $symbols" >&2; exit 1; }
   # The executable belongs with its symbols: a stack trace's addresses only fit this very build.
   cp "$to/KotH"* "$symbols/" 2>/dev/null || true
   left=$(find "$to" -type f \( -name '*.dbg' -o -name '*.pdb' -o -name koth.dev \) | wc -l)

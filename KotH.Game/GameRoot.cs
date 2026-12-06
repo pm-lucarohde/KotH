@@ -385,14 +385,16 @@ namespace KotH.Client
             });
         }
 
-        // Once the map's light is baked, like a round alone.
+        // Once the map's light is baked, like a round alone; cancels if games changed while loading.
         void AfterLoad(Action work)
         {
+            int expected = games;
             Action start = null;
             start = () =>
             {
                 cover.Loaded -= start;
-                work();
+                if (games == expected)
+                    work();
             };
             cover.Loaded += start;
         }
@@ -530,10 +532,14 @@ namespace KotH.Client
             simulation.ResetTickCounter();
             if (builder.Map != map && !builder.HasMap(map))
             {
-                // A custom map this guest does not have (and could not fetch): out, with the reason.
+                // Defer ReturnToMenu to the next frame so NetClient.Update() does not keep running on a disposed client.
                 leaveNote = Loc.F("net.map_missing", MapTitle(map));
                 Log.Warning($"Network: restart on {map}, which is not here; back to the menu");
-                ReturnToMenu();
+                Script.AddTask(async () =>
+                {
+                    await Script.NextFrame();
+                    ReturnToMenu();
+                });
                 return;
             }
             NetClient client = net;
@@ -612,6 +618,7 @@ namespace KotH.Client
             // A private round's door stayed shut: Find server says why.
             menuNote = leaveNote ?? (net?.Session.Rejected == RejectReason.Password ? Loc.T("net.wrong_password") : net?.KeyRefused);
             leaveNote = null;
+            fetchNote = null;
             SimulationJob.Drop();
             games++;
             EndCourse();
@@ -854,7 +861,10 @@ namespace KotH.Client
             if (map == null)
                 return;
             foreach (Entity e in mapVisuals)
+            {
+                e.Get<CustomMapVisual>()?.Release();
                 Entity.Scene.Entities.Remove(e);
+            }
             mapVisuals.Clear();
             MapCulling.Clear();
             TreeBillboardFeature.Clear();

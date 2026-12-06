@@ -20,20 +20,27 @@ namespace KotH.Client.Player
         {
             if (f.Colors.TrailShape == FigureLook.NoTrail || GlowTrail == null)
                 return;
+            bool outOfRound = f.Body is { IsOut: true };
+            if (outOfRound)
+            {
+                if (f.TrailParticles != null)
+                    foreach (var emitter in f.TrailParticles.ParticleSystem.Emitters)
+                        emitter.CanEmitParticles = false;
+                return;
+            }
             if (f.Trail == null)
             {
                 Entity trail = GlowTrail.Instantiate()[0];
                 trail.Transform.Position = middle;
                 f.TrailParticles = trail.Get<ParticleSystemComponent>();
                 if (f.TrailParticles != null)
-                {
                     f.TrailParticles.Color = FigureColors.Trail(f.Colors);
-                    foreach (var emitter in f.TrailParticles.ParticleSystem.Emitters)
-                        emitter.CanEmitParticles = emitter.EmitterName == TrailEmitters[f.Colors.TrailShape];
-                }
                 Entity.Scene.Entities.Add(trail);
                 f.Trail = trail;
             }
+            if (f.TrailParticles != null)
+                foreach (var emitter in f.TrailParticles.ParticleSystem.Emitters)
+                    emitter.CanEmitParticles = emitter.EmitterName == TrailEmitters[f.Colors.TrailShape];
             f.Trail.Transform.Position = middle;
             if (f.TrailParticles != null && f.Model != null)
                 f.TrailParticles.RenderGroup = f.Model.RenderGroup;

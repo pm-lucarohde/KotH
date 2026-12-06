@@ -102,7 +102,11 @@ namespace KotH.Client
             if (system == null)
                 return;
 
-            if (paused || inMenu || typing)
+            bool focused = Game.Window.Focused;
+            if (focused && !wasFocused)
+                settling = true;
+            wasFocused = focused;
+            if (paused || inMenu || typing || !focused)
                 LocalInput?.Rest();
             else
                 LocalInput?.Collect(Input, Captured && !settling, (float)Game.UpdateTime.Elapsed.TotalSeconds);
@@ -128,15 +132,19 @@ namespace KotH.Client
                     SimulationJob.Schedule(netStep ??= () => this.net.Step(frameSeconds * 1000.0));
                 }
             }
-            else if (!LaunchOptions.Current.Networked && !inMenu && cover is not { Covers: true })
+            else
             {
-                // Due counts the clock's ticks, stepped those run; a tick run ahead shows from the next frame.
-                due += clock.Advance(elapsed);
-                TickInterpolation.Alpha = Math.Clamp(clock.Alpha + (due - stepped), 0f, 1f);
-                this.system = system;
-                target = due + (clock.SinceTick + frameSeconds >= TickClock.TickSeconds ? 1 : 0);
-                if (target > stepped)
-                    SimulationJob.Schedule(offlineStep ??= StepOffline);
+                this.net = null;
+                if (!LaunchOptions.Current.Networked && !inMenu && cover is not { Covers: true })
+                {
+                    // Due counts the clock's ticks, stepped those run; a tick run ahead shows from the next frame.
+                    due += clock.Advance(elapsed);
+                    TickInterpolation.Alpha = Math.Clamp(clock.Alpha + (due - stepped), 0f, 1f);
+                    this.system = system;
+                    target = due + (clock.SinceTick + frameSeconds >= TickClock.TickSeconds ? 1 : 0);
+                    if (target > stepped)
+                        SimulationJob.Schedule(offlineStep ??= StepOffline);
+                }
             }
 
             // After the last frame's ticks: the states they made final go to the bots.
@@ -148,6 +156,7 @@ namespace KotH.Client
 
         double frameSeconds;
         long due, stepped, target;
+        bool wasFocused = true;
         NetClient net;
         SimulationSystem system;
         Action netStep, offlineStep;

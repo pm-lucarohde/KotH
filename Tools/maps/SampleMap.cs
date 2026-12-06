@@ -83,7 +83,7 @@ File.Delete(result.Vdf);   // the probe's copy is never uploaded
 Console.WriteLine($"{result.Package.Id}: {folder}");
 if (args.Contains("--install"))
 {
-    var again = MapBuilder.Write(Path.Combine(MapPackage.UserFolder(), manifest.Name), manifest, model, Preview(), null, "The sample");
+    var again = MapBuilder.Write(Path.Combine(MapPackage.UserFolder(), manifest.Name), manifest, model, Preview(), LightmapUnwrap.Run, "The sample");
     Console.WriteLine($"installed {again.Package.Id}: {again.Package.Folder}, SteamCMD: {again.Vdf}");
 }
 return 0;

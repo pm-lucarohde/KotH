@@ -45,9 +45,9 @@ namespace KotH.Client.Net
                 else
                 {
                     // Direct IP: the lasting key signs every handshake; the invite carries its fingerprint.
-                    HostKey key = HostKey.LoadOrCreate();
-                    transport = LiteNetTransport.Host(options.Port, key);
-                    Invite = key.Invite(options.Port);
+                    hostKey = HostKey.LoadOrCreate();
+                    transport = LiteNetTransport.Host(options.Port, hostKey);
+                    Invite = hostKey.Invite(options.Port);
                     if (NetLog.Full)
                         Console.WriteLine($"[net] invite: {Invite}");
                 }
@@ -287,7 +287,15 @@ namespace KotH.Client.Net
                 if (Host != null)
                     Host.FounderReady();
                 else
-                    Session = new PeerSession(world, transport, sampleLocal, name, founder: false, now, look: look);
+                {
+                    PasswordKey kept = Session.HostPassword;
+                    Session = new PeerSession(world, transport, sampleLocal, name, founder: false, now, look: look)
+                    {
+                        HostPassword = kept,
+                    };
+                }
+                resumeFrom = null;
+                keyedHeir = 0;
             }
         }
 
@@ -341,13 +349,20 @@ namespace KotH.Client.Net
             => into.Append(Hud.HudRenderer.Numbers,
                            $"{(Host != null ? "Host" : "Guest")} | Ping {Session.RoundTripMs:F0} ms | Lead {Session.Lead:F1} | Rollback {Session.LastRollback} (max {Session.DeepestRollback}) | Stalls {Session.Stalls}");
 
+        HostKey hostKey;
+
         public void Dispose()
         {
             // The lobby first: it names the heir, so the guests go there before the sessions close.
             if (Lobby != null && Host != null)
+            {
+                FlushRoster(Lobby, SteamClient.SteamId);
                 Lobby.Heir = Heir();
+            }
             Lobby?.Dispose();
             (transport as IDisposable)?.Dispose();
+            hostKey?.Dispose();
+            hostKey = null;
         }
     }
 }

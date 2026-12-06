@@ -87,6 +87,14 @@ namespace KotH.Shared.Combat
 
         public void Restore(in BlasterState from) => state = from;
 
+        /// <summary>Drops all in-flight spores (used when a shooter becomes IsOut in 1, 2, 3, Free).</summary>
+        public void ClearShots()
+        {
+            state.Shot0 = default;
+            state.Shot1 = default;
+            state.Shot2 = default;
+        }
+
         /// <summary>One combat step, before the cane's: switch, earn shots from the points
         /// as last seen, fly the spores, fire. scoreTicks is the body's ScoreTicks.</summary>
         public void Tick(in MoveInput input, int scoreTicks, int tick, float dt)

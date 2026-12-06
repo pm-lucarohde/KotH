@@ -338,7 +338,7 @@ namespace KotH.Shared.Net
 
         bool Take(int n)
         {
-            if (pos + n <= data.Length)
+            if (n >= 0 && n <= data.Length - pos)
                 return true;
             Failed = true;
             pos = data.Length;

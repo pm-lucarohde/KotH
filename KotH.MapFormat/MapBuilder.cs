@@ -61,6 +61,31 @@ namespace KotH.MapFormat
             foreach (MapLava v in manifest.Lava)
                 if (!(v.SizeX > 0 && v.SizeY > 0 && v.SizeZ > 0 && v.WaveSeconds > 0))
                     r.Errors.Add($"Lava at ({v.X:F1}, {v.Y:F1}, {v.Z:F1}): a size above 0 on every axis and a wave time.");
+            foreach (MapMaterial mat in model.Materials)
+                if (Array.IndexOf(MapMaterial.Templates, mat.Template) < 0)
+                    r.Errors.Add($"Material {mat.Name}: unknown template {mat.Template} (Surface, Terrain, Leaves, Water, Lava).");
+            foreach (MapMesh m in model.Meshes)
+            {
+                if (m.Indices.Length % 3 != 0 || m.Positions.Length % 3 != 0)
+                    r.Errors.Add($"{m.Name}: broken triangles.");
+                if (m.Material < 0 || m.Material >= model.Materials.Count)
+                    r.Errors.Add($"{m.Name}: no material.");
+                int verts = m.Positions.Length / 3;
+                for (int i = 0; i < m.Positions.Length; i++)
+                    if (!float.IsFinite(m.Positions[i]) || Math.Abs(m.Positions[i]) > MapCollision.MaxCoord)
+                    {
+                        r.Errors.Add($"{m.Name}: non-finite or out-of-range vertex.");
+                        break;
+                    }
+                for (int i = 0; i < m.Indices.Length; i++)
+                    if ((uint)m.Indices[i] >= (uint)verts)
+                    {
+                        r.Errors.Add($"{m.Name}: index out of range.");
+                        break;
+                    }
+            }
+            if (!r.Ok)
+                return r;
             model = MapProps.With(model, manifest);
             foreach (MapMesh m in model.Meshes)
                 if (m.Collide == MapCollide.Mesh && m.Material >= 0 && m.Material < model.Materials.Count &&
@@ -110,17 +135,6 @@ namespace KotH.MapFormat
             for (int k = 0; k < 3 && model.Meshes.Count > 0; k++)
                 if (max[k] - min[k] > MaxExtent)
                     r.Errors.Add($"The map is {max[k] - min[k]:F0} m along {"XYZ"[k]}; at most {MaxExtent:F0} m fit the light.");
-
-            foreach (MapMesh m in model.Meshes)
-            {
-                if (m.Indices.Length % 3 != 0 || m.Positions.Length % 3 != 0)
-                    r.Errors.Add($"{m.Name}: broken triangles.");
-                if (m.Material < 0 || m.Material >= model.Materials.Count)
-                    r.Errors.Add($"{m.Name}: no material.");
-            }
-            foreach (MapMaterial mat in model.Materials)
-                if (Array.IndexOf(MapMaterial.Templates, mat.Template) < 0)
-                    r.Errors.Add($"Material {mat.Name}: unknown template {mat.Template} (Surface, Terrain, Leaves, Water, Lava).");
             if (!r.Ok)
                 return r;
 

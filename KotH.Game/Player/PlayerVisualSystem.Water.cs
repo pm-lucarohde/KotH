@@ -38,7 +38,7 @@ namespace KotH.Client.Player
         {
             Vector3 feet = center - new Vector3(0f, 0.5f * motor.Height, 0f);
             float level = 0f;
-            f.Wet = Surface != null && Surface.InWater(feet, out level) && feet.Y > level - 2f;
+            f.Wet = f.Body is not { IsOut: true } && Surface != null && Surface.InWater(feet, out level) && feet.Y > level - 2f;
             Vector3 v = motor.Velocity;
             float speed = MathF.Sqrt(v.X * v.X + v.Z * v.Z);
             var emitters = f.Ripples?.Get<ParticleSystemComponent>()?.ParticleSystem.Emitters;

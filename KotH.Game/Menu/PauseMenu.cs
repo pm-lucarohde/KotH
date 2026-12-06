@@ -226,7 +226,7 @@ namespace KotH.Client.Menu
             if (confirming)
                 view.Ask(Penalty);
             if (view.PlayersShown && Game.UpdateTime.Total.TotalSeconds - listedAt > 0.5)
-                ListPlayers();
+                ListPlayers(onlyIfChanged: true);
             view.FollowRound();
             board.Visible = !view.PageOpen && !confirming;
             page.Visible = view.PageOpen && !confirming;
@@ -313,24 +313,36 @@ namespace KotH.Client.Menu
         }
 
         // Everyone else in the lobby, muted or not; the list keeps up with who speaks.
-        void ListPlayers()
+        string playersSig;
+
+        void ListPlayers() => ListPlayers(false);
+
+        void ListPlayers(bool onlyIfChanged)
         {
             listedAt = Game.UpdateTime.Total.TotalSeconds;
             var rows = new List<RowList.Row>();
+            var sig = new System.Text.StringBuilder();
             if (Talk is { } talk)
                 foreach (ulong member in talk.Others())
                 {
                     bool muted = talk.IsMuted(member);
                     int netId = talk.NetIdOf(member);
+                    string name = talk.NameOf(member);
                     string detail = muted ? Loc.T("pause.player.muted") : VoiceChat.IsSpeaking(netId) ? Loc.T("pause.player.speaking") : "";
                     if (IsTeammate(netId))
                         detail = detail.Length > 0 ? Loc.F("pause.player.team_detail", detail) : Loc.T("pause.player.team");
-                    rows.Add(new RowList.Row(talk.NameOf(member), detail, Loc.T(muted ? "pause.player.unmute" : "pause.player.mute"), () =>
+                    string action = Loc.T(muted ? "pause.player.unmute" : "pause.player.mute");
+                    sig.Append(member).Append('|').Append(name).Append('|').Append(detail).Append('|').Append(action).Append('\n');
+                    rows.Add(new RowList.Row(name, detail, action, () =>
                     {
                         talk.SetMuted(member, !muted);
                         ListPlayers();
                     }));
                 }
+            string nowSig = sig.ToString();
+            if (onlyIfChanged && nowSig == playersSig)
+                return;
+            playersSig = nowSig;
             view.ShowList(rows, Loc.T("pause.player.empty"), Loc.T("pause.player.hint"));
         }
 

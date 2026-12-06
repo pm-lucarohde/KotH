@@ -34,7 +34,14 @@ for t in $targets; do
     *) distrobox enter aot -- bash -c "export DOTNET_ROOT=\$HOME/.dotnet PATH=\$HOME/.dotnet:\$PATH DOTNET_CLI_TELEMETRY_OPTOUT=1; $build" ;;
   esac | grep -E 'error|warning (IL|AOT)|->' || true
   name=${proj/KotH.Linux/KotH}
-  test -x "$out/${name/KotH.Windows/KotH}$exe" || { echo "$proj: no binary" >&2; exit 1; }
+  bin=${name/KotH.Windows/KotH}
+  test -x "$out/$bin$exe" || { echo "$proj: no binary" >&2; exit 1; }
+  # Cross-compiling win-x64 on Linux: .NET 11 looks for .exe.pdb and skips copying .pdb.
+  if [ "$rid" = win-x64 ] && [ ! -f "$out/$bin.pdb" ]; then
+    for pdb in "$(dirname "$out")/Release/native/$bin.pdb" "$proj/obj/Release/$rid/native/$bin.pdb"; do
+      [ -f "$pdb" ] && { cp "$pdb" "$out/"; break; }
+    done
+  fi
   # Stride bug: the effects of EffectCompileLog.sdeffectlog get compiled, but their index
   # entries stay in the first command's database, so the bundle lacks them. The game also
   # finds them without the index: a 16-byte object named by the input hash holds the

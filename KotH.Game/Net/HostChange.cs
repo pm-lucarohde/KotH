@@ -124,6 +124,13 @@ namespace KotH.Client.Net
             if (now - rosterAt < 1000.0)
                 return;
             rosterAt = now;
+            FlushRoster(lobby, me);
+        }
+
+        void FlushRoster(SteamLobby lobby, ulong me)
+        {
+            if (lobby == null || Host == null)
+                return;
             Roster.Lobby = lobby.Id;
             Host.Seats(seats);
             seated.Clear();
@@ -160,6 +167,7 @@ namespace KotH.Client.Net
 
         void HandTo(SteamLobby lobby, ulong to, double now)
         {
+            FlushRoster(lobby, SteamClient.SteamId);
             changedAt = now;
             lobby.SetData("next", Text(to));
             lobby.SetData("host", Text(to));
@@ -168,6 +176,8 @@ namespace KotH.Client.Net
 
         void Guesting(SteamLobby lobby, SteamTransport steam, ulong me, ulong owner, double now)
         {
+            if (Session.Joined)
+                resumeFrom = null;
             ulong host = steam.HostId;
             // The roster counts only as the host wrote it: while it owns the lobby. After it is gone the last one stays.
             if (host != 0 && owner == host && now - rosterAt >= 1000.0)
@@ -289,20 +299,28 @@ namespace KotH.Client.Net
                 gaveUp = true;
                 return;
             }
+            if (Lobby != null)
+            {
+                Roster.Lobby = Lobby.Id;
+                Roster.Read(Lobby.Data(LobbyRoster.Key));
+            }
             Console.WriteLine($"[net] taking the game over at tick {from.Tick}, {from.Roster.Count} in it");
             Steam.HostNow();
-            Host = NewHost(now);
-            Host.Resume(from, now);
+            HostSession nextHost = NewHost(now);
+            nextHost.Resume(from, now);
             // A private round whose key this side never got: closed to newcomers, open to who returns or is invited.
-            Host.Closed = Lobby?.Private == true && from.Password == null;
-            hostAtStart = Lobby.Data("host");
+            nextHost.Closed = Lobby?.Private == true && from.Password == null;
             PeerSession old = Session;
-            Session = new PeerSession(old, Host.LocalTransport, founder: true, now);
-            if (!Session.StartFrom(from))
+            PeerSession nextSession = new PeerSession(old, nextHost.LocalTransport, founder: true, now);
+            if (!nextSession.StartFrom(from))
             {
                 gaveUp = true;
                 return;
             }
+            Host = nextHost;
+            Session = nextSession;
+            resumeFrom = null;
+            hostAtStart = Lobby.Data("host");
             Host.AttachFounder(Session);
             changedAt = now;
             var bots = new List<int>();

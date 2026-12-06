@@ -30,6 +30,8 @@ namespace KotH.Client.Audio
             }
             catch (Exception e)
             {
+                source.Dispose();
+                source = null;
                 Console.WriteLine($"[voice] no sound source: {e.Message}");
                 return null;
             }

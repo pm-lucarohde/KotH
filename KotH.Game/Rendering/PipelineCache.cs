@@ -240,9 +240,10 @@ namespace KotH.Client.Rendering
             }
         }
 
-        /// <summary>At exit, before the device goes: saved, then destroyed.</summary>
+        /// <summary>At exit, before the device goes: stops warmup, saves, then destroys the cache.</summary>
         public static void Shutdown()
         {
+            PipelineWarmup.Stop();
             Save(now: true);
             lock (saving)
             {

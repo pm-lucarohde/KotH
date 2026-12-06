@@ -37,7 +37,7 @@ namespace KotH.Client
                 Path = System.IO.Path.Combine(folder, name);
                 file = new StreamWriter(new FileStream(Path, FileMode.Create, FileAccess.Write, FileShare.Read)) { AutoFlush = true };
                 foreach (string old in Directory.GetFiles(folder, "start-*.log").OrderByDescending(f => f).Skip(Kept))
-                    File.Delete(old);
+                    try { File.Delete(old); } catch (IOException) { } catch (UnauthorizedAccessException) { }
             }
             catch (Exception e)
             {

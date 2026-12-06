@@ -105,7 +105,8 @@ namespace KotH.Shared.Bots
             {
                 SimulationBody o = view.BodyAt(i);
                 BodyState s = view.StateAt(i);
-                if (o.NetId == netId || o.NetId == 0 || team != 0 && s.Team == team || match.Contains(s.Motor.Position))
+                if (o.NetId == netId || o.NetId == 0 || team != 0 && s.Team == team
+                    || (FreeRole)s.Role is FreeRole.Waiting or FreeRole.Caught or FreeRole.Free || match.Contains(s.Motor.Position))
                     continue;
                 float d = UMath.Magnitude(UMath.Sub(s.Motor.Position, at));
                 if (d < bestD)
@@ -292,7 +293,8 @@ namespace KotH.Shared.Bots
             for (int i = 0; i < view.Count; i++)
             {
                 BodyState s = view.StateAt(i);
-                if (view.BodyAt(i).NetId == netId || view.BodyAt(i).NetId == 0 || team != 0 && s.Team == team)
+                if (view.BodyAt(i).NetId == netId || view.BodyAt(i).NetId == 0 || team != 0 && s.Team == team
+                    || (FreeRole)s.Role is FreeRole.Waiting or FreeRole.Caught or FreeRole.Free)
                     continue;
                 float d = Flat(at, Ahead(s.Motor.Position, s.Motor.Velocity, Reaction * Dt));
                 if (d < bestD)

@@ -37,7 +37,8 @@ namespace KotH.Client.CustomMaps
 
         public static PanoramaSky Build(GraphicsDevice device, byte[] png)
         {
-            byte[] rgba = MapTextures.Decode(png, out int width, out int height, KotH.MapFormat.MapPackage.MaxSkyWidth);
+            byte[] rgba = MapTextures.Decode(png, out int width, out int height,
+                                             KotH.MapFormat.MapPackage.MaxSkyWidth, KotH.MapFormat.MapPackage.MaxSkyHeight);
             var picture = new Panorama(rgba, width, height);
             var sky = new PanoramaSky();
             try

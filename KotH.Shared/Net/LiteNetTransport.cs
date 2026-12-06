@@ -92,10 +92,18 @@ namespace KotH.Shared.Net
             {
                 firstUse = firstUse && kept == null ? address : null, firstUsePort = port, known = kept != null,
             };
-            t.manager.Start();
-            t.host = t.manager.Connect(address, port, Key);
-            if (t.host == null)
-                throw new InvalidOperationException($"Cannot connect to {address}:{port}.");
+            try
+            {
+                t.manager.Start();
+                t.host = t.manager.Connect(address, port, Key);
+                if (t.host == null)
+                    throw new InvalidOperationException($"Cannot connect to {address}:{port}.");
+            }
+            catch
+            {
+                t.Dispose();
+                throw;
+            }
             if (pin == null)
                 Console.WriteLine(kept != null ? "[net] no invite key: the host must have the key it had here before"
                                   : firstUse ? "[net] no invite key: the host's key is kept for next time (trust on first use)"

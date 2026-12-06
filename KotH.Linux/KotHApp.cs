@@ -385,7 +385,10 @@ sealed class KotHGame : Game
             return;
         SdlGrab.SDL_SetRelativeMouseMode(1);
         if (!KotH.Client.Rendering.Wayland.Native)
+        {
             SdlGrab.SDL_SetWindowGrab(sdl.SdlHandle, 1);
+            confined = true;
+        }
     }
 
     /// <summary>

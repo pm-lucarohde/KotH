@@ -74,6 +74,9 @@ namespace KotH.Client.Player
                 r.Seen = false;
             moving.Clear();
             IReadOnlyList<SimulationBody> bodies = Simulation?.Bodies;
+            // Release unloaded map collision even after leaving a teamed match.
+            if (grid != null && grid.Source != Builder?.Collision)
+                grid = null;
             if (Simulation?.Match is { Teamed: true } && bodies != null && Link != null)
             {
                 Watch();
@@ -268,18 +271,27 @@ namespace KotH.Client.Player
             MapCollision now = Builder?.Collision;
             if (grid != null && grid.Source != now)
                 grid = null;
+            if (failedFor != null && failedFor != now)
+                failedFor = null;
             if (building != null && building.IsCompleted)
             {
                 if (building.Status == TaskStatus.RanToCompletion && building.Result.Source == now)
                     grid = building.Result;
+                else if (building.IsFaulted)
+                    failedFor = buildingFor;
                 building = null;
+                buildingFor = null;
             }
-            if (now != null && grid == null && building == null)
+            if (now != null && grid == null && building == null && failedFor != now)
+            {
+                buildingFor = now;
                 building = Task.Run(() => new ChainGround(now));
+            }
         }
 
         ChainGround grid;
         Task<ChainGround> building;
+        MapCollision buildingFor, failedFor;
 
         // Each link between two nodes, every other turned a quarter round its length; the ones right at the
         // eye (the own belt in first person) are left out.

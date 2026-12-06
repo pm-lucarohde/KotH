@@ -98,7 +98,13 @@ namespace KotH.Client.Audio
             camera ??= FindCamera();
             if (comms == null && float.IsNaN(loopback) || camera?.Motor == null)
             {
-                State = Held() ? Mic.NoRound : Mic.Off;   // the key says why it is silent
+                if (talking)
+                {
+                    capture.Stop();
+                    talking = false;
+                }
+                speaking.Clear();
+                State = comms == null && Held() ? Mic.NoRound : Mic.Off;
                 return;
             }
             Send();
@@ -254,6 +260,7 @@ namespace KotH.Client.Audio
                 return s;
             if (Audio.AudioEngine is not { State: not AudioEngineState.Invalidated } engine)
                 return null;
+            NativeSound.InitListener(engine.DefaultListener);
             SoundInstance instance = VoiceSource.Create(engine, engine.DefaultListener, out VoiceSource source);
             if (instance == null)
                 return null;
@@ -278,6 +285,9 @@ namespace KotH.Client.Audio
                     gone.Add(member);
                     continue;
                 }
+                // Speakers created while alt-tabbed (AudioEngineState.Paused) need Play() once audio resumes.
+                if (Audio.AudioEngine?.State == AudioEngineState.Running && s.Instance.PlayState != Stride.Media.PlayState.Playing)
+                    s.Instance.Play();
                 s.NetId = member == Loopback ? 0 : comms.NetIdOf(member);
                 if (s.Started && now - s.LastPacket < SpeakingMs)
                     speaking.Add(s.NetId);

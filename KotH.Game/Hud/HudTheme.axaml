@@ -29,4 +29,7 @@
     <Style Selector="TextBlock.Hud.Soft">
         <Setter Property="Foreground" Value="{StaticResource HudSoft}" />
     </Style>
+    <Style Selector="TextBlock.Gold">
+        <Setter Property="Foreground" Value="#F2C25C" />
+    </Style>
 </Styles>

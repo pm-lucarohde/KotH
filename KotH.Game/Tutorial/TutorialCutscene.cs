@@ -262,7 +262,7 @@ namespace KotH.Client.Tutorial
             arrow.Visible = json;
             bubble.Visible = true;
             skip.Visible = true;
-            float scale = GraphicsDevice.Presenter.BackBuffer.ViewHeight / (float)MenuOverlay.DesignHeight;
+            float scale = Rendering.ResolutionScaler.ScreenSize(GraphicsDevice.Presenter.BackBuffer).Y / (float)MenuOverlay.DesignHeight;
             bubble.Shift = json ? Vector2.Zero : new Vector2(-430f - 30f, 1080f - 460f - 20f - 220f) * scale;
             sounds.Play(TutorialSounds.Cue.Pop);
         }

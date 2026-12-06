@@ -53,8 +53,11 @@ namespace KotH.Client.Net
         {
             Feed();
             Hand();
+            counter.Reset();
             session = null;
             self = null;
+            fed = -1;
+            running = over = false;
         }
 
         public override void Update()
@@ -69,6 +72,12 @@ namespace KotH.Client.Net
 
         void Feed()
         {
+            // Follow PeerSession swaps from Steam host migration automatically.
+            if (Services.GetService<NetClient>()?.Session is { } live && live != session && self != null)
+            {
+                session = live;
+                fed = -1;
+            }
             if (session == null || self == null)
                 return;
             bool connected = LaunchOptions.Current.Steam && SteamClient.Ready;
@@ -77,7 +86,10 @@ namespace KotH.Client.Net
                 return;
             // From now at the start, after a map's restart (the ticks begin anew) or a stall.
             if (fed < 0 || newest < fed || newest - fed > Behind)
+            {
                 fed = newest - 1;
+                counter.Resync();
+            }
             bool ended = false;
             while (fed < newest)
             {

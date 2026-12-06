@@ -528,7 +528,7 @@ namespace KotH.Probes.Probes
         {
             "hull", "sweep", "headroomHits", "groundHits",   // parts and buffers
             "world", "hullParts",                             // wiring
-            "maxStepHeight", "eyeLocal",                      // derived from the height
+            "maxStepHeight", "appliedHeight", "eyeLocal",     // derived from the height / hull cache
             "<Tuning>k__BackingField",                        // the round's mode's, set every tick
         };
 

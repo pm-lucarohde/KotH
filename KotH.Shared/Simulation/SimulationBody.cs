@@ -258,6 +258,9 @@ namespace KotH.Shared.Simulation
         /// <summary>1, 2, 3, Free: a catcher's hit on a runner brings a shot back, up to the most it holds.</summary>
         internal void RefundShot() => blaster?.Refund();
 
+        /// <summary>Clears in-flight spores when a body leaves active play (Caught or Free).</summary>
+        internal void ClearShots() => blaster?.ClearShots();
+
         /// <summary>Combat for this tick. Driven separately from movement so every swing
         /// sees where all bodies ended up, not where the ones ahead of it in the list
         /// happened to be.</summary>

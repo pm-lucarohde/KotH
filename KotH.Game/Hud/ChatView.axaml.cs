@@ -23,6 +23,7 @@ namespace KotH.Client.Hud
             MaxLength = Steam.SteamMesh.MaxChatChars,
         };
 
+        IReadOnlyList<Comms.Line> shownLines;
         int shownVersion = -1, shownCount = -1;
         bool shownOpen;
 
@@ -79,9 +80,9 @@ namespace KotH.Client.Hud
         /// <summary>The newest count lines of the chat, closed or open for typing.</summary>
         public void Show(IReadOnlyList<Comms.Line> lines, int version, int count, bool open)
         {
-            if (version == shownVersion && count == shownCount && open == shownOpen)
+            if (ReferenceEquals(lines, shownLines) && version == shownVersion && count == shownCount && open == shownOpen)
                 return;
-            (shownVersion, shownCount, shownOpen) = (version, count, open);
+            (shownLines, shownVersion, shownCount, shownOpen) = (lines, version, count, open);
             Back.Classes.Set("Glass", open);
             Field.IsVisible = open;
             Lines.Children.Clear();

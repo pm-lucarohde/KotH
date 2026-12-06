@@ -91,6 +91,7 @@ namespace KotH.Client.Hud
                     open = true;
                     openedFrame = frame;
                     view.Typing.Text = "";
+                    view.Show(comms.Lines, comms.Version, OpenLines, true);
                     MenuTextBox.Focus(view.Typing);
                 }
                 else if (net != null)
@@ -163,6 +164,7 @@ namespace KotH.Client.Hud
                 return;
             open = true;
             view.Typing.Text = sample;
+            view.Show(local.Lines, local.Version, OpenLines, true);
             MenuTextBox.Focus(view.Typing);
         }
     }

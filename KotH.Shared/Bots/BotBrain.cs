@@ -45,9 +45,9 @@ namespace KotH.Shared.Bots
         readonly ManeuverWfc wfc;
         readonly ushort[] allowed;
         readonly List<Corner> corners = new List<Corner>();
-        readonly float[] scores = new float[16];
-        readonly int[] targets = new int[16];
-        readonly BotIntent[] intents = new BotIntent[16];
+        readonly float[] scores = new float[32];
+        readonly int[] targets = new int[32];
+        readonly BotIntent[] intents = new BotIntent[32];
         uint rng;
 
         BotIntent intent = BotIntent.Idle;
@@ -254,9 +254,10 @@ namespace KotH.Shared.Bots
                 FightPhase wasPhase = fightPhase;
                 fightPhase = PhaseOf(u, view, self, at);
                 // Up the hill along the own route; inside the zone to the own spot. A target in the zone is
-                // climbed to the same way: straight at it the search ends on the floor nearest below it.
+                // climbed to the same way, except a Free-mode runner lurking outside to shoot a guarding catcher.
                 int ti = intent == BotIntent.Attack ? IndexOf(view, target) : -1;
-                bool upToTarget = ti >= 0 && match != null && match.Contains(view.StateAt(ti).Motor.Position);
+                bool freeLurkShot = view.Match.Mode == MatchMode.Free && (FreeRole)me.Role is FreeRole.Runner or FreeRole.Rescuing;
+                bool upToTarget = ti >= 0 && match != null && !freeLurkShot && match.Contains(view.StateAt(ti).Motor.Position);
                 bool toZone = match != null && (intent != BotIntent.Attack || upToTarget) && intent != BotIntent.Idle && intent != BotIntent.Flee && !match.Contains(at);
                 // Teams: all go the lead's way, chosen from where the lead stands (its route counts on with the NetId).
                 if (toZone && variant < 0)
@@ -996,12 +997,17 @@ namespace KotH.Shared.Bots
             float best = fists.Range - 0.2f;
             int pick = -1, mine = me.Team;
             Vector3 aim = Vector3.Zero;
+            bool freeMode = view.Match.Mode == MatchMode.Free;
+            FreeRole myRole = (FreeRole)me.Role;
             for (int i = 0; i < view.Count; i++)
             {
-                if (i == self || view.BodyAt(i).NetId == 0 || mine != 0 && view.StateAt(i).Team == mine
-                    || (FreeRole)view.StateAt(i).Role == FreeRole.Waiting)
-                    continue;
                 BodyState s = view.StateAt(i);
+                FreeRole otherRole = (FreeRole)s.Role;
+                if (i == self || view.BodyAt(i).NetId == 0 || mine != 0 && s.Team == mine
+                    || otherRole is FreeRole.Waiting or FreeRole.Caught or FreeRole.Free)
+                    continue;
+                if (freeMode && (myRole == FreeRole.Catcher) == (otherRole == FreeRole.Catcher))
+                    continue;
                 Vector3 d = UMath.Sub(Ahead(s.Motor.BodyCenter, s.Motor.Velocity, Reaction * Dt), eye);
                 float flat = UMath.Sqrt(d.X * d.X + d.Z * d.Z);
                 float off = MathF.IEEERemainder(UMath.Atan2(-d.X, -d.Z) * (180f / MathF.PI) - yaw, 360f);
@@ -1152,18 +1158,23 @@ namespace KotH.Shared.Bots
             int seenOn = me.Motor.Climbing ? ladderRoute.IndexOf(me.Motor.Ladder) : -1;
             // Caught another ladder on the way to this one: from there, to the same floor if it leads there.
             bool toppingOut = me.Motor.Climbing && seen.Y >= nav.Ladders[me.Motor.Ladder].Top - 0.3f;
+            int bestExit = me.Motor.Climbing ? nav.Grid.BestExit(me.Motor.Ladder, variant) : -1;
             if (me.Motor.Climbing && seenOn < 0 && !toppingOut &&
-                (nav.Grid.LadderRoute(me.Motor.Ladder, ladderTo, rerouted) ||
-                 nav.Grid.LadderRoute(me.Motor.Ladder, nav.Grid.BestExit(me.Motor.Ladder, variant), rerouted)))
+                ((ladderTo >= 0 && nav.Grid.LadderRoute(me.Motor.Ladder, ladderTo, rerouted)) ||
+                 (bestExit >= 0 && nav.Grid.LadderRoute(me.Motor.Ladder, bestExit, rerouted))))
             {
-                ladderRoute.Clear();
-                ladderRoute.AddRange(rerouted);
-                ladderTo = ExitOf(rerouted[^1]);
-                ladderExit = nav.Grid.FloorFeet(ladderTo);
-                HopLog?.Invoke(FormattableString.Invariant($"{u} Bot {netId}: ladder rerouted from {me.Motor.Ladder} by {string.Join(",", ladderRoute)}"));
-                ladderStage = 0;
-                cornerStart = -1;
-                seenOn = 0;
+                int newExit = ExitOf(rerouted[^1]);
+                if (newExit >= 0)
+                {
+                    ladderRoute.Clear();
+                    ladderRoute.AddRange(rerouted);
+                    ladderTo = newExit;
+                    ladderExit = nav.Grid.FloorFeet(ladderTo);
+                    HopLog?.Invoke(FormattableString.Invariant($"{u} Bot {netId}: ladder rerouted from {me.Motor.Ladder} by {string.Join(",", ladderRoute)}"));
+                    ladderStage = 0;
+                    cornerStart = -1;
+                    seenOn = 0;
+                }
             }
             if (seenOn > ladderStage)
             {
@@ -1666,7 +1677,7 @@ namespace KotH.Shared.Bots
 
             float feetY = me.Motor.Position.Y - body.StandHeight * 0.5f + me.Motor.Velocity.Y * a + 0.5f * body.Gravity * a * a;
             float ground = nav.GroundBelow(new Vector3(at.X, feetY, at.Z));
-            if (feetY - ground < dash.MinHeight + 0.1f || Flat(at, there) > SlamReach)
+            if (ground <= float.MinValue * 0.5f || feetY - ground < dash.MinHeight + 0.1f || Flat(at, there) > SlamReach)
                 return false;
             input.CrouchPressed = true;
             lastDash = u;

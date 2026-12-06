@@ -376,8 +376,13 @@ namespace KotH.Shared.Bots
 
         public bool TryFinalState(int tick, out WorldSnapshot state)
         {
+            if (tick < 0)
+            {
+                state = null;
+                return false;
+            }
             state = snaps[tick % Ring];
-            return tick >= 0 && ticks[tick % Ring] == tick;
+            return ticks[tick % Ring] == tick;
         }
 
         public int NewestFinal => recorded;

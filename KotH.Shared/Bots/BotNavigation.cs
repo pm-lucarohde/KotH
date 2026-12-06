@@ -136,7 +136,7 @@ namespace KotH.Shared.Bots
             int n = grid.Variants;
             for (int k = 0; k < n; k++)
             {
-                int v = 1 + (preferred + k) % n;
+                int v = 1 + (((preferred + k) % n) + n) % n;
                 if (grid.RouteTime(feet, v, out float seconds, out float best) && seconds <= best * (1f + detour))
                     return v;
             }

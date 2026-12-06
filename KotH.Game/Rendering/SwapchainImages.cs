@@ -61,6 +61,8 @@ namespace KotH.Client.Rendering
                 VkResult immediate = CreateWithImages(device, info, allocator, made);
                 if (immediate == VkResult.Success)
                     return immediate;
+                // A failed vkCreateSwapchainKHR retires oldSwapchain; never pass it again on retry.
+                info->oldSwapchain = default;
                 info->presentMode = VkPresentModeKHR.Mailbox;
             }
             return CreateWithImages(device, info, allocator, made);
@@ -79,6 +81,8 @@ namespace KotH.Client.Rendering
                     StartLog.Mark($"swapchain {info->imageExtent.width}x{info->imageExtent.height}, {info->presentMode}, {Wanted} images");
                     return more;
                 }
+                // Failed call retired oldSwapchain; clear it before falling back to Stride's image count.
+                info->oldSwapchain = default;
                 StartLog.Warn($"swapchain: {Wanted} images refused ({more}), {asked} as Stride asked");
             }
             return create(device, info, allocator, made);

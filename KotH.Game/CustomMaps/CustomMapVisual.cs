@@ -72,47 +72,60 @@ namespace KotH.Client.CustomMaps
         /// <summary>Reads map.glb and adds its models as children of this entity; throws on a broken file.</summary>
         public void Build(MapPackage package, GraphicsDevice device)
         {
-            MapModel model = MapGlbReader.Read(package.ModelPath);
-            Wading = Rendering.GroundSurface.FromWater(model);
-            var textures = new Texture[model.Textures.Count];
-            for (int i = 0; i < textures.Length; i++)
-                owned.Add(textures[i] = MapTextures.Create(device, model.Textures[i], srgb: true));
-            Texture white = MapTextures.Plain(device, 255, 255, 255, 255);
-            owned.Add(white);
-
-            var groups = new SortedDictionary<(int, MapShadows, int), List<MapMesh>>();
-            for (int i = 0; i < model.Meshes.Count; i++)
+            var addedChildren = new List<Entity>();
+            try
             {
-                MapMesh m = model.Meshes[i];
-                if (m.Collide == MapCollide.Only || m.Indices.Length == 0)
-                    continue;
-                // A baked mesh without lightmap UVs cannot be baked: it is drawn live.
-                MapShadows shadows = m.Shadows == MapShadows.Baked && m.Uv1 == null ? MapShadows.Live : m.Shadows;
-                if (IsLava(model, m))
-                    shadows = MapShadows.Off;
-                // A live caster on its own: its shadow tile then is as small as the object.
-                var key = (m.Material, shadows, shadows == MapShadows.Live ? i : -1);
-                if (!groups.TryGetValue(key, out List<MapMesh> list))
-                    groups[key] = list = new List<MapMesh>();
-                list.Add(m);
-            }
+                MapModel model = MapGlbReader.Read(package.ModelPath);
+                Wading = Rendering.GroundSurface.FromWater(model);
+                var textures = new Texture[model.Textures.Count];
+                for (int i = 0; i < textures.Length; i++)
+                    owned.Add(textures[i] = MapTextures.Create(device, model.Textures[i], srgb: true));
+                Texture white = MapTextures.Plain(device, 255, 255, 255, 255);
+                owned.Add(white);
 
-            var bounds = BoundingBox.Empty;
-            int triangles = 0;
-            foreach (var ((material, shadows, _), meshes) in groups)
-            {
-                Mesh mesh = shadows == MapShadows.Baked ? Merge<LitVertex>(meshes, true, device) : Merge<Vertex>(meshes, false, device);
-                triangles += mesh.Draw.DrawCount / 3;
-                bounds = BoundingBox.Merge(bounds, mesh.BoundingBox);
-                Material look = Look(model.Materials[material], textures, white);
-                var built = new Model { mesh };
-                built.Materials.Add(new MaterialInstance(look) { IsShadowCaster = shadows != MapShadows.Off });
-                built.BoundingBox = mesh.BoundingBox;
-                var component = new ModelComponent(built) { RenderGroup = Group, IsShadowCaster = shadows != MapShadows.Off };
-                Entity.AddChild(new Entity($"{model.Materials[material].Name} ({shadows})") { component });
+                var groups = new SortedDictionary<(int, MapShadows, int), List<MapMesh>>();
+                for (int i = 0; i < model.Meshes.Count; i++)
+                {
+                    MapMesh m = model.Meshes[i];
+                    if (m.Collide == MapCollide.Only || m.Indices.Length == 0)
+                        continue;
+                    // A baked mesh without lightmap UVs cannot be baked: it is drawn live.
+                    MapShadows shadows = m.Shadows == MapShadows.Baked && m.Uv1 == null ? MapShadows.Live : m.Shadows;
+                    if (IsLava(model, m))
+                        shadows = MapShadows.Off;
+                    // A live caster on its own: its shadow tile then is as small as the object.
+                    var key = (m.Material, shadows, shadows == MapShadows.Live ? i : -1);
+                    if (!groups.TryGetValue(key, out List<MapMesh> list))
+                        groups[key] = list = new List<MapMesh>();
+                    list.Add(m);
+                }
+
+                var bounds = BoundingBox.Empty;
+                int triangles = 0;
+                foreach (var ((material, shadows, _), meshes) in groups)
+                {
+                    Mesh mesh = shadows == MapShadows.Baked ? Merge<LitVertex>(meshes, true, device) : Merge<Vertex>(meshes, false, device);
+                    triangles += mesh.Draw.DrawCount / 3;
+                    bounds = BoundingBox.Merge(bounds, mesh.BoundingBox);
+                    Material look = Look(model.Materials[material], textures, white);
+                    var built = new Model { mesh };
+                    built.Materials.Add(new MaterialInstance(look) { IsShadowCaster = shadows != MapShadows.Off });
+                    built.BoundingBox = mesh.BoundingBox;
+                    var component = new ModelComponent(built) { RenderGroup = Group, IsShadowCaster = shadows != MapShadows.Off };
+                    var child = new Entity($"{model.Materials[material].Name} ({shadows})") { component };
+                    Entity.AddChild(child);
+                    addedChildren.Add(child);
+                }
+                Bounds = bounds;
+                Counts = (model.Meshes.Count, groups.Count, triangles);
             }
-            Bounds = bounds;
-            Counts = (model.Meshes.Count, groups.Count, triangles);
+            catch
+            {
+                foreach (Entity child in addedChildren)
+                    Entity.RemoveChild(child);
+                Release();
+                throw;
+            }
         }
 
         /// <summary>The meshes of one group in one vertex and index buffer, turned to Stride's winding
@@ -162,8 +175,8 @@ namespace KotH.Client.CustomMaps
             }
             var box = new BoundingBox(min, max);
             Buffer vb = Buffer.Vertex.New(device, vertices, GraphicsResourceUsage.Immutable);
-            Buffer ib = Buffer.Index.New(device, indices);
             owned.Add(vb);
+            Buffer ib = Buffer.Index.New(device, indices);
             owned.Add(ib);
             return new Mesh
             {
@@ -237,12 +250,14 @@ namespace KotH.Client.CustomMaps
             return look;
         }
 
-        /// <summary>Frees the buffers and textures with the map (GameRoot removes the entity).</summary>
-        public override void Cancel()
+        /// <summary>Frees owned GPU buffers and textures (called on both Cancel and same-frame UnloadMap).</summary>
+        public void Release()
         {
             foreach (GraphicsResource resource in owned)
                 resource.Dispose();
             owned.Clear();
         }
+
+        public override void Cancel() => Release();
     }
 }

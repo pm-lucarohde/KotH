@@ -150,8 +150,9 @@ namespace KotH.Client.Hud
 
         int ByRole(SimulationBody a, SimulationBody b)
         {
-            int c = Rank(Shown(a)).CompareTo(Rank(Shown(b)));
-            if (c == 0 && a.Role == FreeRole.Runner)
+            FreeRole ra = Shown(a), rb = Shown(b);
+            int c = Rank(ra).CompareTo(Rank(rb));
+            if (c == 0 && !hiding && ra == FreeRole.Runner)
                 c = b.RoleTicks.CompareTo(a.RoleTicks);
             return c != 0 ? c : a.NetId.CompareTo(b.NetId);
         }

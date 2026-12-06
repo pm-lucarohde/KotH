@@ -67,7 +67,8 @@ static Func<PyRandom, (PilImage, double[])> Flat(Func<PyRandom, PilImage> paint)
 if (args.Contains("--preview"))
 {
     // Every texture tiled 2 x 2, to look for seams.
-    var sheet = new PilImage("RGB", 512 * 4, 512 * 2, 0, 0, 0);
+    int rows = (painted.Count + 3) / 4;
+    var sheet = new PilImage("RGB", 512 * 4, 512 * rows, 0, 0, 0);
     for (int k = 0; k < painted.Count; k++)
     {
         PilImage t = painted[k].Resize(256, 256, PilImage.Filter.Lanczos);

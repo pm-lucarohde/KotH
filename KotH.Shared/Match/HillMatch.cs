@@ -477,7 +477,22 @@ namespace KotH.Shared.Match
             if (moving.Count > 0 && state.Phase == MatchPhase.Running)
                 Hurt(moving);
             if (moving.Count > 0 && state.Phase == MatchPhase.Running && Teamed)
+            {
                 FormTeams(bodies);
+                // If two already-playing lone players got paired with each other, bring the higher NetId alongside.
+                for (int i = 0; i < bodies.Count; i++)
+                {
+                    SimulationBody b = bodies[i];
+                    if (b.Team == 0 || moving.Contains(b) || LeadOf(b, bodies) == b)
+                        continue;
+                    bool hadMoving = false;
+                    for (int j = 0; j < bodies.Count; j++)
+                        if (bodies[j].Team == b.Team && moving.Contains(bodies[j]))
+                            hadMoving = true;
+                    if (!hadMoving)
+                        moving.Add(b);
+                }
+            }
             if (moving.Count > 0 && state.Phase == MatchPhase.Running && state.Mode == MatchMode.Free && state.RoundTicks > 0)
                 RunAlong();
             if (moving.Count > 0 && state.Phase == MatchPhase.Running && HasSpawnRing)
@@ -519,6 +534,9 @@ namespace KotH.Shared.Match
             switch (state.Phase)
             {
                 case MatchPhase.Over:
+                    // Keep Winner pointing at a live body (or a surviving teammate) so late joiners match checksums.
+                    if (state.Winner != null && !ContainsBody(bodies, state.Winner))
+                        state.Winner = ReplacementOf(state.Winner, bodies);
                     if (--state.PhaseTicks > 0)
                         return;
                     if (Stage == MatchStage.Round)
@@ -645,6 +663,10 @@ namespace KotH.Shared.Match
             ins.Clear();
             leads.Clear();
             insideOf.Clear();
+            // Resolve a departed zone holder to a surviving teammate before a lone Duo survivor clears its Team.
+            if (state.Holder != null)
+                state.Holder = ContainsBody(bodies, state.Holder)
+                    ? LeadOf(state.Holder, bodies) : ReplacementOf(state.Holder, bodies);
             for (int i = 0; i < bodies.Count; i++)
             {
                 SimulationBody body = bodies[i];
@@ -656,6 +678,25 @@ namespace KotH.Shared.Match
             }
             if (state.Holder != null)
                 state.Holder = LeadOf(state.Holder, bodies);
+        }
+
+        static bool ContainsBody(IReadOnlyList<SimulationBody> bodies, SimulationBody target)
+        {
+            for (int i = 0; i < bodies.Count; i++)
+                if (bodies[i] == target)
+                    return true;
+            return false;
+        }
+
+        static SimulationBody ReplacementOf(SimulationBody departed, IReadOnlyList<SimulationBody> bodies)
+        {
+            if (departed.Team == 0)
+                return null;
+            SimulationBody best = null;
+            for (int i = 0; i < bodies.Count; i++)
+                if (bodies[i].Team == departed.Team && (best == null || bodies[i].NetId < best.NetId))
+                    best = bodies[i];
+            return best;
         }
 
         int IndexOfLead(int i, IReadOnlyList<SimulationBody> bodies)

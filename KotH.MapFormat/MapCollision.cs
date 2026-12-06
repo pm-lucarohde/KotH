@@ -11,7 +11,7 @@ namespace KotH.MapFormat
     public sealed class MapCollision
     {
         public const uint Magic = 0x4E52544B;   // "KTRN"
-        public const float ChunkSize = 4f;
+        public const float ChunkSize = 4f, MaxCoord = 2048f;
 
         public struct Chunk
         {
@@ -58,7 +58,7 @@ namespace KotH.MapFormat
             for (int t = 0; t + 2 < triangles.Count; t += 3)
             {
                 int a = remap[triangles[t]], b = remap[triangles[t + 1]], c = remap[triangles[t + 2]];
-                if (a == b || b == c || a == c || Area2(vertices, a, b, c) <= 1e-12)
+                if (a == b || b == c || a == c || !(Area2(vertices, a, b, c) > 1e-12))
                     continue;
                 double cx = ((double)vertices[3 * a] + vertices[3 * b] + vertices[3 * c]) / 3;
                 double cy = ((double)vertices[3 * a + 1] + vertices[3 * b + 1] + vertices[3 * c + 1]) / 3;
@@ -123,7 +123,12 @@ namespace KotH.MapFormat
                     throw new InvalidDataException("collision: too many vertices");
                 var m = new MapCollision { Vertices = new float[count * 3] };
                 for (int i = 0; i < m.Vertices.Length; i++)
-                    m.Vertices[i] = reader.ReadSingle();
+                {
+                    float v = reader.ReadSingle();
+                    if (!float.IsFinite(v) || Math.Abs(v) > MaxCoord)
+                        throw new InvalidDataException("collision: vertex out of range");
+                    m.Vertices[i] = v;
+                }
                 uint chunks = reader.ReadUInt32();
                 if (chunks > MaxChunks)
                     throw new InvalidDataException("collision: too many chunks");

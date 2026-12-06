@@ -51,12 +51,28 @@ namespace KotH.Client.Steam
             return members.Contains(member);
         }
 
+        static readonly List<ulong> pendingInvites = new List<ulong>();
+
         /// <summary>Makes a party with this player alone in it, if it has none; then friends are invited.</summary>
         public static void Open()
         {
+            if (lobby is { Failure: not null, Id: 0 })
+            {
+                lobby.Dispose();
+                lobby = null;
+            }
             if (lobby != null || !SteamClient.Ready)
                 return;
-            lobby = SteamLobby.OpenParty();
+            lobby = SteamLobby.OpenParty(FlushInvites);
+        }
+
+        static void FlushInvites()
+        {
+            if (lobby is not { Id: not 0 })
+                return;
+            for (int i = 0; i < pendingInvites.Count; i++)
+                lobby.Invite(pendingInvites[i]);
+            pendingInvites.Clear();
         }
 
         /// <summary>An entered party's lobby (an accepted invite): the party now, any old one left.</summary>
@@ -65,20 +81,30 @@ namespace KotH.Client.Steam
             if (lobby != entered)
                 lobby?.Dispose();
             lobby = entered;
+            pendingInvites.Clear();
             leading = followed = 0;
         }
 
-        /// <summary>Invites a friend into the party; Steam shows it in their chat.</summary>
+        /// <summary>Invites a friend into the party; queues the invite if the party lobby is still being created.</summary>
         public static bool Invite(ulong friend)
         {
             Open();
-            return lobby?.Invite(friend) == true;
+            if (lobby == null)
+                return false;
+            if (lobby.Id == 0)
+            {
+                if (!pendingInvites.Contains(friend))
+                    pendingInvites.Add(friend);
+                return true;
+            }
+            return lobby.Invite(friend);
         }
 
         public static void Leave()
         {
             lobby?.Dispose();
             lobby = null;
+            pendingInvites.Clear();
             leading = followed = 0;
         }
 

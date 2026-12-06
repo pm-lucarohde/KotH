@@ -109,6 +109,7 @@ namespace KotH.Shared.Net
         readonly LocalLink link = new LocalLink();
 
         readonly Dictionary<int, Client> clients = new Dictionary<int, Client>();
+        readonly List<Client> leftClients = new List<Client>();
         readonly Dictionary<int, Record> records = new Dictionary<int, Record>();
         readonly Stack<Record> spareRecords = new Stack<Record>();   // dropped records, used again
         readonly List<Client> present = new List<Client>();
@@ -277,8 +278,10 @@ namespace KotH.Shared.Net
             var gone = new List<int>();
             foreach (Client c in clients.Values)
             {
-                if (c.Phase == Phase.Left)
+                if (c.Phase == Phase.Left || c.Awaiting)
                 {
+                    if (c.Awaiting)
+                        Players--;
                     gone.Add(c.Peer);
                     continue;
                 }
@@ -296,6 +299,7 @@ namespace KotH.Shared.Net
             }
             foreach (int peer in gone)
                 clients.Remove(peer);
+            leftClients.Clear();
             foreach (Record old in records.Values)
                 spareRecords.Push(old);
             records.Clear();
@@ -405,6 +409,9 @@ namespace KotH.Shared.Net
                 if (c.IsBot)
                     pending.Add(new NetEvent { Join = true, Bot = true, NetId = c.NetId, Slot = c.Slot, Name = c.Name, Look = c.Look, Odds = c.Odds });
             Began?.Invoke();
+            // Process the founder's immediate Hello so the host joins at tick 0 alongside remote players and bots.
+            while (link.HostSide.Poll(out TransportEvent e))
+                Handle(e);
             foreach (int peer in asked)
                 AnswerAsk(peer);
             asked.Clear();
@@ -513,6 +520,7 @@ namespace KotH.Shared.Net
                     if (clients.TryGetValue(e.Peer, out Client gone))
                         Leave(gone);
                     nonces.Remove(e.Peer);
+                    wrongProofs.Remove(e.Peer);
                     asked.Remove(e.Peer);
                     break;
                 case TransportEventKind.Data when e.Length > 0:
@@ -847,6 +855,7 @@ namespace KotH.Shared.Net
             if (c.Phase == Phase.Left)
                 return;
             c.Phase = Phase.Left;
+            clients.Remove(c.Peer);
             Players--;
             // Not in the timeline yet (a restart's or its first): its join goes, no leave needed.
             if (c.JoinTick < 0)
@@ -855,7 +864,10 @@ namespace KotH.Shared.Net
                 c.LeaveTick = -1;
             }
             else
+            {
                 pending.Add(new NetEvent { Join = false, NetId = c.NetId });
+                leftClients.Add(c);
+            }
         }
 
         /// <summary>Finalises ticks in order: as soon as every player's input is in, at
@@ -905,6 +917,10 @@ namespace KotH.Shared.Net
                         else
                             c.LeaveTick = t;
                     }
+                if (!e.Join)
+                    for (int i = 0; i < leftClients.Count; i++)
+                        if (leftClients[i].NetId == e.NetId)
+                            leftClients[i].LeaveTick = t;
             }
             pending.Clear();
 
@@ -987,7 +1003,7 @@ namespace KotH.Shared.Net
                     w.Bytes(Password.Salt);
                     w.Bytes(Password.Key);
                 }
-                WriteState(ref w, isFounder);
+                WriteState(ref w, isFounder, tick);
                 Send(c.Peer, reliable: true);
 
                 c.Phase = Phase.Playing;
@@ -995,7 +1011,7 @@ namespace KotH.Shared.Net
             }
         }
 
-        void WriteState(ref Writer w, bool none)
+        void WriteState(ref Writer w, bool none, int snapTick)
         {
             if (none)
             {
@@ -1009,6 +1025,10 @@ namespace KotH.Shared.Net
             var roster = new List<Client>();
             foreach (Client c in clients.Values)
                 if (c.Phase != Phase.Left && c.JoinTick >= 0)
+                    roster.Add(c);
+            // Include recently-left players whose bodies still exist in the snapshot at snapTick.
+            foreach (Client c in leftClients)
+                if (c.JoinTick >= 0 && c.LeaveTick >= snapTick)
                     roster.Add(c);
             w.Int(roster.Count);
             foreach (Client c in roster)
@@ -1046,7 +1066,7 @@ namespace KotH.Shared.Net
                 outgoing.Clear();
                 var w = new Writer(outgoing);
                 w.Byte((byte)MsgType.Repair);
-                WriteState(ref w, false);
+                WriteState(ref w, false, tick);
                 Send(c.Peer, reliable: true);
                 c.AckConfirmed = tick - 1;
             }
@@ -1079,7 +1099,25 @@ namespace KotH.Shared.Net
                 if (!fresh && !overdue && now - c.LastSent < 50.0)
                     continue;
                 if (unacked <= last && !records.ContainsKey(unacked))
-                    continue;   // fell out of the history; a repair will catch it up
+                {
+                    // Peer fell past KeepRecords: proactively repair it so it does not stall forever.
+                    if (now - c.LastRepair >= RepairEveryMs && founder != null)
+                    {
+                        state.Clear();
+                        if (founder.TryEncodeFinal(0, state, out int repairTick))
+                        {
+                            c.LastRepair = now;
+                            outgoing.Clear();
+                            var rw = new Writer(outgoing);
+                            rw.Byte((byte)MsgType.Repair);
+                            WriteState(ref rw, false, repairTick);
+                            Send(c.Peer, reliable: true);
+                            c.AckConfirmed = repairTick - 1;
+                            c.SentThrough = repairTick - 1;
+                        }
+                    }
+                    continue;
+                }
 
                 const int Head = 1 + 1 + 4 + 8 + 4 + 4 + 4 + 1;
                 int first, fitting = 0, size = Head;
@@ -1118,14 +1156,10 @@ namespace KotH.Shared.Net
                 SendRecords(c, first, fitting);
             }
 
-            // Gone players stay until every peer has their leave.
-            List<int> drop = null;
-            foreach (Client c in clients.Values)
-                if (c.Phase == Phase.Left && c.LeaveTick < nextConfirm - KeepRecords)
-                    (drop ??= new List<int>()).Add(c.Peer);
-            if (drop != null)
-                foreach (int peer in drop)
-                    clients.Remove(peer);
+            // Gone players stay until every peer has their leave and no snapshot still holds them.
+            for (int i = leftClients.Count - 1; i >= 0; i--)
+                if (leftClients[i].LeaveTick >= 0 && leftClients[i].LeaveTick < nextConfirm - KeepRecords)
+                    leftClients.RemoveAt(i);
         }
 
         /// <summary>Confirmed ticks from first on, with the clock feedback, to one peer.</summary>

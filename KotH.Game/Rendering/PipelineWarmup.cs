@@ -60,19 +60,31 @@ namespace KotH.Client.Rendering
                     requests.TryAdd(bytecode, request);
         }
 
+        static Thread worker;
+        static volatile bool stopping;
+
+        /// <summary>Stops the background warmup thread before Vulkan pipeline cache / device teardown.</summary>
+        public static void Stop()
+        {
+            stopping = true;
+            worker?.Join(2000);
+            worker = null;
+        }
+
         /// <summary>Once the device and the effect system are there: reads the file and warms on a background thread.</summary>
         public static void Start(GraphicsDevice graphicsDevice, EffectSystem effects, string folder)
         {
             if (device != null || graphicsDevice == null || effects == null || Environment.GetEnvironmentVariable("KOTH_PIPELINEWARM") == "0")
                 return;
+            stopping = false;
             device = graphicsDevice;
             path = Path.Combine(folder, "pipelines.warm");
             Load();
             if (records.Count == 0)
                 return;
             byte[][] todo = records.ToArray();
-            var thread = new Thread(() => Warm(effects, todo)) { IsBackground = true, Name = "Pipeline warmup", Priority = ThreadPriority.BelowNormal };
-            thread.Start();
+            worker = new Thread(() => Warm(effects, todo)) { IsBackground = true, Name = "Pipeline warmup", Priority = ThreadPriority.BelowNormal };
+            worker.Start();
         }
 
         static void Warm(EffectSystem effects, byte[][] todo)
@@ -81,6 +93,8 @@ namespace KotH.Client.Rendering
             int made = 0, gone = 0;
             foreach (byte[] record in todo)
             {
+                if (stopping)
+                    break;
                 try
                 {
                     if (Replay(effects, record))

@@ -59,9 +59,16 @@ namespace KotH.Client.Player
             }
 
             // Twice over the triangles: count per cell, then file each into every cell its box touches.
+            const int MaxEntries = 4_000_000;
             var counts = new Dictionary<long, int>();
+            long totalEntries = 0;
             for (int t = 0; t < triangles; t++)
-                Cells(t, key => counts[key] = counts.GetValueOrDefault(key) + 1);
+                Cells(t, key =>
+                {
+                    if (++totalEntries > MaxEntries)
+                        throw new InvalidOperationException("ChainGround: cell budget exceeded");
+                    counts[key] = counts.GetValueOrDefault(key) + 1;
+                });
             int next = 0;
             foreach (KeyValuePair<long, int> kv in counts)
             {
@@ -84,13 +91,19 @@ namespace KotH.Client.Player
         void Cells(int t, Action<long> each)
         {
             Vector3 a = Corner(t, 0), b = Corner(t, 1), c = Corner(t, 2);
+            if (!Finite(a) || !Finite(b) || !Finite(c))
+                throw new InvalidOperationException("ChainGround: non-finite vertex");
             Vector3 lo = Vector3.Min(a, Vector3.Min(b, c)), hi = Vector3.Max(a, Vector3.Max(b, c));
             int x0 = Index(lo.X), y0 = Index(lo.Y), z0 = Index(lo.Z), x1 = Index(hi.X), y1 = Index(hi.Y), z1 = Index(hi.Z);
+            if ((long)(x1 - x0 + 1) * (y1 - y0 + 1) * (z1 - z0 + 1) > 250_000)
+                throw new InvalidOperationException("ChainGround: triangle spans too many cells");
             for (int x = x0; x <= x1; x++)
                 for (int y = y0; y <= y1; y++)
                     for (int z = z0; z <= z1; z++)
                         each(Key(x, y, z));
         }
+
+        static bool Finite(Vector3 p) => float.IsFinite(p.X) && float.IsFinite(p.Y) && float.IsFinite(p.Z);
 
         Vector3 Corner(int t, int i)
         {
@@ -108,6 +121,8 @@ namespace KotH.Client.Player
         {
             distance = float.MaxValue;
             point = normal = default;
+            if (!Finite(from) || !Finite(dir) || !float.IsFinite(length) || length <= 0f)
+                return false;
             if (seen == null || seen.Length != faces.Length)
                 seen = new int[faces.Length];
             int[] marks = seen;
@@ -117,7 +132,8 @@ namespace KotH.Client.Player
             int sx = Math.Sign(dir.X), sy = Math.Sign(dir.Y), sz = Math.Sign(dir.Z);
             float nx = Next(from.X, dir.X, x), ny = Next(from.Y, dir.Y, y), nz = Next(from.Z, dir.Z, z);
             float dx = Step(dir.X), dy = Step(dir.Y), dz = Step(dir.Z);
-            while (true)
+            int maxSteps = Math.Clamp((int)(length / Cell) * 4 + 32, 32, 16384);
+            for (int step = 0; step < maxSteps; step++)
             {
                 if (cells.TryGetValue(Key(x, y, z), out (int Start, int Count) cell))
                     for (int i = 0; i < cell.Count; i++)

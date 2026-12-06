@@ -1,6 +1,7 @@
 using System;
 using System.Buffers;
 using System.Buffers.Binary;
+using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using KotH.Shared.Match;
@@ -75,11 +76,16 @@ namespace KotH.Shared.Net
                 matchBytes[4] > (byte)MatchPhase.Countdown || matchBytes[26] > (byte)MatchMode.Free)
                 return false;
 
+            MatchState match = ReadMatch(matchBytes, bodyOf);
+            if (!Finite(match.Rules))
+                return false;
+
+            List<(SimulationBody Body, BodyState Spawn)> spawns = null;
             for (int i = 0; i < count; i++)
             {
                 ReadOnlySpan<byte> rec = data.Slice(i * size, size);
                 SimulationBody body = bodyOf(BinaryPrimitives.ReadInt32LittleEndian(rec));
-                if (body == null)
+                if (body == null || into.Contains(body))
                     return false;
 
                 BodyState state = MemoryMarshal.Read<BodyState>(rec[5..]);
@@ -87,16 +93,33 @@ namespace KotH.Shared.Net
                 if (!Finite(state) || rec[4] != 0 && !Finite(spawn))
                     return false;
                 if (rec[4] != 0)
-                    body.SetSpawn(spawn);
+                    (spawns ??= new List<(SimulationBody, BodyState)>(count)).Add((body, spawn));
                 into.Add(body, state);
             }
 
-            into.Match = ReadMatch(matchBytes, bodyOf);
+            if (spawns != null)
+                for (int i = 0; i < spawns.Count; i++)
+                    spawns[i].Body.SetSpawn(spawns[i].Spawn);
+
+            into.Match = match;
             return true;
         }
 
         static bool Finite(in BodyState s)
-            => Finite(s.Motor.Position) && Finite(s.Motor.Velocity) && Finite(s.Motor.Knock) && float.IsFinite(s.DamagePercent);
+            => Finite(s.Motor.Position) && Finite(s.Motor.Velocity) && Finite(s.Motor.Knock)
+               && Finite(s.Motor.EyePosition) && Finite(s.Motor.BodyCenter)
+               && Finite(s.Motor.Rotation) && float.IsFinite(s.DamagePercent)
+               && Finite(s.Blaster.Shot0) && Finite(s.Blaster.Shot1) && Finite(s.Blaster.Shot2);
+
+        static bool Finite(in KotH.Shared.Combat.BlasterShot s)
+            => s.Age <= 0 || Finite(s.Position) && Finite(s.Velocity);
+
+        static bool Finite(in RoundRules r)
+            => !r.Set || float.IsFinite(r.StartPercent) && float.IsFinite(r.Melee) && float.IsFinite(r.Spore)
+               && float.IsFinite(r.Dash) && float.IsFinite(r.Knock);
+
+        static bool Finite(Stride.Core.Mathematics.Quaternion q)
+            => float.IsFinite(q.X) && float.IsFinite(q.Y) && float.IsFinite(q.Z) && float.IsFinite(q.W);
 
         static bool Finite(Stride.Core.Mathematics.Vector3 v) => float.IsFinite(v.X) && float.IsFinite(v.Y) && float.IsFinite(v.Z);
 

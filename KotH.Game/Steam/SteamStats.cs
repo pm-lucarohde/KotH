@@ -51,11 +51,17 @@ namespace KotH.Client.Steam
                 Find(b);
         }
 
+        static readonly bool[] finding = new bool[2], reading = new bool[2];
+
         static void Find(int b)
         {
+            if (finding[b] || boards[b] != 0)
+                return;
+            finding[b] = true;
             fixed (byte* name = Z(Names[b]))
                 SteamClient.Await(SteamAPI_ISteamUserStats_FindOrCreateLeaderboard(stats, name, Descending, Numeric), (result, ok) =>
                 {
+                    finding[b] = false;
                     // LeaderboardFindResult_t: handle, found.
                     if (!ok || *(byte*)(result + 8) == 0)
                     {
@@ -69,9 +75,13 @@ namespace KotH.Client.Steam
 
         static void ReadOwn(int b)
         {
+            if (reading[b] || boards[b] == 0 || own[b] >= 0)
+                return;
+            reading[b] = true;
             ulong self = SteamClient.SteamId;
             SteamClient.Await(SteamAPI_ISteamUserStats_DownloadLeaderboardEntriesForUsers(stats, boards[b], &self, 1), (result, ok) =>
             {
+                reading[b] = false;
                 if (!ok)
                     return;
                 List<Entry> entries = Entries(result);
@@ -90,6 +100,18 @@ namespace KotH.Client.Steam
             earned[XpBoard] += xp;
             earned[WinsBoard] += wins;
             Changed();
+            RetryInit();
+        }
+
+        static void RetryInit()
+        {
+            if (!started || !SteamClient.Ready)
+                return;
+            for (int b = 0; b < 2; b++)
+                if (boards[b] == 0)
+                    Find(b);
+                else if (own[b] < 0)
+                    ReadOwn(b);
         }
 
         /// <summary>Uploads what was earned, once the own values are known; one upload per board at a time.</summary>

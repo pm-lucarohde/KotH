@@ -74,24 +74,28 @@ namespace KotH.Client.CustomMaps
             return dst;
         }
 
-        /// <summary>RGBA8 pixels of an 8-bit PNG, at most maxSize a side.</summary>
-        public static byte[] Decode(byte[] file, out int width, out int height, int maxSize = MaxSize)
+        /// <summary>RGBA8 pixels of an 8-bit PNG, at most maxSize wide and maxHeight (or maxSize) tall.</summary>
+        public static byte[] Decode(byte[] file, out int width, out int height, int maxSize = MaxSize, int maxHeight = 0)
         {
+            if (maxHeight <= 0)
+                maxHeight = maxSize;
             if (file.Length < 8 || !file.AsSpan(0, 8).SequenceEqual(Signature))
                 throw new InvalidDataException("texture is not a PNG");
             width = height = 0;
             int type = 0;
             byte[] palette = null, alpha = null;
             var data = new MemoryStream();
-            for (int at = 8; at + 8 <= file.Length;)
+            for (int at = 8; at + 8L <= file.Length;)
             {
                 int length = BinaryPrimitives.ReadInt32BigEndian(file.AsSpan(at));
-                if (length < 0 || at + 12 + length > file.Length)
+                if (length < 0 || at + 12L + length > file.Length)
                     throw new InvalidDataException("PNG chunk out of range");
                 ReadOnlySpan<byte> body = file.AsSpan(at + 8, length);
                 switch (System.Text.Encoding.ASCII.GetString(file, at + 4, 4))
                 {
                     case "IHDR":
+                        if (width != 0 || body.Length != 13)
+                            throw new InvalidDataException("PNG: invalid IHDR chunk");
                         width = BinaryPrimitives.ReadInt32BigEndian(body);
                         height = BinaryPrimitives.ReadInt32BigEndian(body[4..]);
                         type = body[9];
@@ -104,8 +108,8 @@ namespace KotH.Client.CustomMaps
                 }
                 at += 12 + length;
             }
-            if (width <= 0 || height <= 0 || width > maxSize || height > maxSize)
-                throw new InvalidDataException($"PNG {width}×{height}: 1 to {maxSize} pixels a side");
+            if (width <= 0 || height <= 0 || width > maxSize || height > maxHeight)
+                throw new InvalidDataException($"PNG {width}×{height}: 1 to {maxSize}×{maxHeight} pixels");
             int channels = type switch { 0 => 1, 4 => 2, 2 => 3, 6 => 4, 3 => 1, _ => throw new InvalidDataException($"PNG colour type {type}") };
             if (type == 3 && palette == null)
                 throw new InvalidDataException("PNG palette missing");

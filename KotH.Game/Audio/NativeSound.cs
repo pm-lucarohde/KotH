@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using Stride.Audio;
+using Stride.Core.Mathematics;
 
 namespace KotH.Client.Audio
 {
@@ -21,6 +22,29 @@ namespace KotH.Client.Audio
 
         [UnsafeAccessor(UnsafeAccessorKind.StaticField, Name = "Sources")]
         static extern ref List<DynamicSoundSource> Sources(DynamicSoundSource type);
+
+        [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "WorldTransform")]
+        static extern ref Matrix WorldTransformOf(AudioListener listener);
+
+        [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "Update")]
+        static extern void UpdateListener(AudioListener listener);
+
+        static AudioListener initializedListener;
+
+        /// <summary>Pushes an orthonormal origin pose (+Z forward, +Y up) onto the default listener;
+        /// Windows XAudio2 zero-initializes X3DAUDIO_LISTENER until ListenerPush3D runs.</summary>
+        public static void InitListener(AudioListener listener)
+        {
+            if (listener == null || ReferenceEquals(listener, initializedListener))
+                return;
+            listener.Position = Vector3.Zero;
+            listener.Velocity = Vector3.Zero;
+            listener.Forward = Vector3.UnitZ;
+            listener.Up = Vector3.UnitY;
+            WorldTransformOf(listener) = Matrix.Identity;
+            UpdateListener(listener);
+            initializedListener = listener;
+        }
 
         /// <summary>Whether the engine can play at all now (not paused, not without a device).</summary>
         public static bool EngineRunning(SoundInstance instance) => EngineOf(instance)?.State == AudioEngineState.Running;

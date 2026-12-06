@@ -202,7 +202,13 @@ namespace KotH.Client.Steam
                 {
                     nint m = box[i];
                     ulong from = SteamAPI_SteamNetworkingIdentity_GetSteamID64((byte*)(m + 16));
-                    if (peerOf.TryGetValue(from, out int peer))
+                    // A pre-existing SteamMesh (chat/voice) session skips SessionRequest_t; accept lobby members here.
+                    if (!peerOf.TryGetValue(from, out int peer) && hosting && lobby.Has(from))
+                    {
+                        Accept(from);
+                        peerOf.TryGetValue(from, out peer);
+                    }
+                    if (peerOf.ContainsKey(from))
                     {
                         var data = new ReadOnlySpan<byte>(*(byte**)m, *(int*)(m + 8));
                         events.Enqueue(PacketBuffer.Data(peer, data));
