@@ -48,6 +48,8 @@ namespace KotH.Client.Menu
         [DataMemberIgnore] public bool Scripted { get; set; }
 
         CameraComponent cam;
+        float defaultNear = 0.04f;
+        bool wasActive;
         double time;
 
         /// <summary>Puts the camera at eye looking at target, with a vertical field of view in degrees.</summary>
@@ -58,12 +60,17 @@ namespace KotH.Client.Menu
             Entity.Transform.Position = eye;
             Entity.Transform.Rotation = rotation;
             if (cam != null)
+            {
                 cam.VerticalFieldOfView = fieldOfView;
+                cam.NearClipPlane = 0.8f;
+            }
         }
 
         public override void Start()
         {
             cam = Entity.Get<CameraComponent>();
+            if (cam != null)
+                defaultNear = cam.NearClipPlane;
         }
 
         public override void Update()
@@ -73,29 +80,40 @@ namespace KotH.Client.Menu
             if (!Active)
             {
                 cam.VerticalFieldOfView = ClientSettings.Applied.Fov;
+                if (wasActive)
+                {
+                    cam.NearClipPlane = defaultNear;
+                    wasActive = false;
+                }
                 return;
             }
+            wasActive = true;
             if (Scripted)
                 return;
 
             time += Game.UpdateTime.Elapsed.TotalSeconds;
             double turn = 2.0 * Math.PI * time / Math.Max(Period, 1f);
             double a = MathUtil.DegreesToRadians(StartAngle) + turn;
+            float bob = Bob * (float)Math.Sin(turn * 2.0 + 0.7);
             var eye = new Vector3(Centre.X + Radius * (float)Math.Sin(a),
-                                  Height + Bob * (float)Math.Sin(turn * 2.0 + 0.7),
+                                  Height + bob,
                                   Centre.Y + Radius * (float)Math.Cos(a));
 
             // Look at the axis, shifted to the camera's left: the mountain then sits right of centre.
+            // Lifting the target with the bob keeps pitch constant so the horizon stays steady.
             var toAxis = new Vector3(Centre.X - eye.X, 0f, Centre.Y - eye.Z);
             toAxis.Normalize();
             var left = Vector3.Cross(Vector3.UnitY, toAxis);
-            var target = new Vector3(Centre.X, LookHeight, Centre.Y) + left * LookAside;
+            var target = new Vector3(Centre.X, LookHeight + bob, Centre.Y) + left * LookAside;
 
             Matrix world = Matrix.Invert(Matrix.LookAtRH(eye, target, Vector3.UnitY));
             world.Decompose(out _, out Quaternion rotation, out _);
             Entity.Transform.Position = eye;
             Entity.Transform.Rotation = rotation;
             cam.VerticalFieldOfView = FieldOfView;
+            // Closer near plane (0.04 m) leaves too little float32 clip precision at 20 km, making
+            // far sea triangles jump by +/-1 px each frame; the menu figure sits 2 m out.
+            cam.NearClipPlane = 0.8f;
         }
     }
 }

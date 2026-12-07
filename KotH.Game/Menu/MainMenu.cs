@@ -164,7 +164,7 @@ namespace KotH.Client.Menu
             corner = new MenuOverlay(parts.Corner, MenuOverlay.Corner.BottomRight, 0f, 0f);
             prompt = new MenuOverlay(question.TakePart(), MenuOverlay.Corner.TopCenter, 0f, (1080f - 380f) / 2f) { Visible = false };
             overlays = new[] { column, page, customize, logo, corner, prompt };
-            pointed = new[] { column, page, customize };
+            pointed = new[] { column, page, customize, corner };
             promptOnly = new[] { prompt };
             stepTab = view.StepTab;
             describe = view.DescribeControl;

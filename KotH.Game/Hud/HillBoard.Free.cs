@@ -268,7 +268,7 @@ namespace KotH.Client.Hud
             if (watching && roleText != spectator)
                 view.ShowRole(roleText = spectator, ToAvalonia(Grey));
             role.Visible = playing && roleText.Length > 0 || watching;
-            role.Shift = dashChip.Visible ? new Vector2(0f, -66f * scale) : Vector2.Zero;
+            role.Shift = ammo.Visible ? new Vector2(0f, -66f * scale) : Vector2.Zero;
             wheel.Visible = pointer.Visible = wheelCaption.Visible = spinning;
             call.Visible = playing && !spinning && callText.Length > 0 && bannerText.Length == 0;
 

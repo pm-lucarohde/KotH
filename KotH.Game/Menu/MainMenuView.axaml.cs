@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using KotH.Client.Localization;
@@ -98,7 +99,28 @@ namespace KotH.Client.Menu
             };
             SettingsPage.BackRequested += () => GoBack();
             Back.Click += (_, _) => GoBack();
+            Discord.Click += (_, _) => OpenUrl("https://discord.gg/MX4xSpzfme");
+            YouTube.Click += (_, _) => OpenUrl("https://www.youtube.com/@AstroSphereStudios");
             ApplyLanguage();
+        }
+
+        static void OpenUrl(string url)
+        {
+            try
+            {
+                if (OperatingSystem.IsLinux())
+                {
+                    var psi = new ProcessStartInfo("xdg-open") { UseShellExecute = false };
+                    psi.ArgumentList.Add(url);
+                    Process.Start(psi);
+                }
+                else
+                    Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine($"[menu] could not open {url}: {e.Message}");
+            }
         }
 
         /// <summary>Refreshes every visible label across the main menu and its subpages for the active language.</summary>

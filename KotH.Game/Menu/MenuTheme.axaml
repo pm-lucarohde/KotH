@@ -133,6 +133,40 @@
         <Setter Property="Cursor" Value="Arrow" />
     </Style>
 
+    <!-- Corner social icon buttons (Discord, YouTube) above the build number -->
+    <Style Selector="Button.SocialIcon">
+        <Setter Property="Width" Value="44" />
+        <Setter Property="Height" Value="44" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="ClipToBounds" Value="False" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Background" Value="#BF1B2028" />
+        <Setter Property="BorderBrush" Value="#55F6ECDE" />
+        <Setter Property="BorderThickness" Value="1.5" />
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="Foreground" Value="{StaticResource CreamBrush}" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Name="Badge" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}"
+                        BoxShadow="0 4 12 0 #66000000">
+                    <ContentPresenter Content="{TemplateBinding Content}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="Button.SocialIcon.Discord:pointerover, Button.SocialIcon.Discord:focus-visible">
+        <Setter Property="Background" Value="#E65865F2" />
+        <Setter Property="BorderBrush" Value="#CCF6ECDE" />
+    </Style>
+    <Style Selector="Button.SocialIcon.YouTube:pointerover, Button.SocialIcon.YouTube:focus-visible">
+        <Setter Property="Background" Value="#E6E62117" />
+        <Setter Property="BorderBrush" Value="#CCF6ECDE" />
+    </Style>
+    <Style Selector="Button.SocialIcon:pressed">
+        <Setter Property="RenderTransform" Value="translate(0px, 2px)" />
+    </Style>
+
     <!-- Text on the boards -->
     <Style Selector="TextBlock.Title">
         <Setter Property="FontSize" Value="44" />
