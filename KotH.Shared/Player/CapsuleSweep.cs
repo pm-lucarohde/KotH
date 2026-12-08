@@ -274,8 +274,8 @@ namespace KotH.Shared.Player
             Bottom(position, footOffset, height, radius,
                    out Vector3 bottom, out Vector3 top);
 
-            int count = world.CapsuleCastAll(bottom, top, radius, direction,
-                                             distance, mask, hits);
+            int count = world.CapsuleCastForward(bottom, top, radius, direction,
+                                                 distance, mask, hits);
 
             hit = default;
             float nearest = float.MaxValue;

@@ -747,7 +747,7 @@ namespace KotH.Shared.Net
 
         int FreeSlot()
         {
-            for (int slot = 0; ; slot++)
+            for (int slot = 0; slot < NetWorld.MaxPlayers; slot++)
             {
                 bool taken = false;
                 foreach (Client c in clients.Values)
@@ -756,6 +756,7 @@ namespace KotH.Shared.Net
                 if (!taken)
                     return slot;
             }
+            throw new InvalidOperationException($"No free player slot (at most {NetWorld.MaxPlayers})");
         }
 
         void Inputs(Client c, ref Reader r)

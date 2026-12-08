@@ -134,6 +134,16 @@ namespace KotH.Shared.Physics
             return SweepAll(shape, pose, direction, maxDistance, mask, results);
         }
 
+        /// <summary>Forward hits (distance &gt; 0) of an upright capsule sweep only: start overlaps do
+        /// not take buffer slots, so crowded geometry cannot crowd out a real blocker.</summary>
+        public int CapsuleCastForward(Vector3 bottom, Vector3 top, float radius,
+                                      Vector3 direction, float maxDistance,
+                                      CollisionMask mask, QueryHit[] results)
+        {
+            Capsule(bottom, top, radius, out BepuCapsule shape, out RigidPose pose);
+            return SweepForward(shape, pose, direction, maxDistance, mask, results);
+        }
+
         /// <summary>Whether an upright capsule sweep hits anything, like the single
         /// Physics.CapsuleCast: colliders it starts inside are not reported, measured in
         /// Unity (CapsuleCastAll gives them at distance 0, the single cast returns
@@ -142,11 +152,7 @@ namespace KotH.Shared.Physics
                                    Vector3 direction, float maxDistance, CollisionMask mask)
         {
             Capsule(bottom, top, radius, out BepuCapsule shape, out RigidPose pose);
-            int count = SweepAll(shape, pose, direction, maxDistance, mask, anyHits);
-            for (int i = 0; i < count; i++)
-                if (anyHits[i].Distance > 0f)
-                    return true;
-            return false;
+            return SweepForward(shape, pose, direction, maxDistance, mask, anyHits) > 0;
         }
 
         /// <summary>
@@ -264,6 +270,30 @@ namespace KotH.Shared.Physics
                 QueryHit hit = ToHit(h);
                 hit.Distance = h.Distance * maxDistance;
                 InsertHit(results, started, ref count, hit);
+            }
+
+            return count;
+        }
+
+        // Only forward hits (distance > 0), keeping the closest results.Length hits without start overlaps.
+        int SweepForward<TShape>(TShape shape, RigidPose pose, Vector3 direction,
+                                 float maxDistance, CollisionMask mask, QueryHit[] results)
+            where TShape : unmanaged, BepuPhysics.Collidables.IConvexShape
+        {
+            int count = 0;
+            hitBuffer.Clear();
+            var velocity = new BodyVelocity(UMath.Mul(direction, maxDistance), Vector3.Zero);
+            simulation.SweepCastPenetrating(shape, pose, velocity, 1f, hitBuffer, mask);
+
+            for (int i = 0; i < hitBuffer.Count; i++)
+            {
+                HitInfo h = hitBuffer[i];
+                if (h.Distance <= 0f)
+                    continue;
+
+                QueryHit hit = ToHit(h);
+                hit.Distance = h.Distance * maxDistance;
+                InsertHit(results, 0, ref count, hit);
             }
 
             return count;
