@@ -1,6 +1,6 @@
 # Stride.Voxels (patched)
 
-From `stride3d/stride`, tag `releases/4.4.0` (a0fdf91) plus the voxel changes of `releases/4.4.1` (1be8907),
+From `stride3d/stride`, tag `releases/4.4.0` (a0fdf91) plus the voxel changes of `releases/4.4.1` (1be8907; unchanged in 4.4.3),
 `sources/engine/Stride.Voxels`, MIT (`LICENSE.md`). Kept in the repo to fix and extend it (Luca's choice), without
 `DefaultGraphicsCompositorVoxels.sdgfxcomp` and the strong-name `InternalsVisibleTo`. Every change is marked
 `KotH patch` in the code.

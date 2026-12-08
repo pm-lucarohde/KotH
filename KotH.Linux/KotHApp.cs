@@ -526,7 +526,7 @@ sealed class KotHGame : Game
     protected override void EndDraw(bool present)
     {
         base.EndDraw(present);
-        // Stride 4.4.1 frees disposed Vulkan objects only in ExecuteCommandLists, which one list per frame never
+        // Stride 4.4.3 frees disposed Vulkan objects only in ExecuteCommandLists, which one list per frame never
         // calls: every disposed texture kept its memory, the third map change ran out of VRAM (device lost). An empty
         // submit now and then frees what the GPU is done with.
         if (++frames % 30 == 0)

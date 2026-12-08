@@ -1,15 +1,15 @@
 #!/bin/bash
-# build.sh: Stride 4.4.1 (1be8907) with patches/koth.patch -> lib/ (Core, Graphics (Vulkan), Rendering, Engine,
+# build.sh: Stride 4.4.3 (77eebe5) with patches/koth.patch -> lib/ (Core, Graphics (Vulkan), Rendering, Engine,
 # UI, Particles, BepuPhysics), which Directory.Build.targets puts in place of the packages'. Fetches the sources once
 # (sparse, into src/), the few Linux LFS binaries the native build needs by hash, then builds in the box "aot".
 set -e
 cd "$(dirname "$0")"
-TAG=1be8907
+TAG=77eebe5
 if [ ! -d src/.git ]; then
   git init -q src && git -C src remote add origin https://github.com/stride3d/stride.git
   git -C src config core.sparseCheckout true
   cp sparse-checkout src/.git/info/sparse-checkout
-  git -C src fetch -q --depth 1 --filter=blob:none origin refs/tags/releases/4.4.1
+  git -C src fetch -q --depth 1 --filter=blob:none origin refs/tags/releases/4.4.3
   git -C src checkout -q FETCH_HEAD
 fi
 test "$(git -C src rev-parse --short=7 HEAD)" = "$TAG" || { echo "src is not at $TAG" >&2; exit 1; }

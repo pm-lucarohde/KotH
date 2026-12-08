@@ -6,7 +6,7 @@ shadow is baked or live.
 New to it? [GUIDE.pdf](GUIDE.pdf) walks through a first map step by step, with pictures.
 
 ## Setup
-- **Stride:** Game Studio 4.4.1 and the .NET 11 SDK; open `Stride/KotHMapKit.slnx`.
+- **Stride:** Game Studio 4.4.3 and the .NET 11 SDK; open `Stride/KotHMapKit.slnx`.
 - **Unity:** open the project `Unity/KotHMapKit` (Built-in pipeline), or add the package `Unity/com.koth.mapkit`
   to your own project (Package Manager → Add package from disk; URP and Built-in materials both work).
 - The sample scene `MyMap`: ground, a stepped hill, the zone, four spawns, crates, a pillar, a bush and a pond.

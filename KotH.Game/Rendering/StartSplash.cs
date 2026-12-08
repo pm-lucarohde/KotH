@@ -9,7 +9,7 @@ using Stride.Rendering.Compositing;
 
 namespace KotH.Client.Rendering
 {
-    /// <summary>Stride's splash screen as SceneSystem 4.4.1 draws it, 25 % faster (Luca), after the studio intro and
+    /// <summary>Stride's splash screen as SceneSystem 4.4.3 draws it, 25 % faster (Luca), after the studio intro and
     /// timed from its own start; the scene loads on the main thread while it is held (SceneSystem's workers race the
     /// first resize: vkDeviceWaitIdle without the queue lock) and runs at once, so the menu map loads behind the still
     /// logo, which goes once Ready (the map is in) or after 8 s. SceneSystem itself gets no splash.</summary>

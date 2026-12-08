@@ -58,7 +58,7 @@
     </PropertyGroup>
   </Target>
 
-  <!-- Stride assemblies built from 4.4.1 with KotH's patches (ThirdParty/StridePatched, build.sh) replace the
+  <!-- Stride assemblies built from 4.4.3 with KotH's patches (ThirdParty/StridePatched, build.sh) replace the
        packages' at run time and in the NativeAOT binary; compiling still sees the packages' (same API).
        After Stride's own graphics API pick. One desktop build serves Linux and Windows, as in the packages. -->
   <PropertyGroup>

@@ -1,6 +1,6 @@
 # Stride (patched assemblies)
 
-Stride 4.4.1 (`stride3d/stride`, 1be8907, MIT) rebuilt with `patches/koth.patch`, so the running round and the main
+Stride 4.4.3 (`stride3d/stride`, 77eebe5, MIT) rebuilt with `patches/koth.patch`, so the running round and the main
 menu allocate nothing (Luca's choice, 24.11.2026). Same assembly names as the NuGet packages; the root
 `Directory.Build.targets` swaps the DLLs in `lib/` for theirs, on Linux and Windows alike: like the packages' `net10.0`
 assemblies they check the OS at run time (`-p:KotHStridePatchedOff=true` builds without them).

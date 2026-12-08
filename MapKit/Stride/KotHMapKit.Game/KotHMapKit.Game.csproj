@@ -6,11 +6,11 @@
     <KotHMapFormat Condition="'$(KotHMapFormat)' == ''">$(MSBuildThisFileDirectory)..\..\..\KotH.MapFormat\</KotHMapFormat>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Stride.Engine" Version="4.4.1" />
+    <PackageReference Include="Stride.Engine" Version="4.4.3" />
     <!-- The template compositor draws particles and UI too. -->
-    <PackageReference Include="Stride.Particles" Version="4.4.1" />
-    <PackageReference Include="Stride.UI" Version="4.4.1" />
-    <PackageReference Include="Stride.AssetCompiler" Version="4.4.1" IncludeAssets="build;buildTransitive" />
+    <PackageReference Include="Stride.Particles" Version="4.4.3" />
+    <PackageReference Include="Stride.UI" Version="4.4.3" />
+    <PackageReference Include="Stride.AssetCompiler" Version="4.4.3" IncludeAssets="build;buildTransitive" />
     <!-- The lightmap UVs of baked objects (KotH.MapFormat/Unwrap). -->
     <PackageReference Include="Prowl.Unwrapper" Version="3.7.2" />
   </ItemGroup>

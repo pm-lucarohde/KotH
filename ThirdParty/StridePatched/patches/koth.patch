@@ -15,39 +15,25 @@ index b96fac1..6b55698 100644
          return new ProfilingState(localProfileId, profilingKey, isProfileActive);
      }
 diff --git a/sources/core/Stride.Core/Threading/Dispatcher.cs b/sources/core/Stride.Core/Threading/Dispatcher.cs
-index 3c81cd0..c124758 100644
+index 6223b05..0a5fe75 100644
 --- a/sources/core/Stride.Core/Threading/Dispatcher.cs
 +++ b/sources/core/Stride.Core/Threading/Dispatcher.cs
-@@ -371,6 +371,14 @@ public static class Dispatcher
+@@ -396,10 +396,11 @@ public static class Dispatcher
          if (length <= 0)
              return;
  
-+        // KotH patch: below the parallel threshold the caller sorts alone, with Array.Sort's own algorithm but
-+        // without the Comparison delegate it makes of the comparer, and without the sort state and closure.
-+        if (length < SequentialSortThreshold)
-+        {
+-        // A list the parallel sort would sort on one thread anyway: no shared state, queue or wait
++        // KotH patch: below the parallel threshold (or on 1 thread) the caller sorts alone, with Array.Sort's own
++        // algorithm but without the Comparison delegate it makes of the comparer, and without sort state or closure.
+         if (length <= SortSequentialThreshold || MaxDegreeOfParallelism <= 1)
+         {
+-            Array.Sort(collection, index, length, comparer);
 +            KotHSort<T>.Sort(collection, index, length, comparer);
-+            return;
-+        }
-+
-         var state = SortState.Acquire(MaxDegreeOfParallelism);
- 
-         try
-@@ -392,9 +400,11 @@ public static class Dispatcher
+             return;
          }
-     }
  
-+    private const int SequentialSortThreshold = 2048;
-+
-     private static void SortOnThread<T>(T[] collection, IComparer<T> comparer, SortState state)
-     {
--        const int sequentialThreshold = 2048;
-+        const int sequentialThreshold = SequentialSortThreshold;
- 
-         var hasChild = false;
-         try
-@@ -411,7 +421,7 @@ public static class Dispatcher
-                 if (range.Right - range.Left < sequentialThreshold)
+@@ -447,7 +448,7 @@ public static class Dispatcher
+                 if (range.Right - range.Left < SortSequentialThreshold)
                  {
                      // Sort small collections sequentially
 -                    Array.Sort(collection, range.Left, range.Right - range.Left + 1, comparer);
@@ -55,7 +41,7 @@ index 3c81cd0..c124758 100644
                      Interlocked.Decrement(ref state.OpLeft);
                  }
                  else
-@@ -443,7 +453,7 @@ public static class Dispatcher
+@@ -478,7 +479,7 @@ public static class Dispatcher
                          if (w >= 0)
                          {
                              state.AddReference();
@@ -64,7 +50,7 @@ index 3c81cd0..c124758 100644
                          }
                          hasChild = true;
                      }
-@@ -517,7 +527,8 @@ public static class Dispatcher
+@@ -562,7 +563,8 @@ public static class Dispatcher
  
      private sealed class BatchState<TJob> where TJob : IBatchJob
      {
@@ -74,9 +60,9 @@ index 3c81cd0..c124758 100644
  
          private int referenceCount;
  
-@@ -529,8 +540,7 @@ public static class Dispatcher
+@@ -577,8 +579,7 @@ public static class Dispatcher
  
-         public static BatchState<TJob> Borrow(uint itemsPerBatch, uint endExclusive, int references, TJob job)
+         public static BatchState<TJob> Borrow(uint itemsPerBatch, uint endExclusive, int references, int helpersLeft, TJob job)
          {
 -            if (!Pool.TryPop(out var state))
 -                state = new();
@@ -84,7 +70,7 @@ index 3c81cd0..c124758 100644
  
              state.Index = 0;
              state.Total = endExclusive;
-@@ -548,7 +558,7 @@ public static class Dispatcher
+@@ -599,7 +600,7 @@ public static class Dispatcher
              if (refCount == 0)
              {
                  Job = default; // Clear any references it may hold onto
@@ -93,7 +79,7 @@ index 3c81cd0..c124758 100644
              }
              Debug.Assert(refCount >= 0);
          }
-@@ -576,6 +586,31 @@ public static class Dispatcher
+@@ -627,6 +628,31 @@ public static class Dispatcher
          }
      }
  
@@ -625,10 +611,10 @@ index 82965c8..daa0d5f 100644
  
          private AnimationOperation CreatePushOperation(PlayingAnimation playingAnimation)
 diff --git a/sources/engine/Stride.Engine/Engine/FlexibleProcessing/ProcessorManager.cs b/sources/engine/Stride.Engine/Engine/FlexibleProcessing/ProcessorManager.cs
-index f2c1c3f..97c4add 100644
+index de9ae86..f9b72aa 100644
 --- a/sources/engine/Stride.Engine/Engine/FlexibleProcessing/ProcessorManager.cs
 +++ b/sources/engine/Stride.Engine/Engine/FlexibleProcessing/ProcessorManager.cs
-@@ -161,8 +161,11 @@ namespace Stride.Engine.FlexibleProcessing
+@@ -183,8 +183,11 @@ namespace Stride.Engine.FlexibleProcessing
  
          public void Update(GameTime gameTime)
          {
@@ -641,7 +627,7 @@ index f2c1c3f..97c4add 100644
                  using (Profiler.Begin(processor.ProfilingKey))
                  {
                      processor.Instance.Update(gameTime);
-@@ -172,8 +175,11 @@ namespace Stride.Engine.FlexibleProcessing
+@@ -194,8 +197,11 @@ namespace Stride.Engine.FlexibleProcessing
  
          public void Draw(RenderContext context)
          {
@@ -708,10 +694,10 @@ index 306a725..107e59b 100644
  #pragma warning restore 162
  
 diff --git a/sources/engine/Stride.Graphics/Vulkan/GraphicsDevice.Vulkan.cs b/sources/engine/Stride.Graphics/Vulkan/GraphicsDevice.Vulkan.cs
-index 3a56945..cfa8720 100644
+index 2511fbb..d0135cd 100644
 --- a/sources/engine/Stride.Graphics/Vulkan/GraphicsDevice.Vulkan.cs
 +++ b/sources/engine/Stride.Graphics/Vulkan/GraphicsDevice.Vulkan.cs
-@@ -57,6 +57,11 @@ namespace Stride.Graphics
+@@ -66,6 +66,11 @@ namespace Stride.Graphics
          private int nativeUploadBufferSize;
          private int nativeUploadBufferOffset;
          private object nativeUploadBufferLock = new();
@@ -723,7 +709,7 @@ index 3a56945..cfa8720 100644
  
          internal FenceHelper FrameFence;
          internal FenceHelper CommandListFence;
-@@ -701,11 +706,9 @@ namespace Stride.Graphics
+@@ -713,11 +718,9 @@ namespace Stride.Graphics
                  if (nativeUploadBuffer == VkBuffer.Null || nativeUploadBufferOffset + size > nativeUploadBufferSize)
                  {
                      if (nativeUploadBuffer != VkBuffer.Null)
@@ -738,7 +724,7 @@ index 3a56945..cfa8720 100644
  
                      // Allocate new buffer
                      // TODO D3D12 recycle old ones (using fences to know when GPU is done with them)
-@@ -727,6 +730,7 @@ namespace Stride.Graphics
+@@ -739,6 +742,7 @@ namespace Stride.Graphics
                      nativeUploadBufferOffset = 0;
                  }
  
@@ -746,7 +732,7 @@ index 3a56945..cfa8720 100644
                  // Bump allocate
                  resource = nativeUploadBuffer;
                  offset = nativeUploadBufferOffset;
-@@ -736,6 +740,67 @@ namespace Stride.Graphics
+@@ -748,6 +752,67 @@ namespace Stride.Graphics
              }
          }
  
@@ -814,7 +800,7 @@ index 3a56945..cfa8720 100644
          internal unsafe ulong ExecuteAndWaitCopyQueueGPU(VkCommandBuffer commandBuffer)
          {
              lock (QueueLock)
-@@ -850,6 +915,8 @@ namespace Stride.Graphics
+@@ -862,6 +927,8 @@ namespace Stride.Graphics
                  nativeUploadBuffer = VkBuffer.Null;
                  nativeUploadBufferMemory = VkDeviceMemory.Null;
              }
@@ -935,21 +921,22 @@ index eb7d8d7..c2b9098 100644
              {
                  if (renderTargets[index] != description)
 diff --git a/sources/engine/Stride.Rendering/Rendering/EffectSystem.cs b/sources/engine/Stride.Rendering/Rendering/EffectSystem.cs
-index cd76b5a..1443115 100644
+index ee0a812..8c2db80 100644
 --- a/sources/engine/Stride.Rendering/Rendering/EffectSystem.cs
 +++ b/sources/engine/Stride.Rendering/Rendering/EffectSystem.cs
-@@ -67,8 +67,8 @@ namespace Stride.Rendering
+@@ -69,9 +69,8 @@ namespace Stride.Rendering
  
  #if STRIDE_PLATFORM_DESKTOP
              Enabled = true;
 -            directoryWatcher = new DirectoryWatcher("*.sdsl");
 -            directoryWatcher.Modified += FileModifiedEvent;
+-            directoryWatcher.ChangesMissed += FileChangesMissed;
 +            // KotH patch: no shader source watcher; the game never reloads shaders, and its thread
 +            // polled the tracked directories every 200 ms, allocating each time.
              // TODO: sdfx too
  #endif
  
-@@ -208,6 +208,7 @@ namespace Stride.Rendering
+@@ -215,6 +214,7 @@ namespace Stride.Rendering
                      cachedEffects.Add(bytecode, effect);
  
  #if STRIDE_PLATFORM_DESKTOP
@@ -957,15 +944,15 @@ index cd76b5a..1443115 100644
                      foreach (var type in bytecode.HashSources.Keys)
                      {
                          var storagePath = EffectCompilerBase.GetStoragePathFromShaderType(type);
-@@ -224,7 +225,7 @@ namespace Stride.Rendering
-                             }
+@@ -232,7 +232,7 @@ namespace Stride.Rendering
                          }
                          if (filePath is not null)
+                         {
 -                            directoryWatcher.Track(filePath);
 +                            directoryWatcher?.Track(filePath); // KotH patch: none, see Initialize
+                             shaderFileTimes.Add(filePath);
+                         }
                      }
- #endif
-                 }
 diff --git a/sources/engine/Stride.Rendering/Rendering/Lights/ForwardLightingRenderFeature.cs b/sources/engine/Stride.Rendering/Rendering/Lights/ForwardLightingRenderFeature.cs
 index a756bcf..cc6c941 100644
 --- a/sources/engine/Stride.Rendering/Rendering/Lights/ForwardLightingRenderFeature.cs
@@ -1303,7 +1290,7 @@ index 3a3e1c6..64d3799 100644
              }
  
 diff --git a/sources/engine/Stride.Rendering/Rendering/RenderSystem.cs b/sources/engine/Stride.Rendering/Rendering/RenderSystem.cs
-index bb2acf7..bb29615 100644
+index 27664ac..ab926bf 100644
 --- a/sources/engine/Stride.Rendering/Rendering/RenderSystem.cs
 +++ b/sources/engine/Stride.Rendering/Rendering/RenderSystem.cs
 @@ -291,8 +291,9 @@ namespace Stride.Rendering
@@ -1317,12 +1304,12 @@ index bb2acf7..bb29615 100644
  
                              // renderNodes[start..end] belongs to the same render feature
                              fixed (SortKey* sortKeysPtr = local.SortKeys)
-@@ -413,103 +414,110 @@ namespace Stride.Rendering
+@@ -422,103 +423,110 @@ namespace Stride.Rendering
              }
              else
              {
--                // Create at most one batch per processor
--                int batchCount = Math.Min(Dispatcher.MaxDegreeOfParallelism, renderNodeCount);
+-                // Create at most one batch per processor, of at least MinRenderNodesPerBatch render nodes
+-                int batchCount = Math.Min(Dispatcher.MaxDegreeOfParallelism, (renderNodeCount + (MinRenderNodesPerBatch - 1)) / MinRenderNodesPerBatch);
 -                int batchSize = (renderNodeCount + (batchCount - 1)) / batchCount;
 -                batchCount = (renderNodeCount + (batchSize - 1)) / batchSize;
 +                // KotH patch: in a method of its own, so the parallel draw's closure is made only here, not
@@ -1334,8 +1321,8 @@ index bb2acf7..bb29615 100644
 -                var commandList = renderDrawContext.CommandList;
 +        private void DrawDeferred(RenderDrawContext renderDrawContext, RenderView renderView, RenderViewStage renderViewStage, System.Collections.Generic.List<RenderNodeFeatureReference> renderNodes, int renderNodeCount, RenderStageDepthAccess stageDepthAccess)
 +        {
-+            // Create at most one batch per processor
-+            int batchCount = Math.Min(Dispatcher.MaxDegreeOfParallelism, renderNodeCount);
++            // Create at most one batch per processor, of at least MinRenderNodesPerBatch render nodes
++            int batchCount = Math.Min(Dispatcher.MaxDegreeOfParallelism, (renderNodeCount + (MinRenderNodesPerBatch - 1)) / MinRenderNodesPerBatch);
 +            int batchSize = (renderNodeCount + (batchCount - 1)) / batchCount;
 +            batchCount = (renderNodeCount + (batchSize - 1)) / batchSize;
  
@@ -1507,7 +1494,7 @@ index bb2acf7..bb29615 100644
  
          /// <summary>
 diff --git a/sources/engine/Stride.Rendering/Rendering/RootEffectRenderFeature.cs b/sources/engine/Stride.Rendering/Rendering/RootEffectRenderFeature.cs
-index 3ad56be..41204f9 100644
+index d7b8946..ad52ade 100644
 --- a/sources/engine/Stride.Rendering/Rendering/RootEffectRenderFeature.cs
 +++ b/sources/engine/Stride.Rendering/Rendering/RootEffectRenderFeature.cs
 @@ -422,6 +422,43 @@ namespace Stride.Rendering
@@ -1596,7 +1583,7 @@ index 3ad56be..41204f9 100644
  
              // Step1: Perform permutations
              PrepareEffectPermutationsImpl(context);
-@@ -709,174 +723,190 @@ namespace Stride.Rendering
+@@ -710,174 +724,190 @@ namespace Stride.Rendering
          }
  
          /// <inheritdoc/>
