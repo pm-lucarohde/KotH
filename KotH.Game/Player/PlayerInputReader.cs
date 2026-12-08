@@ -252,13 +252,15 @@ namespace KotH.Client.Player
         }
 
         /// <summary>
-        /// Per frame instead of Collect while a menu lies over the game: no
-        /// key held, no press, the view stays where it was.
+        /// Per frame instead of Collect while a menu lies over the game or the window is in the background:
+        /// no key held, no press, the view stays; testKeys keeps what a test aid holds (Hold, HoldCrouch).
         /// </summary>
-        public void Rest()
+        public void Rest(bool testKeys = false)
         {
-            move = Vector2.Zero;
-            jumpHeld = sprintHeld = crouchHeld = false;
+            move = testKeys && heldKeys.HasValue ? heldKeys.Value : Vector2.Zero;
+            sprintHeld = testKeys && heldKeys.HasValue && heldSprint;
+            crouchHeld = testKeys && heldCrouch;
+            jumpHeld = false;
         }
 
         /// <summary>Unity's GetAxisRaw with snap: -1, 0 or 1.</summary>

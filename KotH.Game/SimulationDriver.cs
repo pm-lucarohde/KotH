@@ -106,8 +106,10 @@ namespace KotH.Client
             if (focused && !wasFocused)
                 settling = true;
             wasFocused = focused;
-            if (paused || inMenu || typing || !focused)
+            if (paused || inMenu || typing)
                 LocalInput?.Rest();
+            else if (!focused)
+                LocalInput?.Rest(testKeys: true);
             else
                 LocalInput?.Collect(Input, Captured && !settling, (float)Game.UpdateTime.Elapsed.TotalSeconds);
             settling = false;

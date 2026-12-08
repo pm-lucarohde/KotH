@@ -80,7 +80,7 @@ namespace KotH.Probes.Probes
 
                 failures += stalls;
                 Log($"[stairs] == Steps{Risers[f] * 100f:F0} {(sprint ? "Sprint" : "Gehen")}: {runs} runs," +
-                    $" {stalls} stalled -> {(stalls == 0 ? "ok" : "ABWEICHUNG")}");
+                    $" {stalls} stalled -> {(stalls == 0 ? "ok" : "DEVIATION")}");
             }
 
             Log(failures == 0 ? "[stairs] ALL RUNS WITHOUT STALLING" : $"[stairs] {failures} RUNS STALLED");

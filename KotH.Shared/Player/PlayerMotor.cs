@@ -301,12 +301,7 @@ namespace KotH.Shared.Player
 
         /// <summary>A dash from the next tick on: straight down at speed, no steering or jumping,
         /// until the ground. Dash decides when; a knock ends it.</summary>
-        public void StartSlam(float speed)
-        {
-            slamSpeed = UMath.Max(0f, speed);
-            if (slamSpeed > 0f)
-                knock = Vector3.Zero;
-        }
+        public void StartSlam(float speed) => slamSpeed = UMath.Max(0f, speed);
 
         /// <summary>The simulated pose, which the entity only learns in Publish.</summary>
         public Vector3 Position => position;
@@ -619,8 +614,6 @@ namespace KotH.Shared.Player
             Vector3 free = sweep.Clear(world, position, FootOffset, currentHeight,
                                        BodyRadius, SkinWidth, delta, WorldMask);
             position = UMath.Add(position, free);
-            eyePosition = CurrentEyeWorldPosition();
-            bodyCenter = CurrentBodyCenter();
         }
 
         /// <summary>The team chain's pull on the position, swept and sliding along what it meets (Luca:
@@ -839,10 +832,7 @@ namespace KotH.Shared.Player
                 UpdateJumpCut(input.JumpHeld, dt);
 
             if (slam)
-            {
-                knock = Vector3.Zero;
                 velocity = new Vector3(0f, -slamSpeed, 0f);
-            }
             else if (climbing)
                 Climb(input, dt);
             else if (onSteepGround && !jumped)
@@ -1019,7 +1009,6 @@ namespace KotH.Shared.Player
             climbing = false;
             ladder = 0;
             climbWait = RegrabWait;
-            knock = Vector3.Zero;
             velocity = new Vector3(s.Out.X * ClimbJumpOff, UMath.Sqrt(TunedJumpHeight * -2f * Gravity), s.Out.Z * ClimbJumpOff);
             doubleJumpUsed = false;
             jumpWindowOpen = true;
@@ -1349,15 +1338,12 @@ namespace KotH.Shared.Player
         void ClampToSprintSpeed()
         {
             Vector3 flat = new Vector3(velocity.X, 0f, velocity.Z);
-            float speed = UMath.Magnitude(flat);
-            if (speed <= TunedSprint)
+            if (UMath.Magnitude(flat) <= TunedSprint)
                 return;
 
-            float scale = TunedSprint / speed;
-            velocity.X *= scale;
-            velocity.Z *= scale;
-            knock.X *= scale;
-            knock.Z *= scale;
+            flat = UMath.Mul(UMath.Normalized(flat), TunedSprint);
+            velocity.X = flat.X;
+            velocity.Z = flat.Z;
         }
 
         // Called right after the presses, so a tap shorter than a single

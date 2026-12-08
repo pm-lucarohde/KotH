@@ -86,10 +86,7 @@ namespace KotH.Client.Net
                 return;
             // From now at the start, after a map's restart (the ticks begin anew) or a stall.
             if (fed < 0 || newest < fed || newest - fed > Behind)
-            {
                 fed = newest - 1;
-                counter.Resync();
-            }
             bool ended = false;
             while (fed < newest)
             {

@@ -91,7 +91,7 @@ namespace KotH.Probes.Probes
                 Log($"[knockback] == {percent,6:F1} %: distance {f.Distance:F3} m (want {wantDistance:F3}), " +
                     $"height {f.Rise:F3} m (want {wantRise:F3}), direction {f.Angle:F2}°, then {f.After:F1} %" +
                     (f.Off ? ", over the arena's edge (measured in the air)" : "") + " -> " +
-                    (ok ? "ok" : "ABWEICHUNG"));
+                    (ok ? "ok" : "DEVIATION"));
             }
 
             // Running with the knock adds the running speed on; running against it spends the knock
@@ -107,7 +107,7 @@ namespace KotH.Probes.Probes
                     failures++;
                 Log($"[knockback] == 100.0 % ran with the push: " +
                     $"{f.Distance:F3} m in {f.Ticks} ticks (push {shortFlight:F3} + own running {own:F3} = {want:F3}) -> " +
-                    (ok ? "ok" : "ABWEICHUNG"));
+                    (ok ? "ok" : "DEVIATION"));
             }
             {
                 Flight f = Hit(100f, -1f);
@@ -116,7 +116,7 @@ namespace KotH.Probes.Probes
                     failures++;
                 Log($"[knockback] == 100.0 % ran against the push: " +
                     $"{f.Distance:F3} m in {f.Ticks} ticks (below {shortFlight * 0.5f:F3}) -> " +
-                    (ok ? "ok" : "ABWEICHUNG"));
+                    (ok ? "ok" : "DEVIATION"));
             }
             attack.KnockbackHeight = height;
 
@@ -168,7 +168,7 @@ namespace KotH.Probes.Probes
                     $"share {share:F3}: distance {f.Distance:F3} m ({(exact ? "want" : "below")} {want:F3}, " +
                     $"standing{Travel(c.percent, 0f):F3})" +
                     (f.Off ? ", over the arena's edge (measured in the air)" : "") + " -> " +
-                    (ok ? "ok" : "ABWEICHUNG"));
+                    (ok ? "ok" : "DEVIATION"));
             }
 
             // The victim jumps and is hit rising, or falling back: its own
@@ -196,7 +196,7 @@ namespace KotH.Probes.Probes
                     failures++;
                 Log($"[knockback] == 100.0 %, {j.what}: own speed upwards {f.Climb:F3} m/s (carried {own:F3}), " +
                     $"height {f.Rise:F3} m (want {want:F3}, standing {attack.KnockbackHeight:F3}), distance {f.Distance:F3} m" +
-                    (hit ? "" : ", NOT HIT") + " -> " + (ok ? "ok" : "ABWEICHUNG"));
+                    (hit ? "" : ", NOT HIT") + " -> " + (ok ? "ok" : "DEVIATION"));
             }
 
             // Default knock floor (10 %): 0-10 % all receive the 10 % knockback; above 10 % stays unchanged.
@@ -213,7 +213,7 @@ namespace KotH.Probes.Probes
                 if (!ok)
                     failures++;
                 Log($"[knockback] == floor {defaultFloor:F0} % at {percent,4:F1} %: distance {f.Distance:F3} m (want {wantDistance:F3}), " +
-                    $"height {f.Rise:F3} m (want {wantRise:F3}), then {f.After:F1} % -> {(ok ? "ok" : "ABWEICHUNG")}");
+                    $"height {f.Rise:F3} m (want {wantRise:F3}), then {f.After:F1} % -> {(ok ? "ok" : "DEVIATION")}");
             }
 
             Log(failures == 0 ? "[knockback] KNOCKBACK AS SPECIFIED" : $"[knockback] {failures} CASES DIFFER");
@@ -270,7 +270,7 @@ namespace KotH.Probes.Probes
                 : maxSpeedAfter <= speedAtRelease + 1e-4f;
             Log($"[knockback] == {percent,5:F1} % {(fullStop ? "stop then release" : "brake then release")}: " +
                 $"vRelease {speedAtRelease:F3} m/s, maxAfter {maxSpeedAfter:F3} m/s, drift {maxDrift:F3} m, " +
-                $"knockLeft {victim.KnockLeft:F3} -> {(ok ? "ok" : "ABWEICHUNG")}");
+                $"knockLeft {victim.KnockLeft:F3} -> {(ok ? "ok" : "DEVIATION")}");
             return ok ? 0 : 1;
         }
 

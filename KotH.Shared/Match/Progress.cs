@@ -167,9 +167,6 @@ namespace KotH.Shared.Match
             Step(m, score, m.Over && won, connected && (person || Solo) && role != FreeRole.Waiting);
         }
 
-        /// <summary>Re-anchors tick deltas after a stall skip without clearing earned XP or round card.</summary>
-        public void Resync() => seen = false;
-
         /// <summary>Clears per-session tracking when leaving a game so the next session starts clean.</summary>
         public void Reset()
         {

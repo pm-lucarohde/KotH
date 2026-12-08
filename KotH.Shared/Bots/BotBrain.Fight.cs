@@ -384,14 +384,18 @@ namespace KotH.Shared.Bots
             return false;
         }
 
+        float LurkRing => UMath.Max(LurkRange, UMath.Max(match.HalfSize.X, match.HalfSize.Z) + 8f);
+
         // A lurking runner's place: on its own side of the zone, LurkRange out (8 m off a wide zone's edge), on the grid.
+        // Its height guessed from the hill: higher inwards (at most the zone's), lower outwards.
         Vector3 Lurk(Vector3 at)
         {
             Vector3 c = match.Center, off = new Vector3(at.X - c.X, 0f, at.Z - c.Z);
-            float d = UMath.Magnitude(off), range = UMath.Max(LurkRange, UMath.Max(match.HalfSize.X, match.HalfSize.Z) + 8f);
+            float d = UMath.Magnitude(off), range = LurkRing;
             if (d < 1e-3f || d < range + 3f && d > range - 3f)
                 return Feet(at);
-            Vector3 p = new Vector3(c.X + off.X * range / d, Feet(at).Y + (range - d) * 0.5f, c.Z + off.Z * range / d);
+            float y = Feet(at).Y + (d - range) * 0.5f;
+            Vector3 p = new Vector3(c.X + off.X * range / d, d > range ? UMath.Min(y, c.Y) : y, c.Z + off.Z * range / d);
             return nav.Nearest(p, out Vector3 onMesh) ? onMesh : Feet(at);
         }
 

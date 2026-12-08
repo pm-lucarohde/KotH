@@ -84,7 +84,7 @@ namespace KotH.Probes.Probes
 
                 failures += jittered;
                 Log($"[crouchedge] == {flight.name} crouched: {runs} runs, {jittered} jitter -> " +
-                    (jittered == 0 ? "ok" : "ABWEICHUNG"));
+                    (jittered == 0 ? "ok" : "DEVIATION"));
             }
 
             Log(failures == 0 ? "[crouchedge] NO JITTER AT THE STEPS" : $"[crouchedge] {failures} RUNS JITTER");

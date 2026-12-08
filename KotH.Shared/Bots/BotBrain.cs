@@ -254,10 +254,9 @@ namespace KotH.Shared.Bots
                 FightPhase wasPhase = fightPhase;
                 fightPhase = PhaseOf(u, view, self, at);
                 // Up the hill along the own route; inside the zone to the own spot. A target in the zone is
-                // climbed to the same way, except a Free-mode runner lurking outside to shoot a guarding catcher.
+                // climbed to the same way: straight at it the search ends on the floor nearest below it.
                 int ti = intent == BotIntent.Attack ? IndexOf(view, target) : -1;
-                bool freeLurkShot = view.Match.Mode == MatchMode.Free && (FreeRole)me.Role is FreeRole.Runner or FreeRole.Rescuing;
-                bool upToTarget = ti >= 0 && match != null && !freeLurkShot && match.Contains(view.StateAt(ti).Motor.Position);
+                bool upToTarget = ti >= 0 && match != null && match.Contains(view.StateAt(ti).Motor.Position);
                 bool toZone = match != null && (intent != BotIntent.Attack || upToTarget) && intent != BotIntent.Idle && intent != BotIntent.Flee && !match.Contains(at);
                 // Teams: all go the lead's way, chosen from where the lead stands (its route counts on with the NetId).
                 if (toZone && variant < 0)
@@ -499,8 +498,11 @@ namespace KotH.Shared.Bots
                 {
                     // A guarded zone is lurked at and gone for when the catcher is too far to come back in time
                     // or busy with another (Luca's plan: runners get the catcher off the zone).
+                    // Far below the lurking ring it climbs on (the lurking place is only found from near by).
                     float opening = guarded ? Opening(view, self, at) : 0f;
-                    Offer(BotIntent.Capture, 0, inZone ? 0f : !catcherUp || !guarded ? 1.2f : anyCaught ? UMath.Max(0.2f, opening) : UMath.Max(0.05f, opening));
+                    bool below = guarded && Flat(at, match.Center) > LurkRing + 10f;
+                    Offer(BotIntent.Capture, 0, inZone ? 0f : !catcherUp || !guarded ? 1.2f : below ? UMath.Max(0.5f, opening)
+                        : anyCaught ? UMath.Max(0.2f, opening) : UMath.Max(0.05f, opening));
                     lurking = guarded && !inZone;
                     Offer(BotIntent.Idle, 0, lurking ? 0.4f : 0f);
                     Offer(BotIntent.Hold, 0, inZone ? finishing ? 2.6f : catcherIn ? 0.3f : 1.3f : 0f);

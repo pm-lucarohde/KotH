@@ -100,7 +100,7 @@ namespace KotH.Probes.Probes
                     float want = Ref.Angle(Bits(c[1]));
                     float got = UMath.YawOf(rot);
                     yawOk = Same(want, got);
-                    Log($"[rot] YawOf Dummy: Unity {Bits(c[1])} mirrored {want} UMath {got} {(yawOk ? "bitgleich" : "ABWEICHUNG")}");
+                    Log($"[rot] YawOf Dummy: Unity {Bits(c[1])} mirrored {want} UMath {got} {(yawOk ? "bitgleich" : "DEVIATION")}");
                     continue;
                 }
 

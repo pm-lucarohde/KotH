@@ -77,7 +77,7 @@ namespace KotH.Probes.Probes
 
                 failures += sunk;
                 Log($"[rampfoot] == {ramp.name} crouched{(sprint ? " with sprint" : "")}: {runs} runs, " +
-                    $"{sunk} sunk in -> {(sunk == 0 ? "ok" : "ABWEICHUNG")}");
+                    $"{sunk} sunk in -> {(sunk == 0 ? "ok" : "DEVIATION")}");
             }
 
             failures += SideEdges(motor);
@@ -133,7 +133,7 @@ namespace KotH.Probes.Probes
 
                 failures += sunk;
                 Log($"[rampfoot] == {ramp.name} edge {(side < 0 ? "links" : "rechts")}: {runs} runs " +
-                    $"({skipped} starts without hold), {sunk} sunk in -> {(sunk == 0 ? "ok" : "ABWEICHUNG")}");
+                    $"({skipped} starts without hold), {sunk} sunk in -> {(sunk == 0 ? "ok" : "DEVIATION")}");
             }
             return failures;
         }

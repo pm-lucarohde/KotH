@@ -101,22 +101,27 @@ namespace KotH.Client.Rendering
                 return 0;
             var made = new List<Cut>(cuts);
             var vertexData = new Dictionary<Buffer, byte[]>();
-            var stack = new Stack<Entity>(entities);
+            // With the sum of the parents' shifts: only a pure shift keeps the clusters' boxes axis-aligned.
+            var stack = new Stack<(Entity Entity, Vector3 Shift, bool Plain)>();
+            foreach (Entity root in entities)
+                stack.Push((root, Vector3.Zero, true));
             var visited = new HashSet<Mesh>();
             int clusters = 0;
             while (stack.Count > 0)
             {
-                Entity e = stack.Pop();
-                foreach (TransformComponent child in e.Transform.Children)
-                    stack.Push(child.Entity);
-                if (e.Get<ModelComponent>()?.Model is not { } model)
-                    continue;
-                // Clusters are built in local mesh space; skip entities with non-identity transforms.
-                if (e.Transform.Position != Vector3.Zero || e.Transform.Rotation != Quaternion.Identity || e.Transform.Scale != Vector3.One)
+                (Entity e, Vector3 shift, bool plain) = stack.Pop();
+                TransformComponent t = e.Transform;
+                plain &= t.Rotation == Quaternion.Identity && t.Scale == Vector3.One;
+                shift += t.Position;
+                foreach (TransformComponent child in t.Children)
+                    stack.Push((child.Entity, shift, plain));
+                if (!plain || e.Get<ModelComponent>()?.Model is not { } model)
                     continue;
                 foreach (Mesh mesh in model.Meshes)
                     if (visited.Add(mesh) && Big(mesh) && Build(mesh, model, vertexData, services, device) is { } cut)
                     {
+                        for (int k = 0; k < cut.Clusters.Length; k++)
+                            cut.Clusters[k].Centre += shift;
                         made.Add(cut);
                         clusters += cut.Clusters.Length;
                     }

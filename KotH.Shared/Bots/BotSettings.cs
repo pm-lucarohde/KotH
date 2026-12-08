@@ -81,7 +81,7 @@ namespace KotH.Shared.Bots
                 case nameof(ThinkTicks): ThinkTicks = Math.Clamp((int)value, 1, 40); return true;
                 case nameof(AimError): AimError = Math.Clamp((float)value, 0f, 30f); return true;
                 case nameof(BlasterAimError): BlasterAimError = Math.Clamp((float)value, 0f, 30f); return true;
-                case nameof(TurnRate): TurnRate = Math.Clamp((float)value, 30f, 1440f); return true;
+                case nameof(TurnRate): TurnRate = Math.Clamp((float)value, 1f, 180f); return true;
                 case nameof(EngageRange): EngageRange = Math.Clamp((float)value, 1f, 60f); return true;
                 case nameof(BlasterRange): BlasterRange = Math.Clamp((float)value, 2f, 120f); return true;
                 case nameof(Randomness): Randomness = Math.Clamp((float)value, 0f, 5f); return true;

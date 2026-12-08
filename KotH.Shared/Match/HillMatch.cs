@@ -478,19 +478,17 @@ namespace KotH.Shared.Match
                 Hurt(moving);
             if (moving.Count > 0 && state.Phase == MatchPhase.Running && Teamed)
             {
+                leadsBefore.Clear();
+                for (int i = 0; i < bodies.Count; i++)
+                    leadsBefore.Add(LeadOf(bodies[i], bodies));
                 FormTeams(bodies);
-                // If two already-playing lone players got paired with each other, bring the higher NetId alongside.
+                // Two players already in the round put together now: the one behind comes to its new lead.
                 for (int i = 0; i < bodies.Count; i++)
                 {
-                    SimulationBody b = bodies[i];
-                    if (b.Team == 0 || moving.Contains(b) || LeadOf(b, bodies) == b)
+                    SimulationBody b = bodies[i], lead = LeadOf(b, bodies);
+                    if (lead == b || lead == leadsBefore[i] || moving.Contains(b) || moving.Contains(lead))
                         continue;
-                    bool hadMoving = false;
-                    for (int j = 0; j < bodies.Count; j++)
-                        if (bodies[j].Team == b.Team && moving.Contains(bodies[j]))
-                            hadMoving = true;
-                    if (!hadMoving)
-                        moving.Add(b);
+                    moving.Add(b);
                 }
             }
             if (moving.Count > 0 && state.Phase == MatchPhase.Running && state.Mode == MatchMode.Free && state.RoundTicks > 0)
@@ -763,6 +761,7 @@ namespace KotH.Shared.Match
 
         readonly List<SimulationBody> lone = new List<SimulationBody>();
         readonly List<SimulationBody> loneBots = new List<SimulationBody>();
+        readonly List<SimulationBody> leadsBefore = new List<SimulationBody>();
 
         /// <summary>A new round's teams: everyone apart, then teamed afresh.</summary>
         void TeamEveryone(IReadOnlyList<SimulationBody> bodies)
