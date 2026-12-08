@@ -162,7 +162,7 @@ namespace KotH.Client.Match
 
         static List<Vector2> Ellipse(float rx, float rz)
         {
-            int n = Math.Max(24, (int)MathF.Ceiling(MathUtil.TwoPi * Math.Max(rx, rz) / 0.5f));
+            int n = Math.Clamp((int)MathF.Ceiling(MathUtil.TwoPi * Math.Max(rx, rz) / 0.5f), 24, 4096);
             var ring = new List<Vector2>(n);
             for (int i = 0; i < n; i++)
             {

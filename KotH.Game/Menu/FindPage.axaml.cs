@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 using Avalonia.Controls;
+using Avalonia.Threading;
 using KotH.Client.Localization;
 using KotH.Shared.Match;
 using KotH.Client.Steam;
@@ -184,33 +187,61 @@ namespace KotH.Client.Menu
                     : rows.Count == 0 ? "" : Loc.Plural("find.rounds", rows.Count);
         }
 
-        // The guest types the host's address now (invites name none): an IP, or a name that resolves,
-        // else the join would fail deep in the connection after the menu is gone.
-        static bool Reachable(string address)
-        {
-            if (System.Net.IPAddress.TryParse(address, out _))
-                return true;
-            try
-            {
-                return System.Net.Dns.GetHostAddresses(address).Length > 0;
-            }
-            catch (Exception e) when (e is System.Net.Sockets.SocketException or ArgumentException)
-            {
-                return false;
-            }
-        }
+        // The guest types the host's address now (invites name none): an IP, or a name that resolves, else the
+        // join would fail deep in the connection after the menu is gone. A name resolves off the game thread
+        // (a slow resolver froze every frame); the answer comes back through the menu's dispatcher.
+        CancellationTokenSource resolving;
 
         void JoinInvited()
         {
             if (busy && invite.Text.Length == 0)
                 return;
-            if (!Invites.TryParse(invite.Text, out string address, out _, out _) || !Reachable(address))
+            string text = invite.Text.Trim();
+            if (!Invites.TryParse(invite.Text, out string address, out _, out _))
             {
-                Status.Text = Loc.T("find.bad_invite");
-                saysWhy = true;
+                Refuse();
                 return;
             }
-            InviteRequested?.Invoke(invite.Text.Trim());
+            if (System.Net.IPAddress.TryParse(address, out _))
+            {
+                InviteRequested?.Invoke(text);
+                return;
+            }
+            resolving?.Cancel();
+            var cancel = resolving = new CancellationTokenSource(3000);
+            Task<System.Net.IPAddress[]> lookup;
+            try
+            {
+                lookup = System.Net.Dns.GetHostAddressesAsync(address, cancel.Token);
+            }
+            catch (ArgumentException)
+            {
+                Refuse();
+                return;
+            }
+            Status.Text = Loc.F("find.joining", address);
+            saysWhy = true;
+            lookup.ContinueWith(t =>
+            {
+                bool found = t.IsCompletedSuccessfully && t.Result.Length > 0;
+                Dispatcher.UIThread.Post(() =>
+                {
+                    if (resolving != cancel)
+                        return;   // a newer try took over
+                    resolving = null;
+                    cancel.Dispose();
+                    if (!found)
+                        Refuse();
+                    else if (invite.Text.Trim() == text)
+                        InviteRequested?.Invoke(text);
+                });
+            }, TaskScheduler.Default);
+        }
+
+        void Refuse()
+        {
+            Status.Text = Loc.T("find.bad_invite");
+            saysWhy = true;
         }
 
         // A private round asks for its password first; an open one joins at once.

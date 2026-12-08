@@ -131,9 +131,9 @@ namespace KotH.Probes.Probes
                     }
                 }
 
-                failures += sunk;
-                Log($"[rampfoot] == {ramp.name} edge {(side < 0 ? "links" : "rechts")}: {runs} runs " +
-                    $"({skipped} starts without hold), {sunk} sunk in -> {(sunk == 0 ? "ok" : "DEVIATION")}");
+                failures += runs == 0 ? 1 : sunk;   // no run at all proves nothing
+                Log($"[rampfoot] == {ramp.name} edge {(side < 0 ? "left" : "right")}: {runs} runs " +
+                    $"({skipped} starts without hold), {sunk} sunk in -> {(sunk == 0 && runs > 0 ? "ok" : "DEVIATION")}");
             }
             return failures;
         }

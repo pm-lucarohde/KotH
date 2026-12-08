@@ -84,6 +84,15 @@ namespace KotH.MapFormat
                         break;
                     }
             }
+            if (r.Ok)
+                try
+                {
+                    MapManifest.Parse(manifest.ToString());   // the game's own ranges (MapManifest.Check)
+                }
+                catch (FormatException e)
+                {
+                    r.Errors.Add("map.toml: " + e.Message);
+                }
             if (!r.Ok)
                 return r;
             model = MapProps.With(model, manifest);
@@ -109,6 +118,11 @@ namespace KotH.MapFormat
             int solid = collision.TriangleCount;
             if (solid == 0)
                 r.Errors.Add("Nothing is solid: the players would fall forever.");
+            else if (solid > MapLimits.MaxTriangles || collision.Vertices.Length / 3 > MapLimits.MaxVertices ||
+                     collision.Chunks.Count > MapLimits.MaxChunks)
+                r.Errors.Add($"{solid:N0} solid triangles on {collision.Vertices.Length / 3:N0} points in {collision.Chunks.Count:N0} chunks: " +
+                             $"the game loads at most {MapLimits.MaxTriangles:N0}, {MapLimits.MaxVertices:N0} and {MapLimits.MaxChunks:N0}; " +
+                             "simplify or mark decoration Collision None.");
             else if (solid > CollisionWarn)
                 r.Warnings.Add($"{solid:N0} solid triangles: loading and the bots get slow; simplify or mark decoration Collision None.");
 
@@ -160,6 +174,9 @@ namespace KotH.MapFormat
             foreach (MapMesh m in model.Meshes)
                 if (m.Collide != MapCollide.Only)
                     drawn.Meshes.Add(m);
+            CheckDrawn(drawn, r);
+            if (!r.Ok)
+                return r;
 
             Directory.CreateDirectory(folder);
             using (FileStream f = File.Create(Path.Combine(folder, MapPackage.ModelFile)))
@@ -176,6 +193,36 @@ namespace KotH.MapFormat
             r.Vdf = Path.GetFullPath(folder).TrimEnd(Path.DirectorySeparatorChar) + ".workshop.vdf";
             File.WriteAllText(r.Vdf, Vdf(r.Package, changeNote, ReadPublished(r.Vdf)), new UTF8Encoding(false));
             return r;
+        }
+
+        // What the game's glb reader refuses: too many parts, points or indices, textures too big or too many.
+        static void CheckDrawn(MapModel drawn, Result r)
+        {
+            if (drawn.Meshes.Count > MapLimits.MaxNodes)
+                r.Errors.Add($"{drawn.Meshes.Count} drawn parts (props included); the game loads at most {MapLimits.MaxNodes}: join meshes.");
+            long vertices = 0, indices = 0;
+            foreach (MapMesh m in drawn.Meshes)
+            {
+                vertices += m.VertexCount;
+                indices += m.Indices.Length;
+            }
+            if (vertices > MapLimits.MaxVertices || indices > 3L * MapLimits.MaxTriangles)
+                r.Errors.Add($"{vertices:N0} drawn points and {indices / 3:N0} triangles; the game loads at most " +
+                             $"{MapLimits.MaxVertices:N0} and {MapLimits.MaxTriangles:N0}.");
+            long pixels = 0, bytes = 0;
+            for (int i = 0; i < drawn.Textures.Count; i++)
+            {
+                byte[] png = drawn.Textures[i];
+                int width = png.Length >= 24 ? png[16] << 24 | png[17] << 16 | png[18] << 8 | png[19] : 0;
+                int height = png.Length >= 24 ? png[20] << 24 | png[21] << 16 | png[22] << 8 | png[23] : 0;
+                if (width <= 0 || height <= 0 || width > MapLimits.MaxTextureSize || height > MapLimits.MaxTextureSize)
+                    r.Errors.Add($"Texture {i + 1} is {width} × {height}; at most {MapLimits.MaxTextureSize} on a side.");
+                pixels += (long)width * height;
+                bytes += png.Length;
+            }
+            if (drawn.Textures.Count > MapLimits.MaxImages || pixels > MapLimits.MaxPixels || bytes > MapLimits.MaxImageBytes)
+                r.Errors.Add($"{drawn.Textures.Count} textures, {pixels >> 20} M pixels, {bytes >> 20} MB; the game loads at most " +
+                             $"{MapLimits.MaxImages}, {MapLimits.MaxPixels >> 20} M pixels and {MapLimits.MaxImageBytes >> 20} MB.");
         }
 
         // The sky's panorama: a PNG within the game's limits, ideally twice as wide as high (equirectangular).

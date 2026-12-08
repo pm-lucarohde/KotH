@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using KotH.Shared.Match;
+using KotH.Shared.Player;
 using KotH.Shared.Simulation;
 
 namespace KotH.Shared.Net
@@ -57,8 +58,9 @@ namespace KotH.Shared.Net
         /// <summary>Fills a snapshot from bytes, finding each body by its NetId, and
         /// hands the spawn states over. False for bytes of another build, a body this peer
         /// does not have, or values no game makes (a negative tick, an unknown phase or mode,
-        /// a position, velocity or damage that is not finite). SimulationSystem.Restore applies it.</summary>
-        public static bool Read(ReadOnlySpan<byte> data, Func<int, SimulationBody> bodyOf, WorldSnapshot into)
+        /// a float that is not finite, a ladder past ladders, a height no capsule has). Restore applies it.</summary>
+        public static bool Read(ReadOnlySpan<byte> data, Func<int, SimulationBody> bodyOf, WorldSnapshot into,
+                                int ladders = int.MaxValue)
         {
             into.Clear();
             if (data.Length < HeadBytes + MatchBytes ||
@@ -90,7 +92,7 @@ namespace KotH.Shared.Net
 
                 BodyState state = MemoryMarshal.Read<BodyState>(rec[5..]);
                 BodyState spawn = MemoryMarshal.Read<BodyState>(rec[(5 + BodyStateSize)..]);
-                if (!Finite(state) || rec[4] != 0 && !Finite(spawn))
+                if (!Valid(state, body, ladders) || rec[4] != 0 && !Valid(spawn, body, ladders))
                     return false;
                 if (rec[4] != 0)
                     (spawns ??= new List<(SimulationBody, BodyState)>(count)).Add((body, spawn));
@@ -105,11 +107,28 @@ namespace KotH.Shared.Net
             return true;
         }
 
+        // What a motor needs to tick at all: a climber's ladder exists, the body's height makes a capsule.
+        static bool Valid(in BodyState s, SimulationBody body, int ladders)
+        {
+            float h = s.Motor.CurrentHeight, stand = body.Motor?.StandHeight ?? float.MaxValue;
+            return Finite(s) && (!s.Motor.Climbing || (uint)s.Motor.Ladder < (uint)ladders) && h > 0f && h <= 2f * stand;
+        }
+
         static bool Finite(in BodyState s)
-            => Finite(s.Motor.Position) && Finite(s.Motor.Velocity) && Finite(s.Motor.Knock)
-               && Finite(s.Motor.EyePosition) && Finite(s.Motor.BodyCenter)
-               && Finite(s.Motor.Rotation) && float.IsFinite(s.DamagePercent)
+            => Finite(s.Motor) && float.IsFinite(s.DamagePercent)
                && Finite(s.Blaster.Shot0) && Finite(s.Blaster.Shot1) && Finite(s.Blaster.Shot2);
+
+        // Every float of the motor: one NaN a host sends spreads through every later tick.
+        static bool Finite(in MotorState m)
+            => Finite(m.Position) && Finite(m.Rotation) && Finite(m.Velocity) && Finite(m.GroundNormal)
+               && Finite(m.ContactNormal) && Finite(m.Knock) && Finite(m.EyePosition) && Finite(m.PreviousEyePosition)
+               && Finite(m.BodyCenter) && Finite(m.PreviousBodyCenter)
+               && float.IsFinite(m.SlideSpeed) && float.IsFinite(m.SlideCooldownLeft) && float.IsFinite(m.LastStepSpeed)
+               && float.IsFinite(m.CurrentHeight) && float.IsFinite(m.GroundAngle) && float.IsFinite(m.SteepTime)
+               && float.IsFinite(m.KnockbackTime) && float.IsFinite(m.ChainHoldLeft) && float.IsFinite(m.HangJumpWait)
+               && float.IsFinite(m.TimeSinceGroundJump) && float.IsFinite(m.TimeSinceAirPress)
+               && float.IsFinite(m.JumpHeldTime) && float.IsFinite(m.JumpStartY) && float.IsFinite(m.SlamSpeed)
+               && float.IsFinite(m.ClimbWait);
 
         static bool Finite(in KotH.Shared.Combat.BlasterShot s)
             => s.Age <= 0 || Finite(s.Position) && Finite(s.Velocity);

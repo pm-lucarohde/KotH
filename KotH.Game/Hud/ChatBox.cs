@@ -158,7 +158,7 @@ namespace KotH.Client.Hud
             local = new Comms(null, _ => null);
             local.Note("Lobby: Mount Destiny", 0);
             local.Say("anyone up for the summit?", "Luca", Environment.TickCount64);
-            local.Pretend("Bot 2", "ja, gleich oben", Environment.TickCount64);
+            local.Pretend("Bot 2", "be right up", Environment.TickCount64);
             local.Pretend("Bot 3", sample, Environment.TickCount64);
             if (Environment.GetEnvironmentVariable("KOTH_SHOT_CHAT_OPEN") == "0")
                 return;

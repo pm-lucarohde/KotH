@@ -54,7 +54,7 @@ foreach (string name in sounds)
     float[] samples = Seamless(Decode(Path.Combine(source, "ambient.mp3"), 2, null), 2);
     double before = Loudness(samples, 2, true);
     double gain = Write("ambient", samples, 2, AmbientLoud - before);
-    Console.WriteLine($"{"ambient",-10} {Py.F((double)samples.Length / Rate / 2, 2)} s, {Py.F(before, 1),6} LUFS -> {Py.F(before + gain, 1),6}, Schleife");
+    Console.WriteLine($"{"ambient",-10} {Py.F((double)samples.Length / Rate / 2, 2)} s, {Py.F(before, 1),6} LUFS -> {Py.F(before + gain, 1),6}, loop");
 }
 return 0;
 

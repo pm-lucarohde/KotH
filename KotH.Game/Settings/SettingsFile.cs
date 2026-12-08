@@ -49,7 +49,9 @@ namespace KotH.Client.Settings
             try
             {
                 Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path)!);
-                File.WriteAllText(path, Write(settings));
+                // Beside it first, then over it: a crash mid-write must not leave an empty file (all defaults).
+                File.WriteAllText(path + ".new", Write(settings));
+                File.Move(path + ".new", path, overwrite: true);
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {

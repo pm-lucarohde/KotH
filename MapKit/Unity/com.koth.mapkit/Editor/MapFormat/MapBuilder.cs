@@ -61,6 +61,40 @@ namespace KotH.MapFormat
             foreach (MapLava v in manifest.Lava)
                 if (!(v.SizeX > 0 && v.SizeY > 0 && v.SizeZ > 0 && v.WaveSeconds > 0))
                     r.Errors.Add($"Lava at ({v.X:F1}, {v.Y:F1}, {v.Z:F1}): a size above 0 on every axis and a wave time.");
+            foreach (MapMaterial mat in model.Materials)
+                if (Array.IndexOf(MapMaterial.Templates, mat.Template) < 0)
+                    r.Errors.Add($"Material {mat.Name}: unknown template {mat.Template} (Surface, Terrain, Leaves, Water, Lava).");
+            foreach (MapMesh m in model.Meshes)
+            {
+                if (m.Indices.Length % 3 != 0 || m.Positions.Length % 3 != 0)
+                    r.Errors.Add($"{m.Name}: broken triangles.");
+                if (m.Material < 0 || m.Material >= model.Materials.Count)
+                    r.Errors.Add($"{m.Name}: no material.");
+                int verts = m.Positions.Length / 3;
+                for (int i = 0; i < m.Positions.Length; i++)
+                    if (!float.IsFinite(m.Positions[i]) || Math.Abs(m.Positions[i]) > MapCollision.MaxCoord)
+                    {
+                        r.Errors.Add($"{m.Name}: non-finite or out-of-range vertex.");
+                        break;
+                    }
+                for (int i = 0; i < m.Indices.Length; i++)
+                    if ((uint)m.Indices[i] >= (uint)verts)
+                    {
+                        r.Errors.Add($"{m.Name}: index out of range.");
+                        break;
+                    }
+            }
+            if (r.Ok)
+                try
+                {
+                    MapManifest.Parse(manifest.ToString());   // the game's own ranges (MapManifest.Check)
+                }
+                catch (FormatException e)
+                {
+                    r.Errors.Add("map.toml: " + e.Message);
+                }
+            if (!r.Ok)
+                return r;
             model = MapProps.With(model, manifest);
             foreach (MapMesh m in model.Meshes)
                 if (m.Collide == MapCollide.Mesh && m.Material >= 0 && m.Material < model.Materials.Count &&
@@ -84,6 +118,11 @@ namespace KotH.MapFormat
             int solid = collision.TriangleCount;
             if (solid == 0)
                 r.Errors.Add("Nothing is solid: the players would fall forever.");
+            else if (solid > MapLimits.MaxTriangles || collision.Vertices.Length / 3 > MapLimits.MaxVertices ||
+                     collision.Chunks.Count > MapLimits.MaxChunks)
+                r.Errors.Add($"{solid:N0} solid triangles on {collision.Vertices.Length / 3:N0} points in {collision.Chunks.Count:N0} chunks: " +
+                             $"the game loads at most {MapLimits.MaxTriangles:N0}, {MapLimits.MaxVertices:N0} and {MapLimits.MaxChunks:N0}; " +
+                             "simplify or mark decoration Collision None.");
             else if (solid > CollisionWarn)
                 r.Warnings.Add($"{solid:N0} solid triangles: loading and the bots get slow; simplify or mark decoration Collision None.");
 
@@ -110,17 +149,6 @@ namespace KotH.MapFormat
             for (int k = 0; k < 3 && model.Meshes.Count > 0; k++)
                 if (max[k] - min[k] > MaxExtent)
                     r.Errors.Add($"The map is {max[k] - min[k]:F0} m along {"XYZ"[k]}; at most {MaxExtent:F0} m fit the light.");
-
-            foreach (MapMesh m in model.Meshes)
-            {
-                if (m.Indices.Length % 3 != 0 || m.Positions.Length % 3 != 0)
-                    r.Errors.Add($"{m.Name}: broken triangles.");
-                if (m.Material < 0 || m.Material >= model.Materials.Count)
-                    r.Errors.Add($"{m.Name}: no material.");
-            }
-            foreach (MapMaterial mat in model.Materials)
-                if (Array.IndexOf(MapMaterial.Templates, mat.Template) < 0)
-                    r.Errors.Add($"Material {mat.Name}: unknown template {mat.Template} (Surface, Terrain, Leaves, Water, Lava).");
             if (!r.Ok)
                 return r;
 
@@ -146,6 +174,9 @@ namespace KotH.MapFormat
             foreach (MapMesh m in model.Meshes)
                 if (m.Collide != MapCollide.Only)
                     drawn.Meshes.Add(m);
+            CheckDrawn(drawn, r);
+            if (!r.Ok)
+                return r;
 
             Directory.CreateDirectory(folder);
             using (FileStream f = File.Create(Path.Combine(folder, MapPackage.ModelFile)))
@@ -162,6 +193,36 @@ namespace KotH.MapFormat
             r.Vdf = Path.GetFullPath(folder).TrimEnd(Path.DirectorySeparatorChar) + ".workshop.vdf";
             File.WriteAllText(r.Vdf, Vdf(r.Package, changeNote, ReadPublished(r.Vdf)), new UTF8Encoding(false));
             return r;
+        }
+
+        // What the game's glb reader refuses: too many parts, points or indices, textures too big or too many.
+        static void CheckDrawn(MapModel drawn, Result r)
+        {
+            if (drawn.Meshes.Count > MapLimits.MaxNodes)
+                r.Errors.Add($"{drawn.Meshes.Count} drawn parts (props included); the game loads at most {MapLimits.MaxNodes}: join meshes.");
+            long vertices = 0, indices = 0;
+            foreach (MapMesh m in drawn.Meshes)
+            {
+                vertices += m.VertexCount;
+                indices += m.Indices.Length;
+            }
+            if (vertices > MapLimits.MaxVertices || indices > 3L * MapLimits.MaxTriangles)
+                r.Errors.Add($"{vertices:N0} drawn points and {indices / 3:N0} triangles; the game loads at most " +
+                             $"{MapLimits.MaxVertices:N0} and {MapLimits.MaxTriangles:N0}.");
+            long pixels = 0, bytes = 0;
+            for (int i = 0; i < drawn.Textures.Count; i++)
+            {
+                byte[] png = drawn.Textures[i];
+                int width = png.Length >= 24 ? png[16] << 24 | png[17] << 16 | png[18] << 8 | png[19] : 0;
+                int height = png.Length >= 24 ? png[20] << 24 | png[21] << 16 | png[22] << 8 | png[23] : 0;
+                if (width <= 0 || height <= 0 || width > MapLimits.MaxTextureSize || height > MapLimits.MaxTextureSize)
+                    r.Errors.Add($"Texture {i + 1} is {width} × {height}; at most {MapLimits.MaxTextureSize} on a side.");
+                pixels += (long)width * height;
+                bytes += png.Length;
+            }
+            if (drawn.Textures.Count > MapLimits.MaxImages || pixels > MapLimits.MaxPixels || bytes > MapLimits.MaxImageBytes)
+                r.Errors.Add($"{drawn.Textures.Count} textures, {pixels >> 20} M pixels, {bytes >> 20} MB; the game loads at most " +
+                             $"{MapLimits.MaxImages}, {MapLimits.MaxPixels >> 20} M pixels and {MapLimits.MaxImageBytes >> 20} MB.");
         }
 
         // The sky's panorama: a PNG within the game's limits, ideally twice as wide as high (equirectangular).

@@ -14,8 +14,8 @@ namespace KotH.Client.CustomMaps
     public static class MapGlbReader
     {
         // Caps against crafted Workshop GLBs: image count/pixels/bytes, nodes, vertices and indices.
-        const int MaxImages = 64, MaxNodes = 2048;
-        const long MaxPixels = 3L * 4096 * 4096, MaxImageBytes = 64L * 1024 * 1024;
+        const int MaxImages = MapLimits.MaxImages, MaxNodes = MapLimits.MaxNodes;
+        const long MaxPixels = MapLimits.MaxPixels, MaxImageBytes = MapLimits.MaxImageBytes;
         const long MaxTotalVertices = MapCollision.MaxVertices, MaxTotalIndices = (long)MapCollision.MaxTriangles * 3;
 
         public static MapModel Read(string path)

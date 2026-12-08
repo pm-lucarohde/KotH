@@ -35,7 +35,7 @@ foreach (string fn in Directory.GetFiles(newdir).Select(Path.GetFileName).Order(
         if (!refsets.TryGetValue(k, out var known))
         {
             changed++;
-            report.Add($"NEU      {fn} {k}");
+            report.Add($"NEW      {fn} {k}");
         }
         else if (known.Contains(v))
         {

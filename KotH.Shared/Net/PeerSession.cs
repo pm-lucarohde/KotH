@@ -638,7 +638,7 @@ namespace KotH.Shared.Net
         /// </summary>
         public bool LoadState(ReadOnlySpan<byte> state)
         {
-            if (!StateCodec.Read(state, BodyOf, decoded))
+            if (!StateCodec.Read(state, BodyOf, decoded, sim.World.Ladders.Count))
                 return false;
             sim.Restore(decoded);
 

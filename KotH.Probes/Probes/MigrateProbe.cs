@@ -12,13 +12,14 @@ namespace KotH.Probes.Probes
 {
     /// <summary>A host change over the in-memory network: a host with two bots and two players; at 8 s
     /// the host is gone, player A takes the game over from its newest final state (bots included) and B
-    /// says hello to A as who it was. Then every final state A and B report must agree, the bots go on,
-    /// the old host's body leaves after the wait, and a peer claiming a NetId it never had joins anew.</summary>
+    /// says hello to A as who it was. Then final states agree, the bots go on, the old host's body leaves,
+    /// a false NetId claim joins anew, and a restart on the new host goes on for A and B.</summary>
     public sealed class MigrateProbe : Probe
     {
         protected override string Tag => "migrate";
 
-        const double FrameMs = 8.0, HostDiesMs = 8000.0, NoticeMs = 1500.0, ImpostorMs = 12000.0, EndMs = 34000.0;
+        const double FrameMs = 8.0, HostDiesMs = 8000.0, NoticeMs = 1500.0, ImpostorMs = 12000.0, EndMs = 34000.0,
+            RestartMs = 12000.0;
         const int Seed = 20261104;
 
         sealed class Peer
@@ -26,6 +27,7 @@ namespace KotH.Probes.Probes
             public string Name;
             public HeadlessWorld World;
             public PeerSession Session;
+            public INetTransport Transport;
             public int Turn;
             public readonly Dictionary<int, ulong> Hashes = new Dictionary<int, ulong>();
         }
@@ -95,6 +97,7 @@ namespace KotH.Probes.Probes
                     var end = net.CreateEndpoint();
                     net.Connect(nextHostEnd, end, 35.0, 6.0, 0.03);
                     b.Session = new PeerSession(b.Session, end, founder: false, net.Now);
+                    b.Transport = end;
                     Hash(b);
                 }
                 if (impostor == null && net.Now >= ImpostorMs)
@@ -137,9 +140,41 @@ namespace KotH.Probes.Probes
                   $"a false claim joins as a new player ({impostor.Session.LocalNetId})");
             Check(next.Desyncs == 0, $"{next.Desyncs} desyncs");
 
+            // Then the new host restarts (the next round): its own peer must get the new timeline's
+            // records, though the takeover set where it stood (AckFloor) on the old one.
+            var gone = new List<HeadlessWorld>();
+            next.Began += () =>
+            {
+                Renew(a, next.LocalTransport, founder: true, gone);
+                next.AttachFounder(a.Session);
+                BotDirector again = BotDirector.Create(a.World.Builder, a.World.Simulation, a.Session, Seed);
+                next.Bots = again;
+                a.Session.KnownInputs = again;
+                foreach (int id in next.BotIds)
+                    again.Add(id);
+            };
+            next.Restart(Maps.Test, next.Stage);
+            next.FounderReady();
+            var rejoined = new HashSet<Peer>();
+            for (double end = net.Now + RestartMs; net.Now < end; net.Now += FrameMs)
+            {
+                foreach (Peer p in peers)
+                    if (p != a && p.Session.RestartTo != null && rejoined.Add(p))
+                        Renew(p, p.Transport, founder: false, gone);
+                next.Update(net.Now);
+                foreach (Peer p in peers)
+                    p.Session.Update(net.Now);
+                ((BotDirector)next.Bots).Pump(1.0);
+            }
+            Check(a.Session.Joined && a.Session.ConfirmedTick > 100,
+                  $"after a restart the new host's own peer goes on (confirmed tick {a.Session.ConfirmedTick})");
+            Check(b.Session.Joined && b.Session.ConfirmedTick > 100, $"B joins the restarted game (confirmed tick {b.Session.ConfirmedTick})");
+
             bots.Dispose();
             foreach (Peer p in new[] { founder, a, b, impostor })
                 p.World.Dispose();
+            foreach (HeadlessWorld w in gone)
+                w.Dispose();
             Log(failures == 0 ? "[migrate] PASSED" : $"[migrate] {failures} errors");
             return failures == 0 ? 0 : 1;
         }
@@ -148,13 +183,8 @@ namespace KotH.Probes.Probes
 
         Peer Make(string name, INetTransport transport, bool founder, int resumeAs = 0)
         {
-            var world = new HeadlessWorld();
-            world.LoadArena(Maps.Test);
-            NetWorld.SpawnDummies(world.Builder);
-            world.StartMatch();
-            world.Simulation.Deactivate();
-            var p = new Peer { Name = name, World = world };
-            p.Session = new PeerSession(new HeadlessNetWorld(world), transport, () => Walk(p), name, founder, net.Now, join: resumeAs == 0);
+            var p = new Peer { Name = name, World = Arena(), Transport = transport };
+            p.Session = new PeerSession(new HeadlessNetWorld(p.World), transport, () => Walk(p), name, founder, net.Now, join: resumeAs == 0);
             if (resumeAs != 0)
             {
                 p.Session.ResumeNetId = resumeAs;
@@ -162,6 +192,24 @@ namespace KotH.Probes.Probes
             }
             Hash(p);
             return p;
+        }
+
+        static HeadlessWorld Arena()
+        {
+            var world = new HeadlessWorld();
+            world.LoadArena(Maps.Test);
+            NetWorld.SpawnDummies(world.Builder);
+            world.StartMatch();
+            world.Simulation.Deactivate();
+            return world;
+        }
+
+        // A restart, as NetClient follows it: the map loaded afresh and a new session on the same link.
+        void Renew(Peer p, INetTransport transport, bool founder, List<HeadlessWorld> gone)
+        {
+            gone.Add(p.World);
+            p.World = Arena();
+            p.Session = new PeerSession(new HeadlessNetWorld(p.World), transport, () => Walk(p), p.Name, founder, net.Now);
         }
 
         static void Hash(Peer p) => p.Session.Checksum += (tick, hash) => p.Hashes[tick] = hash;

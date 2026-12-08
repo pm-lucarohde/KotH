@@ -161,9 +161,9 @@ namespace KotH.MapFormat
                     case 't': sb.Append('\t'); break;
                     case 'r': sb.Append('\r'); break;
                     case 'u':
-                        if (i + 4 >= v.Length)
-                            throw new FormatException("short \\u escape");
-                        sb.Append((char)Convert.ToInt32(v.Substring(i + 1, 4), 16));
+                        if (i + 4 >= v.Length || !int.TryParse(v.AsSpan(i + 1, 4), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out int cp))
+                            throw new FormatException("bad \\u escape");
+                        sb.Append((char)cp);
                         i += 4;
                         break;
                     default: sb.Append(v[i]); break;

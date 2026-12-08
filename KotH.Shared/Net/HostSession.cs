@@ -75,7 +75,7 @@ namespace KotH.Shared.Net
                 JoinTick = -1;
                 LeaveTick = int.MaxValue;
                 FirstInputTick = int.MaxValue;
-                NewestInput = AckConfirmed = SentThrough = -1;
+                NewestInput = AckConfirmed = SentThrough = AckFloor = -1;
                 Last = default;
                 Inputs.Clear();
                 Leads.Clear();
@@ -522,6 +522,7 @@ namespace KotH.Shared.Net
                     nonces.Remove(e.Peer);
                     wrongProofs.Remove(e.Peer);
                     asked.Remove(e.Peer);
+                    ForgetHashes(e.Peer);
                     break;
                 case TransportEventKind.Data when e.Length > 0:
                     try
@@ -1068,7 +1069,7 @@ namespace KotH.Shared.Net
                 w.Byte((byte)MsgType.Repair);
                 WriteState(ref w, false, tick);
                 Send(c.Peer, reliable: true);
-                c.AckConfirmed = tick - 1;
+                c.AckConfirmed = c.SentThrough = tick - 1;   // as the stall repair: the records after it go out at once
             }
 
             foreach ((int, int) key in done)
@@ -1076,6 +1077,18 @@ namespace KotH.Shared.Net
         }
 
         readonly List<(int, int)> checked_ = new List<(int, int)>(); // CompareChecksums' reused list
+
+        // A gone peer's checksums: UDP hands its number to the next one, who must not inherit them.
+        void ForgetHashes(int peer)
+        {
+            checked_.Clear();
+            foreach ((int Peer, int Tick) key in peerHashes.Keys)
+                if (key.Peer == peer)
+                    checked_.Add(key);
+            foreach ((int, int) key in checked_)
+                peerHashes.Remove(key);
+            checked_.Clear();
+        }
 
         /// <summary>Final ticks and the clock feedback to every peer: whenever new ticks
         /// are final, when an acknowledgement is overdue, else every 50 ms as a

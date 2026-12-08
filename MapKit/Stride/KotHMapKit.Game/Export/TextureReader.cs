@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using KotH.MapFormat;
 using Stride.Core.IO;
 using Stride.Core.Serialization;
 using Stride.Core.Serialization.Contents;
@@ -12,7 +13,7 @@ namespace KotH.MapKit
     /// formats of Game Studio's "Fast" quality (BC1-BC3) decoded here; others ask for Compress off.</summary>
     public static class TextureReader
     {
-        public const int MaxSize = 4096;
+        public const int MaxSize = MapLimits.MaxTextureSize;
 
         /// <summary>The compiled texture's image: content chunk header, a "streamed" flag (kit textures
         /// are not streamable), then the image in Stride's own format.</summary>

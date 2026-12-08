@@ -4,6 +4,7 @@
 #   Tools/release.sh [linux|windows ...]   (default: linux; build first with Tools/publish_aot.sh)
 set -e
 cd "$(dirname "$0")/.."
+MapKit/Unity/sync.sh --check   # the Unity kit ships its own copy of KotH.MapFormat
 commit=$(git rev-parse --short HEAD)$(git diff --quiet HEAD -- . ':!Bin' || echo -dirty)
 for t in ${*:-linux}; do
   case $t in

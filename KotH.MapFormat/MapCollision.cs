@@ -107,9 +107,8 @@ namespace KotH.MapFormat
             Zlib.Write(stream, raw.GetBuffer(), (int)raw.Length);
         }
 
-        // What a map may hold in all, about ten times the largest built-in one (Volcano: 171k vertices,
-        // 269k triangles, 2912 chunks): at most ~72 MB however small the packed file.
-        public const int MaxVertices = 2_000_000, MaxTriangles = 4_000_000, MaxChunks = 65_536;
+        // What a map may hold in all (MapLimits).
+        public const int MaxVertices = MapLimits.MaxVertices, MaxTriangles = MapLimits.MaxTriangles, MaxChunks = MapLimits.MaxChunks;
 
         /// <summary>Reads a KTRN stream; every index is checked, a broken or too big file is an error.</summary>
         public static MapCollision Read(Stream stream)

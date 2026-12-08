@@ -12,7 +12,7 @@ namespace KotH.Client.CustomMaps
     /// colour. At most 4096² each; anything else is an InvalidDataException.</summary>
     public static class MapTextures
     {
-        public const int MaxSize = 4096;
+        public const int MaxSize = KotH.MapFormat.MapLimits.MaxTextureSize;
         static readonly byte[] Signature = { 137, 80, 78, 71, 13, 10, 26, 10 };
 
         public static Texture Create(GraphicsDevice device, byte[] png, bool srgb)

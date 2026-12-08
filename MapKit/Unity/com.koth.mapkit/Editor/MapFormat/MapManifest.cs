@@ -282,9 +282,35 @@ namespace KotH.MapFormat
                 throw new FormatException("zone corners: at most 256 pairs");
             if (Title.Length > 128 || Author.Length > 128 || Description.Length > 4000)
                 throw new FormatException("title and author at most 128 characters, description at most 4000");
-            if (Zone.WinPoints < 1 || Zone.CaptureSeconds < 0 || Zone.TimeLimitMinutes < 0)
-                throw new FormatException("zone: win_points at least 1, capture_seconds and time_limit_minutes not negative");
+            if (Zone.WinPoints < 1 || Zone.CaptureSeconds < 0 || !(Zone.TimeLimitMinutes > 0f && Zone.TimeLimitMinutes <= 1440f))
+                throw new FormatException("zone: win_points at least 1, capture_seconds not negative, time_limit_minutes above 0 (at most 1440)");
+
+            // Sizes a map that fits the light's cube has: a huge zone, pad or bounce only stalls or flings the guests.
+            MapZone z = Zone;
+            if (!(Within(z.SizeX) && Within(z.SizeY) && Within(z.SizeZ)) || z.RingInner > Big || z.RingOuter > Big)
+                throw new FormatException($"zone: size above 0 and at most {Big} m on every axis, rings at most {Big} m");
+            double outline = 0;
+            for (int i = 0; i + 1 < z.Corners.Length; i += 2)
+            {
+                int j = (i + 2) % z.Corners.Length;
+                outline += Math.Sqrt(Math.Pow(z.Corners[j] - z.Corners[i], 2) + Math.Pow(z.Corners[j + 1] - z.Corners[i + 1], 2));
+            }
+            if (outline > 8 * Big)
+                throw new FormatException($"zone corners: an outline at most {8 * Big} m long");
+            foreach (MapLadder l in Ladders)
+                if (!(l.Width > 0f && l.Width <= 64f && Within(l.Height)))
+                    throw new FormatException($"ladder: width above 0 and at most 64 m, height at most {Big} m");
+            foreach (MapTrampoline t in Trampolines)
+                if (!(t.Diameter > 0f && t.Diameter <= 64f && t.Height > 0f && t.Height <= 16f && t.Bounce >= 0f && t.Bounce <= 4f))
+                    throw new FormatException("trampoline: diameter at most 64 m, height at most 16 m, bounce 0 to 4");
+            foreach (MapLava v in Lava)
+                if (!(Within(v.SizeX) && Within(v.SizeY) && Within(v.SizeZ)))
+                    throw new FormatException($"lava: size above 0 and at most {Big} m on every axis");
         }
+
+        const float Big = 512f;
+
+        static bool Within(float size) => size > 0f && size <= Big;
 
         public static bool ValidName(string name)
         {

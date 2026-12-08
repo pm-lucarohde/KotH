@@ -39,7 +39,7 @@ namespace KotH.Shared.Net
                 File.WriteAllText(temp, text.ToString());
                 File.Move(temp, Path, overwrite: true);
             }
-            catch (IOException e)
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
                 Console.WriteLine($"[net] known hosts not saved: {e.Message}");
             }

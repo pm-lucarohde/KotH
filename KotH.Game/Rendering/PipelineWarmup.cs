@@ -63,12 +63,15 @@ namespace KotH.Client.Rendering
         static Thread worker;
         static volatile bool stopping;
 
-        /// <summary>Stops the background warmup thread before Vulkan pipeline cache / device teardown.</summary>
-        public static void Stop()
+        /// <summary>Stops the background warmup thread before Vulkan pipeline cache / device teardown. False if
+        /// it is still in the driver after 10 s (one pipeline takes well under one): then the cache must stay.</summary>
+        public static bool Stop()
         {
             stopping = true;
-            worker?.Join(2000);
+            if (worker != null && !worker.Join(10_000))
+                return false;
             worker = null;
+            return true;
         }
 
         /// <summary>Once the device and the effect system are there: reads the file and warms on a background thread.</summary>
@@ -153,7 +156,9 @@ namespace KotH.Client.Rendering
                     };
             }
             // Made outside the device's cache (its key holds this signature, nobody else's) and dropped again:
-            // what stays is the driver's compiled pipeline in the pipeline cache.
+            // what stays is the driver's compiled pipeline in the pipeline cache. Not once the game is closing.
+            if (stopping)
+                return false;
             using PipelineState state = Make(device, description);
             return true;
         }

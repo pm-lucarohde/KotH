@@ -49,7 +49,7 @@
   <Target Name="KotHUseLldLink" BeforeTargets="LinkNative"
           Condition="'$(OS)' != 'Windows_NT' and $(RuntimeIdentifier.StartsWith('win'))">
     <Error Condition="!Exists('$(XWinRoot)/crt/lib/x86_64')"
-           Text="Windows-Bibliotheken fehlen in $(XWinRoot): einmal xwin --accept-license splat --output $(XWinRoot)" />
+           Text="Windows libraries missing in $(XWinRoot): run once xwin --accept-license splat --output $(XWinRoot)" />
     <!-- The runtime asks for Synchronization.lib; xwin spells it in lower and upper case only. -->
     <Exec Condition="!Exists('$(XWinRoot)/sdk/lib/um/x86_64/Synchronization.lib')"
           Command="ln -s synchronization.lib &quot;$(XWinRoot)/sdk/lib/um/x86_64/Synchronization.lib&quot;" />

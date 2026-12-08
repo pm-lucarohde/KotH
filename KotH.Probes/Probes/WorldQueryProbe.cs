@@ -223,8 +223,7 @@ namespace KotH.Probes.Probes
             }
 
             FromBelow(q, mask, hits);
-            Report();
-            Exit(0);
+            Exit(Report() == 0 ? 0 : 1);
         }
 
         /// <summary>The ground is one-sided, and Unity never reported back faces of a
@@ -347,8 +346,11 @@ namespace KotH.Probes.Probes
             return $"p50 {Q(0.5f):G4} p99 {Q(0.99f):G4} max {v[v.Count - 1]:G4}";
         }
 
-        void Report()
+        // Fails a kind whose hits differ from PhysX at all, or whose distances or normals drift past
+        // today's (08.12.2026: every hit set the same, distance max 0.74 mm, normal p99 0.04°).
+        int Report()
         {
+            int failed = 0;
             foreach (var kv in stats)
             {
                 Stat s = kv.Value;
@@ -356,7 +358,16 @@ namespace KotH.Probes.Probes
                     + $"distance {Quantiles(s.DistDiff)} m, normal {Quantiles(s.NormalDiff)} °");
                 foreach (string w in s.Worst)
                     Log("[wq]    " + w);
+                float far = s.DistDiff.Count > 0 ? s.DistDiff[^1] : 0f;
+                float turned = s.NormalDiff.Count > 0 ? s.NormalDiff[Math.Min(s.NormalDiff.Count - 1, (int)(0.99f * s.NormalDiff.Count))] : 0f;
+                if (s.Agree < s.Cases || s.HitSetDiffers > 0 || far > 0.002f || turned > 0.1f)
+                {
+                    failed++;
+                    Log($"[wq] ERROR {kv.Key}: beyond the reference");
+                }
             }
+            Log(failed == 0 ? "[wq] PASSED" : $"[wq] {failed} kinds beyond the reference");
+            return failed;
         }
     }
 }

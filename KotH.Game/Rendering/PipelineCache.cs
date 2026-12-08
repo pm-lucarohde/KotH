@@ -243,11 +243,12 @@ namespace KotH.Client.Rendering
         /// <summary>At exit, before the device goes: stops warmup, saves, then destroys the cache.</summary>
         public static void Shutdown()
         {
-            PipelineWarmup.Stop();
+            bool stopped = PipelineWarmup.Stop();
             Save(now: true);
             lock (saving)
             {
-                if (cache.Handle == 0)
+                // A warmup stuck in the driver still uses the cache: leave it to the process's end.
+                if (cache.Handle == 0 || !stopped)
                     return;
                 api.vkDestroyPipelineCache(device, cache, null);
                 cache = default;

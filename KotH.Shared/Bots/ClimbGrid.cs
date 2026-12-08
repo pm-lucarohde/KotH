@@ -240,12 +240,17 @@ namespace KotH.Shared.Bots
                 => Col != o.Col ? Col.CompareTo(o.Col) : Y != o.Y ? o.Y.CompareTo(Y) : o.Ny.CompareTo(Ny);
         }
 
-        // Every triangle drawn into the columns whose centre it covers, seen from above.
+        // Every triangle drawn into the columns whose centre it covers, seen from above. A budget of cells
+        // visited bounds a hostile collision (huge overlapping triangles) to a coarse grid instead of
+        // gigabytes; it cuts off in triangle order, so host and heir still agree.
         void Rasterize(List<Triangle> tris, float flat)
         {
             var hits = new List<Hit>();
+            long budget = 16L * Columns + 4_000_000;
             foreach (Triangle t in tris)
             {
+                if (budget <= 0)
+                    break;
                 Vector3 n = UMath.Cross(UMath.Sub(t.B, t.A), UMath.Sub(t.C, t.A));
                 float length = UMath.Magnitude(n);
                 if (length < 1e-9f || UMath.Abs(n.Y) < 0.02f * length)
@@ -256,6 +261,9 @@ namespace KotH.Shared.Bots
                 int ix1 = Math.Min(nx - 1, (int)MathF.Floor((UMath.Max(t.A.X, UMath.Max(t.B.X, t.C.X)) - x0) / cell - 0.5f));
                 int iz0 = Math.Max(0, (int)MathF.Ceiling((UMath.Min(t.A.Z, UMath.Min(t.B.Z, t.C.Z)) - z0) / cell - 0.5f));
                 int iz1 = Math.Min(nz - 1, (int)MathF.Floor((UMath.Max(t.A.Z, UMath.Max(t.B.Z, t.C.Z)) - z0) / cell - 0.5f));
+                budget -= (long)Math.Max(0, iz1 - iz0 + 1) * Math.Max(0, ix1 - ix0 + 1);
+                if (budget < 0)
+                    break;
                 for (int iz = iz0; iz <= iz1; iz++)
                     for (int ix = ix0; ix <= ix1; ix++)
                     {

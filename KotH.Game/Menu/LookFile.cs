@@ -44,7 +44,8 @@ namespace KotH.Client.Menu
             try
             {
                 Directory.CreateDirectory(System.IO.Path.GetDirectoryName(Path)!);
-                File.WriteAllText(Path, text.ToString());
+                File.WriteAllText(Path + ".new", text.ToString());   // then over it, as SettingsFile does
+                File.Move(Path + ".new", Path, overwrite: true);
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {

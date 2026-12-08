@@ -103,6 +103,10 @@ namespace KotH.Client.Audio
                     capture.Stop();
                     talking = false;
                 }
+                // No own body (loading): nobody is placed, so nobody is heard; no half packet waits for the next talk.
+                packetFrames = 0;
+                foreach (Speaker s in speakers.Values)
+                    s.Instance.Volume = 0f;
                 speaking.Clear();
                 State = comms == null && Held() ? Mic.NoRound : Mic.Off;
                 return;
@@ -189,9 +193,10 @@ namespace KotH.Client.Audio
             if (comms == null)
                 return;
             Vector3 own = camera.Motor.Position;
-            foreach (ulong member in comms.Members)
-                if (Body(comms.NetIdOf(member)) is { } body && Vector3.Distance(body.Position, own) <= SendWithin)
-                    comms.Mesh.SendVoice(member, data);
+            IReadOnlyList<ulong> members = comms.Members;   // by index: foreach over the interface boxes
+            for (int i = 0; i < members.Count; i++)
+                if (Body(comms.NetIdOf(members[i])) is { } body && Vector3.Distance(body.Position, own) <= SendWithin)
+                    comms.Mesh.SendVoice(members[i], data);
         }
 
         PlayerMotor Body(int netId) => netId != 0 ? net?.Session.BodyOf(netId)?.Motor : null;
@@ -285,7 +290,8 @@ namespace KotH.Client.Audio
                     gone.Add(member);
                     continue;
                 }
-                // Speakers created while alt-tabbed (AudioEngineState.Paused) need Play() once audio resumes.
+                // Stride 4.4.3 defers a Play issued while alt-tabbed (Paused) itself; this stays as the guard
+                // for an instance that is not playing once audio runs.
                 if (Audio.AudioEngine?.State == AudioEngineState.Running && s.Instance.PlayState != Stride.Media.PlayState.Playing)
                     s.Instance.Play();
                 s.NetId = member == Loopback ? 0 : comms.NetIdOf(member);

@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using KotH.MapFormat;
 using KotH.Probes.Harness;
 using KotH.Shared.Hosting;
@@ -143,7 +144,7 @@ namespace KotH.Probes.Probes
             Try("M2 state with NaN", () =>
             {
                 if (sampleState == null || BinaryPrimitives.ReadInt32LittleEndian(sampleState.AsSpan(12)) == 0)
-                    return (false, "no body in the founder's state to poison");
+                    throw new InvalidOperationException("no body in the founder's state to poison: the case cannot run");
                 byte[] bad = (byte[])sampleState.Clone();
                 int at = StateCodec.HeadBytes + StateCodec.MatchBytes + 5;
                 for (int i = 0; i < 12; i += 4)
@@ -152,10 +153,28 @@ namespace KotH.Probes.Probes
                 return (read, read ? "a state with NaN in a body's first floats is accepted" : "rejected");
             });
 
+            Try("M2 state with NaN deep in the motor", () =>
+            {
+                byte[] bad = FirstBody(sampleState, (ref BodyState s) => s.Motor.CurrentHeight = float.NaN);
+                if (bad == null)
+                    throw new InvalidOperationException("no body in the founder's state to poison: the case cannot run");
+                bool read = StateCodec.Read(bad, founder.BodyOf, new WorldSnapshot());
+                return (read, read ? "a NaN body height is accepted" : "rejected");
+            });
+
+            Try("M2 state with a climber on a missing ladder", () =>
+            {
+                byte[] bad = FirstBody(sampleState, (ref BodyState s) => { s.Motor.Climbing = true; s.Motor.Ladder = 999; });
+                if (bad == null)
+                    throw new InvalidOperationException("no body in the founder's state to poison: the case cannot run");
+                bool loaded = founder.LoadState(bad);
+                return (loaded, loaded ? "ladder 999 is loaded: the next tick indexes past the ladders, a peer crash" : "rejected");
+            });
+
             Try("M2 state with unknown enums", () =>
             {
                 if (sampleState == null)
-                    return (false, "no state");
+                    throw new InvalidOperationException("no state from the founder: the case cannot run");
                 byte[] bad = (byte[])sampleState.Clone();
                 bad[StateCodec.HeadBytes + 4] = 250;    // phase
                 bad[StateCodec.HeadBytes + 26] = 250;   // mode
@@ -166,7 +185,9 @@ namespace KotH.Probes.Probes
 
             Try("M2 state count overflow", () =>
             {
-                (byte[] bad, int count) = sampleState != null ? Overflowing(sampleState) : (null, 0);
+                if (sampleState == null)
+                    throw new InvalidOperationException("no state from the founder: the case cannot run");
+                (byte[] bad, int count) = Overflowing(sampleState);
                 if (bad == null)
                     return (false, "no overflowing count for this BodyState size");
                 try
@@ -195,7 +216,7 @@ namespace KotH.Probes.Probes
             Try("M2 state with a negative tick", () =>
             {
                 if (sampleState == null)
-                    return (false, "no state");
+                    throw new InvalidOperationException("no state from the founder: the case cannot run");
                 byte[] bad = (byte[])sampleState.Clone();
                 BinaryPrimitives.WriteInt32LittleEndian(bad.AsSpan(8), -7);
                 try
@@ -439,7 +460,7 @@ namespace KotH.Probes.Probes
             Try("M2 roster slot out of range", () =>
             {
                 if (sampleState == null)
-                    return (false, "no state");
+                    throw new InvalidOperationException("no state from the founder: the case cannot run");
                 byte[] empty = sampleState.AsSpan(0, StateCodec.HeadBytes + StateCodec.MatchBytes).ToArray();
                 BinaryPrimitives.WriteInt32LittleEndian(empty.AsSpan(12), 0);
                 using var victim = new Victim();
@@ -805,6 +826,21 @@ namespace KotH.Probes.Probes
                     else if (e.Kind == TransportEventKind.Disconnected)
                         cut?.Invoke();
             }
+        }
+
+        delegate void Poison(ref BodyState s);
+
+        // A copy of a state whose first body is changed: null without a body.
+        static byte[] FirstBody(byte[] state, Poison poison)
+        {
+            if (state == null || BinaryPrimitives.ReadInt32LittleEndian(state.AsSpan(12)) == 0)
+                return null;
+            byte[] bad = (byte[])state.Clone();
+            Span<byte> at = bad.AsSpan(StateCodec.HeadBytes + StateCodec.MatchBytes + 5);
+            BodyState s = MemoryMarshal.Read<BodyState>(at);
+            poison(ref s);
+            MemoryMarshal.Write(at, in s);
+            return bad;
         }
 
         void Try(string name, Func<(bool Vulnerable, string Detail)> test)
