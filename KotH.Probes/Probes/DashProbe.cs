@@ -75,6 +75,7 @@ namespace KotH.Probes.Probes
                 HitFlight(percent);
             ThroughRock();
             KnockEnds();
+            KnockedFirst();
             Rollback();
 
             Log(failures == 0 ? "[dash] ALL CASES PASSED" : $"[dash] ERROR: {failures} cases failed");
@@ -341,6 +342,31 @@ namespace KotH.Probes.Probes
             world.Simulation.Tick();
             Check("a knock ends it", was && !dasher.IsSlamming && dasher.Velocity.Y > -dash.SlamSpeed * 0.5f && dash.State.Charges == 0,
                   $"falling {was}, after the knock {(dasher.IsSlamming ? "still" : "no longer")}, {dasher.Velocity.Y:F2} m/s, {dash.State.Charges} left");
+        }
+
+        /// <summary>Knocked sideways, then the dash: it falls straight and, landed, stands; the old knock
+        /// must not come back once the slam has set the speed (velocity minus knock braked to zero).</summary>
+        void KnockedFirst()
+        {
+            Place(DasherSpot, charged: true);
+            dash.ResetCounters();
+            dasher.Teleport(UMath.Add(dasher.Position, new Vector3(0f, 4f, 0f)));
+            world.Simulation.Tick();
+            dasher.Knock(Ref.Pos(1f, 0f, 0f), 6f, 0.2f, 0f, 0f, FixedDeltaTime);
+            for (int t = 0; t < 3; t++)
+                world.Simulation.Tick();
+            Tap(new MoveInput { Yaw = Ref.Angle(90f), CrouchPressed = true });
+            int ticks = 0;
+            for (; ticks < 60 && !dasher.SlamLanded; ticks++)
+                world.Simulation.Tick();
+            float fastest = 0f;
+            for (int t = 0; t < 40; t++)
+            {
+                world.Simulation.Tick();
+                fastest = MathF.Max(fastest, MathF.Sqrt(dasher.Velocity.X * dasher.Velocity.X + dasher.Velocity.Z * dasher.Velocity.Z));
+            }
+            Check("knocked, then dashed", dash.SlamCount == 1 && ticks < 60 && !dasher.SlamLanded && fastest < 0.5f,
+                  $"{dash.SlamCount} dashes, landed after {ticks} ticks, fastest after it {fastest:F2} m/s");
         }
 
         /// <summary>Back to a tick in the fall and forward through the landing and its hit: the same bytes.</summary>

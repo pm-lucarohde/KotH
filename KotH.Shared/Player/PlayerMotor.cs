@@ -300,8 +300,14 @@ namespace KotH.Shared.Player
         }
 
         /// <summary>A dash from the next tick on: straight down at speed, no steering or jumping,
-        /// until the ground. Dash decides when; a knock ends it.</summary>
-        public void StartSlam(float speed) => slamSpeed = UMath.Max(0f, speed);
+        /// until the ground. Dash decides when; a knock ends it. It takes the knock along: the slam sets
+        /// the speed, and a knock left would come back on landing (velocity minus knock braked to zero).</summary>
+        public void StartSlam(float speed)
+        {
+            slamSpeed = UMath.Max(0f, speed);
+            if (slamSpeed > 0f)
+                knock = Vector3.Zero;
+        }
 
         /// <summary>The simulated pose, which the entity only learns in Publish.</summary>
         public Vector3 Position => position;
@@ -1009,6 +1015,7 @@ namespace KotH.Shared.Player
             climbing = false;
             ladder = 0;
             climbWait = RegrabWait;
+            knock = Vector3.Zero;   // the leap sets the speed, as the dash does (StartSlam)
             velocity = new Vector3(s.Out.X * ClimbJumpOff, UMath.Sqrt(TunedJumpHeight * -2f * Gravity), s.Out.Z * ClimbJumpOff);
             doubleJumpUsed = false;
             jumpWindowOpen = true;
