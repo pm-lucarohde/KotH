@@ -161,7 +161,7 @@ namespace KotH.Shared.Match
         /// <summary>Retries so far, for the looks.</summary>
         public int Retries => retries;
 
-        public void Tick(IReadOnlyList<SimulationBody> bodies, int tick)
+        public void Tick(List<SimulationBody> bodies, int tick)
         {
             for (int i = 0; i < bodies.Count; i++)
             {

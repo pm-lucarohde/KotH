@@ -1,8 +1,9 @@
 /// <summary>Compute separable joint-bilateral blur over FigureShadowMaskCS's output: skips inactive 16x16
 /// tiles via TileActive and loads each active tile plus its 3-pixel apron into shared memory.</summary>
-shader FigureShadowBlurCS : ComputeShaderBase
+shader FigureShadowBlurCS : ComputeShaderBase, SunShadowCommon
 {
     stage int2 ScreenSize;
+    stage int2 DepthSize;
     stage int2 TilesSize;
     stage int Axis;             // 0: horizontal (Texture -> Scratch), 1: vertical (Scratch -> Texture)
     stage float2 NearFar;
@@ -11,15 +12,14 @@ shader FigureShadowBlurCS : ComputeShaderBase
     stage Buffer<uint> TileActive;
     stage RWTexture2D<float2> OutputMask;
 
-    static const float ArmsSqueeze = 0.01;
-
     // Shared 16 lanes x (16 + 6 apron) samples; negative depth encodes first-person arms.
     groupshared float sShadow[16][22];
     groupshared float sDepth[16][22];
 
-    float SignedDepth(int2 q)
+    float SignedDepth(int2 halfQ)
     {
-        float z = DepthMap.Load(int3(q, 0)).r;
+        int2 fullQ = min(halfQ * 2, DepthSize - 1);
+        float z = DepthMap.Load(int3(fullQ, 0)).r;
         bool arms = z < ArmsSqueeze;
         if (arms)
             z /= ArmsSqueeze;
@@ -72,13 +72,15 @@ shader FigureShadowBlurCS : ComputeShaderBase
 
         if (!inBounds)
             return;
-        if (center.g <= 0.05)
+        float rawCenter = sDepth[lane][pos];
+        float blurPx = center.g;
+        if (blurPx <= 0.05)
         {
-            OutputMask[pixel] = center;
+            // Vertical pass writes signed linear depth into .g for CascadeShadowReceiver's bilateral upsample.
+            OutputMask[pixel] = float2(center.r, Axis == 0 ? center.g : rawCenter);
             return;
         }
 
-        float rawCenter = sDepth[lane][pos];
         bool centerArms = rawCenter < 0.0;
         float centerDepth = abs(rawCenter);
 
@@ -95,7 +97,7 @@ shader FigureShadowBlurCS : ComputeShaderBase
         if (abs(slope) > 0.25 * centerDepth)
             slope = 0.0;
 
-        float sigma = max(center.g * 0.5, 0.35);
+        float sigma = max(blurPx * 0.5, 0.35);
         float invTwoSigma2 = 0.5 / (sigma * sigma);
         float sigmaZ = max(0.012 * centerDepth, 0.015);
         float invSigmaZ2 = 1.0 / (sigmaZ * sigmaZ);
@@ -139,6 +141,6 @@ shader FigureShadowBlurCS : ComputeShaderBase
                 weightSum += w;
             }
         }
-        OutputMask[pixel] = float2(sum / weightSum, center.g);
+        OutputMask[pixel] = float2(sum / weightSum, Axis == 0 ? center.g : rawCenter);
     }
 };

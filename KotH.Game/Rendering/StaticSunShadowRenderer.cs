@@ -17,7 +17,7 @@ namespace KotH.Client.Rendering
     {
         /// <summary>Depth from the sun over every static caster; null until drawn.</summary>
         public Texture Texture;
-        /// <summary>16x16 block (min, max) depth over Texture, for lossless PCSS early-out.</summary>
+        /// <summary>16x16 dilated block (min, max) depth over Texture, for lossless PCSS early-out.</summary>
         public Texture MinMax;
         /// <summary>World to texture: uv in xy, depth in z.</summary>
         public Matrix WorldToUV;
@@ -132,7 +132,7 @@ namespace KotH.Client.Rendering
                 context.RenderSystem.Draw(drawContext, view, StaticRenderStage);
             }
             commandList.ResourceBarrierTransition(depth, BarrierLayout.ShaderResource);
-            // Build conservative 16x16 (min, max) depth blocks once right after the static map renders.
+            // Build conservative 16x16 dilated (min, max) depth blocks once right after the static map renders.
             if (Drawn >= 16 && (Drawn & 15) == 0)
             {
                 minMaxCS ??= new ComputeEffectShader(context) { ShaderSourceName = "StaticShadowMinMaxCS", ThreadNumbers = new Int3(16, 16, 1) };

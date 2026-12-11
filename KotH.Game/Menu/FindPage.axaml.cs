@@ -216,6 +216,8 @@ namespace KotH.Client.Menu
             }
             catch (ArgumentException)
             {
+                resolving = null;
+                cancel.Dispose();
                 Refuse();
                 return;
             }
@@ -226,10 +228,10 @@ namespace KotH.Client.Menu
                 bool found = t.IsCompletedSuccessfully && t.Result.Length > 0;
                 Dispatcher.UIThread.Post(() =>
                 {
+                    cancel.Dispose();
                     if (resolving != cancel)
                         return;   // a newer try took over
                     resolving = null;
-                    cancel.Dispose();
                     if (!found)
                         Refuse();
                     else if (invite.Text.Trim() == text)

@@ -81,7 +81,7 @@ namespace KotH.Shared.Combat
         /// <summary>One combat step, before the blaster's: earn, strike if the motor landed
         /// a dash in this tick, start one on a crouch press high enough in the air. The
         /// motor falls from the next tick on.</summary>
-        public void Tick(in MoveInput input, int scoreTicks, IReadOnlyList<SimulationBody> bodies, int tick, float dt)
+        public void Tick(in MoveInput input, int scoreTicks, List<SimulationBody> bodies, int tick, float dt)
         {
             Earn(scoreTicks);
 
@@ -128,7 +128,7 @@ namespace KotH.Shared.Combat
 
         // Every other body within the radius of the landing and in sight of it, in
         // the bodies' fixed order: the cane's hit, away from the landing, no carry.
-        void Strike(IReadOnlyList<SimulationBody> bodies, int tick, float dt)
+        void Strike(List<SimulationBody> bodies, int tick, float dt)
         {
             Vector3 at = Feet(motor);
             LastSlamTick = tick;

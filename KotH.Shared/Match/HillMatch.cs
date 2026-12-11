@@ -280,8 +280,7 @@ namespace KotH.Shared.Match
         }
 
 
-        /// <summary>Players among the bodies: everyone from the first player NetId on.</summary>
-        public static int CountPlayers(IReadOnlyList<SimulationBody> bodies)
+        internal static int CountPlayers(List<SimulationBody> bodies)
         {
             int players = 0;
             for (int i = 0; i < bodies.Count; i++)
@@ -290,8 +289,10 @@ namespace KotH.Shared.Match
             return players;
         }
 
-        /// <summary>Players who are people, not bots (a host's Free round waits for one before its draw).</summary>
-        public static int CountPeople(IReadOnlyList<SimulationBody> bodies)
+        /// <summary>Players among the bodies: everyone from the first player NetId on.</summary>
+        public static int CountPlayers(IReadOnlyList<SimulationBody> bodies) => CountPlayers((List<SimulationBody>)bodies);
+
+        internal static int CountPeople(List<SimulationBody> bodies)
         {
             int people = 0;
             for (int i = 0; i < bodies.Count; i++)
@@ -300,17 +301,23 @@ namespace KotH.Shared.Match
             return people;
         }
 
+        /// <summary>Players who are people, not bots (a host's Free round waits for one before its draw).</summary>
+        public static int CountPeople(IReadOnlyList<SimulationBody> bodies) => CountPeople((List<SimulationBody>)bodies);
+
         /// <summary>The fewest a round of the mode starts with, people and bots: 5 in 1, 2, 3, Free, else 2 (Luca).</summary>
         public static int FewestOf(MatchMode mode) => mode == MatchMode.Free ? FreeMinPlayers : 2;
 
+        internal bool Starts(List<SimulationBody> bodies)
+        {
+            int players = CountPlayers(bodies);
+            if (players < FewestOf(state.Mode))
+                return false;
+            return state.Forced || !state.ManualStart && players >= state.MinPlayers;
+        }
+
         /// <summary>Whether the lobby counts down: Start pressed, or a full lobby (MinPlayers, the host's most) while it
         /// starts by itself; never with fewer than the mode's fewest (FewestOf). People and bots count alike (Luca).</summary>
-        public bool Starts(IReadOnlyList<SimulationBody> bodies)
-        {
-            if (CountPlayers(bodies) < FewestOf(state.Mode))
-                return false;
-            return state.Forced || !state.ManualStart && CountPlayers(bodies) >= state.MinPlayers;
-        }
+        public bool Starts(IReadOnlyList<SimulationBody> bodies) => Starts((List<SimulationBody>)bodies);
 
         /// <summary>The host's lobby choices, from a confirmed tick (every peer alike); Start counts down, Cancel stops it.</summary>
         public void Command(in LobbyCommand c)
@@ -342,7 +349,7 @@ namespace KotH.Shared.Match
         }
 
         // Everyone in a new round (and who joins one) starts with the start damage; none with 0 % as before.
-        void Hurt(IReadOnlyList<SimulationBody> bodies)
+        void Hurt(List<SimulationBody> bodies)
         {
             float start = StartPercent;
             if (start > 0f)
@@ -457,7 +464,7 @@ namespace KotH.Shared.Match
         /// Remembers where a body joined, before its first tick, so a new
         /// round can put it back there.
         /// </summary>
-        public void MarkNewcomers(IReadOnlyList<SimulationBody> bodies)
+        public void MarkNewcomers(List<SimulationBody> bodies)
         {
             moving.Clear();
             for (int i = 0; i < bodies.Count; i++)
@@ -502,7 +509,7 @@ namespace KotH.Shared.Match
         /// <summary>One tick of the round on the poses this tick published. Only the
         /// count and the single body inside matter, so the order of the list stays out of
         /// the result.</summary>
-        public void Tick(IReadOnlyList<SimulationBody> bodies)
+        public void Tick(List<SimulationBody> bodies)
         {
             int count = bodies.Count;
 
@@ -656,7 +663,7 @@ namespace KotH.Shared.Match
         readonly List<SimulationBody> leads = new List<SimulationBody>();
         readonly List<int> insideOf = new List<int>();
 
-        void ReadTeams(IReadOnlyList<SimulationBody> bodies)
+        void ReadTeams(List<SimulationBody> bodies)
         {
             ins.Clear();
             leads.Clear();
@@ -678,7 +685,7 @@ namespace KotH.Shared.Match
                 state.Holder = LeadOf(state.Holder, bodies);
         }
 
-        static bool ContainsBody(IReadOnlyList<SimulationBody> bodies, SimulationBody target)
+        static bool ContainsBody(List<SimulationBody> bodies, SimulationBody target)
         {
             for (int i = 0; i < bodies.Count; i++)
                 if (bodies[i] == target)
@@ -686,7 +693,7 @@ namespace KotH.Shared.Match
             return false;
         }
 
-        static SimulationBody ReplacementOf(SimulationBody departed, IReadOnlyList<SimulationBody> bodies)
+        static SimulationBody ReplacementOf(SimulationBody departed, List<SimulationBody> bodies)
         {
             if (departed.Team == 0)
                 return null;
@@ -697,7 +704,7 @@ namespace KotH.Shared.Match
             return best;
         }
 
-        int IndexOfLead(int i, IReadOnlyList<SimulationBody> bodies)
+        int IndexOfLead(int i, List<SimulationBody> bodies)
         {
             for (int j = 0; j < bodies.Count; j++)
                 if (bodies[j] == leads[i])
@@ -705,7 +712,7 @@ namespace KotH.Shared.Match
             return i;
         }
 
-        static int Members(int team, IReadOnlyList<SimulationBody> bodies)
+        static int Members(int team, List<SimulationBody> bodies)
         {
             int n = 0;
             for (int i = 0; i < bodies.Count; i++)
@@ -717,11 +724,10 @@ namespace KotH.Shared.Match
         // A body's team id, its own NetId alone.
         static int Key(SimulationBody body) => body.Team != 0 ? body.Team : body.NetId;
 
-        static int Size(SimulationBody body, IReadOnlyList<SimulationBody> bodies)
+        static int Size(SimulationBody body, List<SimulationBody> bodies)
             => body.Team != 0 ? Members(body.Team, bodies) : 1;
 
-        /// <summary>Who stands for the body's team: its lowest NetId, else the body itself.</summary>
-        public static SimulationBody LeadOf(SimulationBody body, IReadOnlyList<SimulationBody> bodies)
+        internal static SimulationBody LeadOf(SimulationBody body, List<SimulationBody> bodies)
         {
             SimulationBody lead = body;
             if (body.Team != 0)
@@ -731,8 +737,10 @@ namespace KotH.Shared.Match
             return lead;
         }
 
-        /// <summary>The body's link up the chain: the team's next lower NetId; null for the lead or alone.</summary>
-        public static SimulationBody AheadOf(SimulationBody body, IReadOnlyList<SimulationBody> bodies)
+        /// <summary>Who stands for the body's team: its lowest NetId, else the body itself.</summary>
+        public static SimulationBody LeadOf(SimulationBody body, IReadOnlyList<SimulationBody> bodies) => LeadOf(body, (List<SimulationBody>)bodies);
+
+        internal static SimulationBody AheadOf(SimulationBody body, List<SimulationBody> bodies)
         {
             SimulationBody ahead = null;
             if (body.Team != 0)
@@ -742,8 +750,10 @@ namespace KotH.Shared.Match
             return ahead;
         }
 
-        /// <summary>The body's link down the chain: the team's next higher NetId; null for the last or alone.</summary>
-        public static SimulationBody BehindOf(SimulationBody body, IReadOnlyList<SimulationBody> bodies)
+        /// <summary>The body's link up the chain: the team's next lower NetId; null for the lead or alone.</summary>
+        public static SimulationBody AheadOf(SimulationBody body, IReadOnlyList<SimulationBody> bodies) => AheadOf(body, (List<SimulationBody>)bodies);
+
+        internal static SimulationBody BehindOf(SimulationBody body, List<SimulationBody> bodies)
         {
             SimulationBody behind = null;
             if (body.Team != 0)
@@ -752,6 +762,9 @@ namespace KotH.Shared.Match
                         behind = bodies[i];
             return behind;
         }
+
+        /// <summary>The body's link down the chain: the team's next higher NetId; null for the last or alone.</summary>
+        public static SimulationBody BehindOf(SimulationBody body, IReadOnlyList<SimulationBody> bodies) => BehindOf(body, (List<SimulationBody>)bodies);
 
         /// <summary>Whether the two are one team: the same body or the same team id.</summary>
         public static bool SameTeam(SimulationBody a, SimulationBody b)
@@ -764,7 +777,7 @@ namespace KotH.Shared.Match
         readonly List<SimulationBody> leadsBefore = new List<SimulationBody>();
 
         /// <summary>A new round's teams: everyone apart, then teamed afresh.</summary>
-        void TeamEveryone(IReadOnlyList<SimulationBody> bodies)
+        void TeamEveryone(List<SimulationBody> bodies)
         {
             if (!Teamed)
                 return;
@@ -777,7 +790,7 @@ namespace KotH.Shared.Match
         /// teams short of members filled, then the rest at random from the game's seed and the tick in
         /// rows of TeamSize, players first and bots to fill; one may stay alone. By NetId, so the list's
         /// order stays out of it.</summary>
-        void FormTeams(IReadOnlyList<SimulationBody> bodies)
+        void FormTeams(List<SimulationBody> bodies)
         {
             int full = TeamSize;
             lone.Clear();
@@ -843,7 +856,7 @@ namespace KotH.Shared.Match
         }
 
         // Two teams become one under the lower id; all share the best points (the newer take the other's).
-        static void Join(SimulationBody a, SimulationBody b, IReadOnlyList<SimulationBody> bodies)
+        static void Join(SimulationBody a, SimulationBody b, List<SimulationBody> bodies)
         {
             int ka = Key(a), kb = Key(b), id = Math.Min(ka, kb);
             SimulationBody ahead = a.ScoreTicks >= b.ScoreTicks ? a : b;
@@ -874,7 +887,7 @@ namespace KotH.Shared.Match
                     (list[j - 1], list[j]) = (list[j], list[j - 1]);
         }
 
-        void End(IReadOnlyList<SimulationBody> bodies, SimulationBody winner)
+        void End(List<SimulationBody> bodies, SimulationBody winner)
         {
             state.Phase = MatchPhase.Over;
             state.Winner = winner;
@@ -885,7 +898,7 @@ namespace KotH.Shared.Match
         }
 
         /// <summary>The team (its lead) with the most points, null when the top is shared.</summary>
-        SimulationBody Leader(IReadOnlyList<SimulationBody> bodies)
+        SimulationBody Leader(List<SimulationBody> bodies)
         {
             SimulationBody best = null;
             int top = -1;
@@ -910,7 +923,7 @@ namespace KotH.Shared.Match
 
         // ---------- places round the hill ----------
 
-        void PlaceEveryone(IReadOnlyList<SimulationBody> bodies)
+        void PlaceEveryone(List<SimulationBody> bodies)
         {
             if (!HasSpawnRing && !Teamed)
                 return;
@@ -926,7 +939,7 @@ namespace KotH.Shared.Match
         /// <summary>Without a ring each starts on its marker; one out of the chain's reach of the next up
         /// the chain (or down, if that one stays) goes beside it, as Place does: from markers far apart
         /// the chain dragged them across the map, on Pyramid into the hall under the pyramid.</summary>
-        void LineUp(IReadOnlyList<SimulationBody> bodies)
+        void LineUp(List<SimulationBody> bodies)
         {
             SortByNetId(moving);
             foreach (SimulationBody body in moving)
@@ -940,7 +953,7 @@ namespace KotH.Shared.Match
         /// zone, each at least the spacing from everyone else. By NetId, so the list's
         /// order stays out of it; the dice come from the game's seed, the tick and the
         /// NetId, the ground from the arena, so every peer agrees.</summary>
-        void Place(IReadOnlyList<SimulationBody> bodies)
+        void Place(List<SimulationBody> bodies)
         {
             // Insertion sort, stable: a handful of bodies.
             for (int i = 1; i < moving.Count; i++)
@@ -1004,7 +1017,7 @@ namespace KotH.Shared.Match
         }
 
         /// <summary>Back at the start places, without a ring: a team's others each beside the one before.</summary>
-        void Respawn(IReadOnlyList<SimulationBody> bodies)
+        void Respawn(List<SimulationBody> bodies)
         {
             SortByNetId(moving);
             foreach (SimulationBody body in moving)

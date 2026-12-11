@@ -31,6 +31,9 @@ namespace KotH.Shared.Simulation
         /// it.</summary>
         public IReadOnlyList<SimulationBody> Bodies => bodies;
 
+        // Concrete list for hot simulation paths (avoids NativeAOT lazy interface dispatch cells).
+        internal List<SimulationBody> BodyList => bodies;
+
         /// <summary>Ticks stepped so far. Part of what a snapshot records.</summary>
         public int CurrentTick { get; private set; }
 
@@ -86,6 +89,8 @@ namespace KotH.Shared.Simulation
 
         /// <summary>The hits of the tick being stepped, in the order the attacks struck (HillMatch sorts them).</summary>
         public IReadOnlyList<HitReport> Hits => hits;
+
+        internal List<HitReport> HitList => hits;
 
         /// <summary>Called by an attack that struck a body; either may be null (a probe's bare motor).</summary>
         public void ReportHit(SimulationBody by, SimulationBody target)

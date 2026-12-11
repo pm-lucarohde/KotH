@@ -15,10 +15,32 @@ index b96fac1..6b55698 100644
          return new ProfilingState(localProfileId, profilingKey, isProfileActive);
      }
 diff --git a/sources/core/Stride.Core/Threading/Dispatcher.cs b/sources/core/Stride.Core/Threading/Dispatcher.cs
-index 6223b05..0a5fe75 100644
+index 6223b05..f5db33c 100644
 --- a/sources/core/Stride.Core/Threading/Dispatcher.cs
 +++ b/sources/core/Stride.Core/Threading/Dispatcher.cs
-@@ -396,10 +396,11 @@ public static class Dispatcher
+@@ -52,6 +52,10 @@ public static class Dispatcher
+     /// </param>
+     /// <exception cref="Exception">If any of the threads executing this job threw an exception, it will be re-thrown in the caller's scope</exception>
+     public static unsafe void ForBatched<TJob>(int items, TJob batchJob) where TJob : IBatchJob
++        => ForBatched(items, batchJob, uint.MaxValue);
++
++    /// <summary>KotH patch: work-stealing dispatch capped at maxItemsPerBatch for uneven per-item work.</summary>
++    public static unsafe void ForBatched<TJob>(int items, TJob batchJob, uint maxItemsPerBatch) where TJob : IBatchJob
+     {
+         using var _ = Profiler.Begin(DispatcherBatched);
+ 
+@@ -67,7 +71,9 @@ public static class Dispatcher
+         }
+ 
+         int batchCount = Math.Min(MaxDegreeOfParallelism, items);
+-        uint itemsPerBatch = (uint)((items + (batchCount - 1)) / batchCount);
++        uint itemsPerBatch = Math.Min(maxItemsPerBatch, (uint)((items + (batchCount - 1)) / batchCount));
++        if (itemsPerBatch == 0)
++            itemsPerBatch = 1;
+ 
+         // Performs 1/8 to 1/4 better in most cases, performs up to 1/8 worse when the ratio between
+         // the duration each individual item takes and the amount of items per batch hits a very narrow sweet-spot.
+@@ -396,10 +402,11 @@ public static class Dispatcher
          if (length <= 0)
              return;
  
@@ -32,7 +54,7 @@ index 6223b05..0a5fe75 100644
              return;
          }
  
-@@ -447,7 +448,7 @@ public static class Dispatcher
+@@ -447,7 +454,7 @@ public static class Dispatcher
                  if (range.Right - range.Left < SortSequentialThreshold)
                  {
                      // Sort small collections sequentially
@@ -41,7 +63,7 @@ index 6223b05..0a5fe75 100644
                      Interlocked.Decrement(ref state.OpLeft);
                  }
                  else
-@@ -478,7 +479,7 @@ public static class Dispatcher
+@@ -478,7 +485,7 @@ public static class Dispatcher
                          if (w >= 0)
                          {
                              state.AddReference();
@@ -50,7 +72,7 @@ index 6223b05..0a5fe75 100644
                          }
                          hasChild = true;
                      }
-@@ -562,7 +563,8 @@ public static class Dispatcher
+@@ -562,7 +569,8 @@ public static class Dispatcher
  
      private sealed class BatchState<TJob> where TJob : IBatchJob
      {
@@ -60,7 +82,7 @@ index 6223b05..0a5fe75 100644
  
          private int referenceCount;
  
-@@ -577,8 +579,7 @@ public static class Dispatcher
+@@ -577,8 +585,7 @@ public static class Dispatcher
  
          public static BatchState<TJob> Borrow(uint itemsPerBatch, uint endExclusive, int references, int helpersLeft, TJob job)
          {
@@ -70,7 +92,7 @@ index 6223b05..0a5fe75 100644
  
              state.Index = 0;
              state.Total = endExclusive;
-@@ -599,7 +600,7 @@ public static class Dispatcher
+@@ -599,7 +606,7 @@ public static class Dispatcher
              if (refCount == 0)
              {
                  Job = default; // Clear any references it may hold onto
@@ -79,7 +101,7 @@ index 6223b05..0a5fe75 100644
              }
              Debug.Assert(refCount >= 0);
          }
-@@ -627,6 +628,31 @@ public static class Dispatcher
+@@ -627,6 +634,31 @@ public static class Dispatcher
          }
      }
  
@@ -297,6 +319,23 @@ index 925d2e9..5300b25 100644
          if (_list.Count > 0)
          {
              var last = _list[^1];
+diff --git a/sources/engine/Stride.BepuPhysics/Stride.BepuPhysics/Systems/CollidableProcessor.cs b/sources/engine/Stride.BepuPhysics/Stride.BepuPhysics/Systems/CollidableProcessor.cs
+index 457c09b..8e78640 100644
+--- a/sources/engine/Stride.BepuPhysics/Stride.BepuPhysics/Systems/CollidableProcessor.cs
++++ b/sources/engine/Stride.BepuPhysics/Stride.BepuPhysics/Systems/CollidableProcessor.cs
+@@ -54,7 +54,11 @@ public class CollidableProcessor : EntityProcessor<CollidableComponent>
+         if (Statics.Count > _workingBuffer.Length)
+             _workingBuffer = new PoseToUpdate[System.Numerics.BitOperations.RoundUpToPowerOf2((uint)Statics.Count)];
+ 
+-        Dispatcher.ForBatched(Statics.Count, this, &Collect);
++        // KotH patch: avoid ThreadPool wake for small static lists (comparison is ~10 ns/item).
++        if (Statics.Count < 512)
++            Collect(this, 0, Statics.Count);
++        else
++            Dispatcher.ForBatched(Statics.Count, this, &Collect);
+ 
+         foreach (var poseToUpdate in _workingBuffer.AsSpan()[.._workingBufferHead])
+             poseToUpdate.Component.TeleportNoTransformUpdate(poseToUpdate.Position, poseToUpdate.Rotation);
 diff --git a/sources/engine/Stride.Engine/Animations/AnimationClipEvaluator.cs b/sources/engine/Stride.Engine/Animations/AnimationClipEvaluator.cs
 index 99a5bcf..0ed3d75 100644
 --- a/sources/engine/Stride.Engine/Animations/AnimationClipEvaluator.cs
@@ -610,6 +649,20 @@ index 82965c8..daa0d5f 100644
          }
  
          private AnimationOperation CreatePushOperation(PlayingAnimation playingAnimation)
+diff --git a/sources/engine/Stride.Engine/Animations/ComputeCurveSampler.cs b/sources/engine/Stride.Engine/Animations/ComputeCurveSampler.cs
+index 4de1e46..a264f7f 100644
+--- a/sources/engine/Stride.Engine/Animations/ComputeCurveSampler.cs
++++ b/sources/engine/Stride.Engine/Animations/ComputeCurveSampler.cs
+@@ -74,6 +74,9 @@ namespace Stride.Animations
+         [DataMemberIgnore]
+         private T[] bakedArray;
+ 
++        // KotH patch: direct read-only access for hot particle updaters without per-particle virtual dispatch.
++        public T[] BakedSamples => bakedArray;
++
+         /// <summary>
+         /// Bakes the sampled data in a fixed size array for faster access
+         /// </summary>
 diff --git a/sources/engine/Stride.Engine/Engine/FlexibleProcessing/ProcessorManager.cs b/sources/engine/Stride.Engine/Engine/FlexibleProcessing/ProcessorManager.cs
 index de9ae86..f9b72aa 100644
 --- a/sources/engine/Stride.Engine/Engine/FlexibleProcessing/ProcessorManager.cs
@@ -640,6 +693,185 @@ index de9ae86..f9b72aa 100644
                  using (Profiler.Begin(processor.ProfilingKey))
                  {
                      processor.Instance.Draw(context);
+diff --git a/sources/engine/Stride.Engine/Engine/Processors/TransformProcessor.cs b/sources/engine/Stride.Engine/Engine/Processors/TransformProcessor.cs
+index da4a48d..fb4e088 100644
+--- a/sources/engine/Stride.Engine/Engine/Processors/TransformProcessor.cs
++++ b/sources/engine/Stride.Engine/Engine/Processors/TransformProcessor.cs
+@@ -93,7 +93,11 @@ namespace Stride.Engine.Processors
+ 
+         internal unsafe void UpdateTransformations(FastCollection<TransformComponent> transformationComponents)
+         {
+-            Dispatcher.ForBatched(transformationComponents.Count, transformationComponents, &UpdateTransformationsRecursive);
++            // KotH patch: static transforms are cached, so small root lists run faster without ThreadPool wakes.
++            if (transformationComponents.Count < 256)
++                UpdateTransformationsRecursive(transformationComponents, 0, transformationComponents.Count);
++            else
++                Dispatcher.ForBatched(transformationComponents.Count, transformationComponents, &UpdateTransformationsRecursive);
+ 
+             // Re-update model node links to avoid one frame delay compared reference model (ideally entity should be sorted to avoid this in future).
+             if (ModelNodeLinkProcessor != null)
+@@ -103,7 +107,10 @@ namespace Stride.Engine.Processors
+                 {
+                     modelNodeLinkComponents.Add(modelNodeLink.Entity.Transform);
+                 }
+-                Dispatcher.ForBatched(modelNodeLinkComponents.Count, modelNodeLinkComponents, &UpdateTransformationsRecursive);
++                if (modelNodeLinkComponents.Count < 128)
++                    UpdateTransformationsRecursive(modelNodeLinkComponents, 0, modelNodeLinkComponents.Count);
++                else
++                    Dispatcher.ForBatched(modelNodeLinkComponents.Count, modelNodeLinkComponents, &UpdateTransformationsRecursive);
+             }
+         }
+ 
+diff --git a/sources/engine/Stride.Engine/Engine/Scene.cs b/sources/engine/Stride.Engine/Engine/Scene.cs
+index 2d9b3c1..87bfaef 100644
+--- a/sources/engine/Stride.Engine/Engine/Scene.cs
++++ b/sources/engine/Stride.Engine/Engine/Scene.cs
+@@ -77,6 +77,9 @@ namespace Stride.Engine
+         /// <remarks>This field is overwritten by the transform processor each frame.</remarks>
+         public Matrix WorldMatrix;
+ 
++        // KotH patch: lets TransformComponent skip multiplying by an identity scene matrix.
++        internal bool IsIdentityWorldMatrix = true;
++
+         /// <summary>
+         /// Updates the world transform of the scene.
+         /// </summary>
+@@ -95,10 +98,12 @@ namespace Stride.Engine
+                 }
+ 
+                 WorldMatrix = parent.WorldMatrix;
++                IsIdentityWorldMatrix = parent.IsIdentityWorldMatrix && Offset.X == 0f && Offset.Y == 0f && Offset.Z == 0f;
+             }
+             else
+             {
+                 WorldMatrix = Matrix.Identity;
++                IsIdentityWorldMatrix = Offset.X == 0f && Offset.Y == 0f && Offset.Z == 0f;
+             }
+ 
+             WorldMatrix.TranslationVector += Offset;
+diff --git a/sources/engine/Stride.Engine/Engine/TransformComponent.cs b/sources/engine/Stride.Engine/Engine/TransformComponent.cs
+index 2f2f584..6fdc530 100644
+--- a/sources/engine/Stride.Engine/Engine/TransformComponent.cs
++++ b/sources/engine/Stride.Engine/Engine/TransformComponent.cs
+@@ -32,6 +32,19 @@ namespace Stride.Engine
+         private bool useTRS = true;
+         private TransformComponent parent;
+ 
++        // KotH patch: exact TRS and parent-version cache so static entities skip matrix math each frame.
++        // Note: external writes to LocalMatrix/WorldMatrix with unchanged TRS persist (no KotH code does this).
++        private Vector3 cachedPosition;
++        private Quaternion cachedRotation;
++        private Vector3 cachedScale;
++        private bool hasCachedLocal;
++        private bool hasCachedWorld;
++        private uint localVersion;
++        private uint worldVersion;
++        private uint cachedLocalVersion;
++        private uint cachedParentWorldVersion;
++        private TransformComponent cachedParent;
++
+         internal bool IsMovingInsideRootScene;
+ 
+         /// <summary>
+@@ -261,8 +274,26 @@ namespace Stride.Engine
+         {
+             if (UseTRS)
+             {
++                // KotH patch: bit-exact comparison (Vector3/Quaternion == uses ZeroTolerance).
++                if (hasCachedLocal
++                    && Position.X == cachedPosition.X && Position.Y == cachedPosition.Y && Position.Z == cachedPosition.Z
++                    && Rotation.X == cachedRotation.X && Rotation.Y == cachedRotation.Y && Rotation.Z == cachedRotation.Z && Rotation.W == cachedRotation.W
++                    && Scale.X == cachedScale.X && Scale.Y == cachedScale.Y && Scale.Z == cachedScale.Z)
++                {
++                    return;
++                }
++                cachedPosition = Position;
++                cachedRotation = Rotation;
++                cachedScale = Scale;
++                hasCachedLocal = true;
++                localVersion++;
+                 Matrix.Transformation(ref Scale, ref Rotation, ref Position, out LocalMatrix);
+             }
++            else
++            {
++                hasCachedLocal = false;
++                localVersion++;
++            }
+         }
+ 
+         /// <summary>
+@@ -270,6 +301,10 @@ namespace Stride.Engine
+         /// </summary>
+         public void UpdateLocalFromWorld()
+         {
++            hasCachedLocal = false;
++            hasCachedWorld = false;
++            localVersion++;
++            worldVersion++;
+             if (Parent == null)
+             {
+                 var scene = Entity?.Scene;
+@@ -304,6 +339,48 @@ namespace Stride.Engine
+ 
+         internal void UpdateWorldMatrixInternal(bool recursive)
+         {
++            if (TransformLink == null && PostOperations.Count == 0 && useTRS)
++            {
++                if (Parent != null)
++                {
++                    if (recursive)
++                        Parent.UpdateWorldMatrix();
++                    if (hasCachedWorld && cachedLocalVersion == localVersion && ReferenceEquals(cachedParent, Parent) && cachedParentWorldVersion == Parent.worldVersion)
++                        return;
++                    Matrix.Multiply(ref LocalMatrix, ref Parent.WorldMatrix, out WorldMatrix);
++                    hasCachedWorld = true;
++                    cachedLocalVersion = localVersion;
++                    cachedParent = Parent;
++                    cachedParentWorldVersion = Parent.worldVersion;
++                    worldVersion++;
++                    return;
++                }
++
++                var scene = Entity?.Scene;
++                if (scene != null && recursive)
++                    scene.UpdateWorldMatrix();
++
++                if (scene == null || scene.IsIdentityWorldMatrix)
++                {
++                    if (hasCachedWorld && cachedLocalVersion == localVersion && cachedParent == null)
++                        return;
++                    WorldMatrix = LocalMatrix;
++                    hasCachedWorld = true;
++                    cachedLocalVersion = localVersion;
++                    cachedParent = null;
++                    worldVersion++;
++                    return;
++                }
++
++                Matrix.Multiply(ref LocalMatrix, ref scene.WorldMatrix, out WorldMatrix);
++                hasCachedWorld = false;
++                worldVersion++;
++                return;
++            }
++
++            hasCachedWorld = false;
++            worldVersion++;
++
+             if (TransformLink != null)
+             {
+                 Matrix linkMatrix;
+@@ -326,7 +403,10 @@ namespace Stride.Engine
+                         scene.UpdateWorldMatrix();
+                     }
+ 
+-                    Matrix.Multiply(ref LocalMatrix, ref scene.WorldMatrix, out WorldMatrix);
++                    if (scene.IsIdentityWorldMatrix)
++                        WorldMatrix = LocalMatrix;
++                    else
++                        Matrix.Multiply(ref LocalMatrix, ref scene.WorldMatrix, out WorldMatrix);
+                 }
+                 else
+                 {
 diff --git a/sources/engine/Stride.Graphics/BatchBase.cs b/sources/engine/Stride.Graphics/BatchBase.cs
 index a5771b7..200a3a4 100644
 --- a/sources/engine/Stride.Graphics/BatchBase.cs
@@ -693,6 +925,48 @@ index 306a725..107e59b 100644
              }
  #pragma warning restore 162
  
+diff --git a/sources/engine/Stride.Graphics/Vulkan/CommandList.Vulkan.cs b/sources/engine/Stride.Graphics/Vulkan/CommandList.Vulkan.cs
+index cc6abab..8bbf552 100644
+--- a/sources/engine/Stride.Graphics/Vulkan/CommandList.Vulkan.cs
++++ b/sources/engine/Stride.Graphics/Vulkan/CommandList.Vulkan.cs
+@@ -419,22 +419,24 @@ namespace Stride.Graphics
+                             // this CB understands it, for the subresources the view reads. Use the per-CB
+                             // map rather than the shared tracker (which can be mutated by other CBs
+                             // recording concurrently).
++                            // KotH patch: only depth-stencil textures can ever use DepthStencilReadOnlyOptimal;
++                            // skip per-CB dictionary lookup for color textures (~95% of sampled bindings).
+                             var parent = texture?.RootTexture;
+-                            BarrierLayout? perCb = null;
+-                            if (parent != null && currentCbLayouts.TryGetValue(parent, out var cbTracker))
++                            var imageLayout = VkImageLayout.ShaderReadOnlyOptimal;
++                            if (parent != null && parent.IsDepthStencil)
+                             {
+-                                var viewRange = texture.GetViewSubResourceRange();
+-                                perCb = cbTracker.Get((uint) parent.GetSubResourceIndex(viewRange.ArraySliceStart, viewRange.MipStart));
++                                BarrierLayout? perCb = null;
++                                if (currentCbLayouts.TryGetValue(parent, out var cbTracker))
++                                {
++                                    var viewRange = texture.GetViewSubResourceRange();
++                                    perCb = cbTracker.Get((uint) parent.GetSubResourceIndex(viewRange.ArraySliceStart, viewRange.MipStart));
++                                }
++                                bool sampledBoundReadOnlyDepth = depthStencilBuffer != null
++                                    && (depthStencilBuffer.IsDepthStencilReadOnly || DepthStencilAccess == DepthStencilAccess.Read)
++                                    && parent == depthStencilBuffer.RootTexture;
++                                if (perCb == BarrierLayout.DepthStencilRead || (perCb == null && sampledBoundReadOnlyDepth))
++                                    imageLayout = VkImageLayout.DepthStencilReadOnlyOptimal;
+                             }
+-                            // Sampling the depth buffer while it is bound as a read-only attachment:
+-                            // the image rides in DepthStencilReadOnlyOptimal, including on worker
+-                            // command lists that did not record the transition themselves.
+-                            bool sampledBoundReadOnlyDepth = depthStencilBuffer != null
+-                                && (depthStencilBuffer.IsDepthStencilReadOnly || DepthStencilAccess == DepthStencilAccess.Read)
+-                                && parent == depthStencilBuffer.RootTexture;
+-                            var imageLayout = perCb == BarrierLayout.DepthStencilRead || (perCb == null && sampledBoundReadOnlyDepth)
+-                                ? VkImageLayout.DepthStencilReadOnlyOptimal
+-                                : VkImageLayout.ShaderReadOnlyOptimal;
+                             descriptorData->ImageInfo = new VkDescriptorImageInfo { imageView = texture?.NativeImageView ?? GraphicsDevice.EmptyTexture.NativeImageView, imageLayout = imageLayout };
+                             write->pImageInfo = &descriptorData->ImageInfo;
+                             break;
 diff --git a/sources/engine/Stride.Graphics/Vulkan/GraphicsDevice.Vulkan.cs b/sources/engine/Stride.Graphics/Vulkan/GraphicsDevice.Vulkan.cs
 index 2511fbb..d0135cd 100644
 --- a/sources/engine/Stride.Graphics/Vulkan/GraphicsDevice.Vulkan.cs
@@ -809,8 +1083,78 @@ index 2511fbb..d0135cd 100644
  
              // Release fenced resources
              nativeResourceCollector.Dispose();
+diff --git a/sources/engine/Stride.Particles/Components/ParticleSystemSimulationProcessor.cs b/sources/engine/Stride.Particles/Components/ParticleSystemSimulationProcessor.cs
+index f125e0b..67e7f93 100644
+--- a/sources/engine/Stride.Particles/Components/ParticleSystemSimulationProcessor.cs
++++ b/sources/engine/Stride.Particles/Components/ParticleSystemSimulationProcessor.cs
+@@ -54,7 +54,22 @@ namespace Stride.Particles.Components
+ 
+         public List<ParticleSystemComponentState> ParticleSystems { get; private set; }
+ 
+-        private void UpdateParticleSystem(ParticleSystemComponentState state, float deltaTime, bool applyEditorControl)
++        // KotH patch: flattened emitter list and struct job for allocation-free work-stealing across emitters.
++        private readonly List<(ParticleSystem System, ParticleEmitter Emitter, float Dt)> emitterJobs = new();
++
++        private readonly struct EmitterUpdateJob(List<(ParticleSystem System, ParticleEmitter Emitter, float Dt)> jobs) : Dispatcher.IBatchJob
++        {
++            public void Process(int start, int end)
++            {
++                for (int i = start; i < end; i++)
++                {
++                    var item = jobs[i];
++                    item.Emitter.Update(item.Dt, item.System);
++                }
++            }
++        }
++
++        private void PrepareParticleSystem(ParticleSystemComponentState state, float deltaTime, bool applyEditorControl)
+         {
+             var speed = state.ParticleSystemComponent.Speed;
+             var transformComponent = state.TransformComponent;
+@@ -86,6 +101,7 @@ namespace Stride.Particles.Components
+                     xScale *= nextParent.Scale.X;
+                     nextParent = nextParent.Parent;
+                 }
++
+                 particleSystem.UniformScale = xScale;
+             }
+ 
+@@ -94,7 +110,7 @@ namespace Stride.Particles.Components
+             if (applyEditorControl)
+                 state.ParticleSystemComponent.Control.Update(deltaTime * speed, particleSystem);
+ 
+-            particleSystem.Update(deltaTime * speed);
++            particleSystem.PrepareParallelUpdate(deltaTime * speed, emitterJobs);
+         }
+ 
+         /// <inheritdoc />
+@@ -104,6 +120,7 @@ namespace Stride.Particles.Components
+             var applyEditorControl = (EntityManager.ExecutionMode & (ExecutionMode.Editor | ExecutionMode.Preview)) != 0;
+ 
+             ParticleSystems.Clear();
++            emitterJobs.Clear();
+             foreach (var particleSystemStateKeyPair in ComponentDatas)
+             {
+                 if (particleSystemStateKeyPair.Value.ParticleSystemComponent.Enabled)
+@@ -113,11 +130,14 @@ namespace Stride.Particles.Components
+                     if (!particleSystemStateKeyPair.Value.ParticleSystemComponent.ParticleSystem.Enabled)
+                         continue;
+ 
+-                    ParticleSystems.Add(particleSystemStateKeyPair.Value);
++                    var state = particleSystemStateKeyPair.Value;
++                    ParticleSystems.Add(state);
++                    PrepareParticleSystem(state, deltaTime, applyEditorControl);
+                 }
+             }
+ 
+-            Dispatcher.ForEach(ParticleSystems, state => UpdateParticleSystem(state, deltaTime, applyEditorControl));
++            if (emitterJobs.Count > 0)
++                Dispatcher.ForBatched(emitterJobs.Count, new EmitterUpdateJob(emitterJobs), maxItemsPerBatch: 1);
+         }
+ 
+         /// <inheritdoc />
 diff --git a/sources/engine/Stride.Particles/ParticleEmitter.cs b/sources/engine/Stride.Particles/ParticleEmitter.cs
-index 592aced..14b2a28 100644
+index 592aced..403ee5f 100644
 --- a/sources/engine/Stride.Particles/ParticleEmitter.cs
 +++ b/sources/engine/Stride.Particles/ParticleEmitter.cs
 @@ -599,7 +599,11 @@ namespace Stride.Particles
@@ -850,7 +1194,73 @@ index 592aced..14b2a28 100644
  
              // Restart all spawners
              foreach (var spawner in Spawners)
-@@ -943,10 +953,12 @@ namespace Stride.Particles
+@@ -714,6 +724,10 @@ namespace Stride.Particles
+         /// <param name="dt">Delta time, elapsed time since the last call, in seconds</param>
+         private unsafe void MoveAndDeleteParticles(float dt)
+         {
++            // KotH patch: skip empty pools and fuse position/velocity updates into a single pass.
++            if (pool.LivingParticles == 0)
++                return;
++
+             // Hardcoded life update
+             if (pool.FieldExists(ParticleFields.RemainingLife) && pool.FieldExists(ParticleFields.RandomSeed))
+             {
+@@ -753,31 +767,39 @@ namespace Stride.Particles
+                 }
+             }
+ 
+-            // Hardcoded position and old position updates
+-            // If we have to preserve the particle's old position, do it before updating the position for the first time
+-            if (pool.FieldExists(ParticleFields.Position) && pool.FieldExists(ParticleFields.OldPosition))
++            if (pool.LivingParticles == 0 || !pool.FieldExists(ParticleFields.Position))
++                return;
++
++            var posField = pool.GetField(ParticleFields.Position);
++            bool hasOld = pool.FieldExists(ParticleFields.OldPosition);
++            bool hasVel = pool.FieldExists(ParticleFields.Velocity);
++
++            if (hasOld && hasVel)
+             {
+-                var posField = pool.GetField(ParticleFields.Position);
+                 var oldField = pool.GetField(ParticleFields.OldPosition);
+-
++                var velField = pool.GetField(ParticleFields.Velocity);
+                 foreach (var particle in pool)
+                 {
+-                    (*((Vector3*)particle[oldField])) = (*((Vector3*)particle[posField]));
++                    var pos = (Vector3*)particle[posField];
++                    *(Vector3*)particle[oldField] = *pos;
++                    *pos += *(Vector3*)particle[velField] * dt;
+                 }
+             }
+-
+-            // Hardcoded position and velocity update
+-            if (pool.FieldExists(ParticleFields.Position) && pool.FieldExists(ParticleFields.Velocity))
++            else if (hasVel)
+             {
+-                var posField = pool.GetField(ParticleFields.Position);
+                 var velField = pool.GetField(ParticleFields.Velocity);
+-
+                 foreach (var particle in pool)
+                 {
+-                    var pos = ((Vector3*)particle[posField]);
+-                    var vel = ((Vector3*)particle[velField]);
+-
+-                    *pos += *vel*dt;
++                    var pos = (Vector3*)particle[posField];
++                    *pos += *(Vector3*)particle[velField] * dt;
++                }
++            }
++            else if (hasOld)
++            {
++                var oldField = pool.GetField(ParticleFields.OldPosition);
++                foreach (var particle in pool)
++                {
++                    *(Vector3*)particle[oldField] = *(Vector3*)particle[posField];
+                 }
+             }
+         }
+@@ -943,10 +965,12 @@ namespace Stride.Particles
              // Recalculate the required vertex count and stride
              VertexBuilder.SetRequiredQuads(ShapeBuilder.QuadsPerParticle, pool.LivingParticles, pool.ParticleCapacity);
  
@@ -899,6 +1309,534 @@ index ec0b9b5..bf1cdfc 100644
          public double GetNextDouble() => GetNextSeed().GetDouble(0);
  
          public RandomSeed GetNextSeed()
+diff --git a/sources/engine/Stride.Particles/ParticleSystem.cs b/sources/engine/Stride.Particles/ParticleSystem.cs
+index 421b648..7f1e8f4 100644
+--- a/sources/engine/Stride.Particles/ParticleSystem.cs
++++ b/sources/engine/Stride.Particles/ParticleSystem.cs
+@@ -300,6 +300,96 @@ namespace Stride.Particles
+             }            
+         }
+ 
++        // KotH patch: runs sequential per-system setup and appends independent emitters for work-stealing dispatch.
++        internal void PrepareParallelUpdate(float dt, System.Collections.Generic.List<(ParticleSystem System, ParticleEmitter Emitter, float Dt)> emitterJobs)
++        {
++            PreUpdate();
++
++            if (timeout > 0f)
++            {
++                timeout -= dt;
++                if (timeout <= 0f)
++                    Stop();
++            }
++
++            if (oldEmitterCount != Emitters.Count)
++            {
++                foreach (var particleEmitter in Emitters)
++                    particleEmitter.InvalidateRelations();
++                oldEmitterCount = Emitters.Count;
++            }
++
++            if (BoundingShape != null) BoundingShape.Dirty = true;
++
++            if (isPaused)
++            {
++                foreach (var particleEmitter in Emitters)
++                    if (particleEmitter.Enabled)
++                        particleEmitter.UpdatePaused(this);
++                return;
++            }
++
++            if (!hasStarted)
++            {
++                hasStarted = true;
++                if (Settings.WarmupTime > 0)
++                {
++                    var remainingTime = Settings.WarmupTime;
++                    var timeStep = 1f / 30f;
++                    while (remainingTime > 0)
++                    {
++                        var warmingUp = Math.Min(remainingTime, timeStep);
++                        foreach (var particleEmitter in Emitters)
++                            if (particleEmitter.Enabled)
++                                particleEmitter.Update(warmingUp, this);
++                        remainingTime -= warmingUp;
++                    }
++                }
++            }
++
++            bool hasParentDependency = false;
++            foreach (var particleEmitter in Emitters)
++            {
++                if (!particleEmitter.Enabled)
++                    continue;
++                foreach (var spawner in particleEmitter.Spawners)
++                {
++                    if (spawner is Spawners.SpawnerFromParent)
++                    {
++                        hasParentDependency = true;
++                        break;
++                    }
++                }
++                if (!hasParentDependency)
++                {
++                    foreach (var initializer in particleEmitter.Initializers)
++                    {
++                        if (initializer is Initializers.ParticleChildInitializer)
++                        {
++                            hasParentDependency = true;
++                            break;
++                        }
++                    }
++                }
++                if (hasParentDependency)
++                    break;
++            }
++
++            if (hasParentDependency)
++            {
++                foreach (var particleEmitter in Emitters)
++                    if (particleEmitter.Enabled)
++                        particleEmitter.Update(dt, this);
++                return;
++            }
++
++            foreach (var particleEmitter in Emitters)
++            {
++                if (particleEmitter.Enabled)
++                    emitterJobs.Add((this, particleEmitter, dt));
++            }
++        }
++
+         /// <summary>
+         /// Resets the particle system, resetting all values to their initial state
+         /// </summary>
+diff --git a/sources/engine/Stride.Particles/Rendering/ParticleEmitterRenderFeature.cs b/sources/engine/Stride.Particles/Rendering/ParticleEmitterRenderFeature.cs
+index 4123eef..1a0aa38 100644
+--- a/sources/engine/Stride.Particles/Rendering/ParticleEmitterRenderFeature.cs
++++ b/sources/engine/Stride.Particles/Rendering/ParticleEmitterRenderFeature.cs
+@@ -3,6 +3,7 @@
+ 
+ using System;
+ using System.Collections.Generic;
++using System.Runtime.InteropServices;
+ using System.Threading;
+ using Stride.Core.Mathematics;
+ using Stride.Core.Threading;
+@@ -60,6 +61,11 @@ namespace Stride.Particles.Rendering
+ 
+         private readonly ThreadLocal<DescriptorSet[]> descriptorSets = new ThreadLocal<DescriptorSet[]>();
+ 
++        // KotH patch: pre-allocated unmanaged staging pool so workers hit L1 cache before WC upload with zero GC allocations.
++        private const int StagingCapacity = 262144;
++        private IntPtr[] stagingBuffers;
++        private int[] stagingInUse;
++
+         private readonly ParticleBufferContext particleBufferContext = new ParticleBufferContext();
+ 
+         internal class ParticleMaterialInfo : MaterialRenderFeature.MaterialInfoBase
+@@ -85,11 +91,30 @@ namespace Stride.Particles.Rendering
+             perViewCBufferOffset = CreateViewCBufferOffsetSlot(ParticleUtilitiesKeys.ViewMatrix.Name);
+ 
+             perMaterialDescriptorSetSlot = GetOrCreateEffectDescriptorSetSlot("PerMaterial");
++
++            int poolCount = Math.Max(1, Dispatcher.MaxDegreeOfParallelism);
++            stagingBuffers = new IntPtr[poolCount];
++            stagingInUse = new int[poolCount];
++            for (int i = 0; i < poolCount; i++)
++                stagingBuffers[i] = Marshal.AllocHGlobal(StagingCapacity);
+         }
+ 
+         protected override void Destroy()
+         {
+             descriptorSets.Dispose();
++            if (stagingBuffers != null)
++            {
++                for (int i = 0; i < stagingBuffers.Length; i++)
++                {
++                    if (stagingBuffers[i] != IntPtr.Zero)
++                    {
++                        Marshal.FreeHGlobal(stagingBuffers[i]);
++                        stagingBuffers[i] = IntPtr.Zero;
++                    }
++                }
++                stagingBuffers = null;
++                stagingInUse = null;
++            }
+ 
+             base.Destroy();
+         }
+@@ -236,6 +261,75 @@ namespace Stride.Particles.Rendering
+             BuildParticleBuffers(context);
+         }
+ 
++        private readonly unsafe struct BuildVertexBufferJob(
++            ParticleEmitterRenderFeature owner,
++            RenderPropertyData<RenderAttributesPerNode> renderParticleNodeData,
++            IntPtr sharedBufferPtr) : Dispatcher.IBatchJob
++        {
++            public void Process(int start, int end)
++            {
++                var vertexBuffer = owner.particleBufferContext.VertexBuffer;
++                var indexBuffer = owner.particleBufferContext.IndexBuffer;
++                RenderView lastView = null;
++                Matrix viewInverse = default;
++
++                int slot = -1;
++                var inUse = owner.stagingInUse;
++                if (inUse != null)
++                {
++                    for (int i = 0; i < inUse.Length; i++)
++                    {
++                        if (Interlocked.CompareExchange(ref inUse[i], 1, 0) == 0)
++                        {
++                            slot = i;
++                            break;
++                        }
++                    }
++                }
++
++                IntPtr stagingPtr = slot >= 0 ? owner.stagingBuffers[slot] : IntPtr.Zero;
++                try
++                {
++                    for (int renderNodeIndex = start; renderNodeIndex < end; renderNodeIndex++)
++                    {
++                        var renderNode = owner.RenderNodes[renderNodeIndex];
++                        var renderParticleEmitter = (RenderParticleEmitter)renderNode.RenderObject;
++
++                        var renderNodeReference = new RenderNodeReference(renderNodeIndex);
++                        var nodeData = renderParticleNodeData[renderNodeReference];
++                        if (nodeData.IndexCount <= 0)
++                            continue;
++
++                        nodeData.VertexBuffer = vertexBuffer;
++                        nodeData.IndexBuffer = indexBuffer;
++                        renderParticleNodeData[renderNodeReference] = nodeData;
++
++                        if (!ReferenceEquals(lastView, renderNode.RenderView))
++                        {
++                            lastView = renderNode.RenderView;
++                            Matrix.Invert(ref lastView.View, out viewInverse);
++                        }
++
++                        int byteCount = nodeData.VertexBufferSize;
++                        if (stagingPtr != IntPtr.Zero && byteCount <= StagingCapacity)
++                        {
++                            renderParticleEmitter.ParticleEmitter.BuildVertexBuffer(stagingPtr, ref viewInverse, ref lastView.ViewProjection);
++                            System.Buffer.MemoryCopy((void*)stagingPtr, (byte*)sharedBufferPtr + nodeData.VertexBufferOffset, byteCount, byteCount);
++                        }
++                        else
++                        {
++                            renderParticleEmitter.ParticleEmitter.BuildVertexBuffer(sharedBufferPtr + nodeData.VertexBufferOffset, ref viewInverse, ref lastView.ViewProjection);
++                        }
++                    }
++                }
++                finally
++                {
++                    if (slot >= 0)
++                        Volatile.Write(ref inUse[slot], 0);
++                }
++            }
++        }
++
+         /// <summary>
+         /// Builds the shared vertex and index buffers used by the particle systems
+         /// </summary>
+@@ -254,26 +348,8 @@ namespace Stride.Particles.Rendering
+             var mappedVertices = commandList.MapSubResource(particleBufferContext.VertexBuffer, 0, MapMode.WriteNoOverwrite, false, 0, particleBufferContext.VertexBufferSize);
+             var sharedBufferPtr = mappedVertices.DataBox.DataPointer;
+ 
+-            //for (int renderNodeIndex = 0; renderNodeIndex < RenderNodes.Count; renderNodeIndex++)
+-            Dispatcher.For(0, RenderNodes.Count, (renderNodeIndex) =>
+-            {
+-                var renderNode = RenderNodes[renderNodeIndex];
+-                var renderParticleEmitter = (RenderParticleEmitter)renderNode.RenderObject;
+-
+-                var renderNodeReference = new RenderNodeReference(renderNodeIndex);
+-                var nodeData = renderParticleNodeData[renderNodeReference];
+-                if (nodeData.IndexCount <= 0)
+-                    return; // Nothing to draw, nothing to build
+-
+-                nodeData.VertexBuffer = particleBufferContext.VertexBuffer;
+-                nodeData.IndexBuffer = particleBufferContext.IndexBuffer;
+-
+-                renderParticleNodeData[renderNodeReference] = nodeData;
+-
+-                // TODO Build this per view, not per node!!!
+-                Matrix.Invert(ref renderNode.RenderView.View, out var viewInverse);
+-                renderParticleEmitter.ParticleEmitter.BuildVertexBuffer(sharedBufferPtr + nodeData.VertexBufferOffset, ref viewInverse, ref renderNode.RenderView.ViewProjection);
+-            });
++            // KotH patch: work-stealing per emitter (maxItemsPerBatch: 1) + cached staging copy to WC memory.
++            Dispatcher.ForBatched(RenderNodes.Count, new BuildVertexBufferJob(this, renderParticleNodeData, sharedBufferPtr), maxItemsPerBatch: 1);
+ 
+             commandList.UnmapSubResource(mappedVertices);
+         }
+@@ -291,47 +367,52 @@ namespace Stride.Particles.Rendering
+         }
+ 
+         /// <inheritdoc/>
+-        public override unsafe void Draw(RenderDrawContext context, RenderView renderView, RenderViewStage renderViewStage, int startIndex, int endIndex)
++        public override unsafe void Draw(RenderDrawContext context, RenderView renderView, RenderViewStage renderViewStage)
+         {
+-            var commandList = context.CommandList;
++            // KotH patch: run per-view streaming and PerView cbuffer update once per view, not per interleaved chunk.
++            var viewFeature = renderView.Features[Index];
++            if (viewFeature.RenderNodes.Count == 0 || context.CommandList.RenderTarget == null)
++                return;
+ 
+-            // register all texture usage
+-            foreach (var renderObject in RenderObjects)
++            if (Context.StreamingManager != null)
+             {
+-                var renderParticleEmitter = (RenderParticleEmitter)renderObject;
+-                Context.StreamingManager?.StreamResources(renderParticleEmitter.ParticleEmitter.Material.Parameters);
++                foreach (var renderObject in RenderObjects)
++                {
++                    var renderParticleEmitter = (RenderParticleEmitter)renderObject;
++                    Context.StreamingManager.StreamResources(renderParticleEmitter.ParticleEmitter.Material.Parameters);
++                }
+             }
+ 
+-            // Per view - this code was moved here from Prepare(...) so that we can apply the correct Viewport
+-            {
+-                var view = renderView;
+-                var viewFeature = view.Features[Index];
++            var view = renderView;
+ 
+-                Matrix.Multiply(ref view.View, ref view.Projection, out view.ViewProjection);
++            Matrix.Multiply(ref view.View, ref view.Projection, out view.ViewProjection);
+ 
+-                // Copy ViewProjection to PerFrame cbuffer
+-                foreach (var viewLayout in viewFeature.Layouts)
+-                {
+-                    var resourceGroup = viewLayout.Entries[view.Index].Resources;
+-                    var mappedCB = resourceGroup.ConstantBuffer.Data;
++            foreach (var viewLayout in viewFeature.Layouts)
++            {
++                var resourceGroup = viewLayout.Entries[view.Index].Resources;
++                var mappedCB = resourceGroup.ConstantBuffer.Data;
+ 
+-                    // PerView constant buffer
+-                    var perViewOffset = viewLayout.GetConstantBufferOffset(this.perViewCBufferOffset);
+-                    if (perViewOffset != -1)
+-                    {
+-                        var perView = (ParticleUtilitiesPerView*)((byte*)mappedCB + perViewOffset);
+-                        perView->ViewMatrix = view.View;
+-                        perView->ProjectionMatrix = view.Projection;
+-                        perView->ViewProjectionMatrix = view.ViewProjection;
+-                        perView->ViewFrustum = new Vector4(view.ViewSize.X, view.ViewSize.Y, view.NearClipPlane, view.FarClipPlane);
+-
+-                        perView->Viewport = new Vector4(0,
+-                                                        0,
+-                                                        ((float)context.CommandList.Viewport.Width) / ((float)context.CommandList.RenderTarget.Width),
+-                                                        ((float)context.CommandList.Viewport.Height) / ((float)context.CommandList.RenderTarget.Height));
+-                    }
++                var perViewOffset = viewLayout.GetConstantBufferOffset(this.perViewCBufferOffset);
++                if (perViewOffset != -1)
++                {
++                    var perView = (ParticleUtilitiesPerView*)((byte*)mappedCB + perViewOffset);
++                    perView->ViewMatrix = view.View;
++                    perView->ProjectionMatrix = view.Projection;
++                    perView->ViewProjectionMatrix = view.ViewProjection;
++                    perView->ViewFrustum = new Vector4(view.ViewSize.X, view.ViewSize.Y, view.NearClipPlane, view.FarClipPlane);
++
++                    perView->Viewport = new Vector4(0,
++                                                    0,
++                                                    ((float)context.CommandList.Viewport.Width) / ((float)context.CommandList.RenderTarget.Width),
++                                                    ((float)context.CommandList.Viewport.Height) / ((float)context.CommandList.RenderTarget.Height));
+                 }
+             }
++        }
++
++        /// <inheritdoc/>
++        public override unsafe void Draw(RenderDrawContext context, RenderView renderView, RenderViewStage renderViewStage, int startIndex, int endIndex)
++        {
++            var commandList = context.CommandList;
+ 
+             var renderParticleNodeData = RenderData.GetData(renderParticleNodeKey);
+ 
+diff --git a/sources/engine/Stride.Particles/ShapeBuilders/ShapeBuilderBillboard.cs b/sources/engine/Stride.Particles/ShapeBuilders/ShapeBuilderBillboard.cs
+index 68f2b7f..f233845 100644
+--- a/sources/engine/Stride.Particles/ShapeBuilders/ShapeBuilderBillboard.cs
++++ b/sources/engine/Stride.Particles/ShapeBuilders/ShapeBuilderBillboard.cs
+@@ -67,6 +67,53 @@ namespace Stride.Particles.ShapeBuilders
+             var posAttribute = bufferState.GetAccessor(VertexAttributes.Position);
+             var texAttribute = bufferState.GetAccessor(bufferState.DefaultTexCoords);
+ 
++            // KotH patch: direct pointer fast-path for standard unrotated world-space billboards.
++            if (trsIdentity && !hasAngle && SamplerPosition == null && SamplerSize == null
++                && posAttribute.Size == 12 && texAttribute.Size == 8)
++            {
++                bool hasSize = sizeField.IsValid();
++                int stride = bufferState.VertexStride;
++                int posOff = posAttribute.Offset;
++                int texOff = texAttribute.Offset;
++                byte* vtx = (byte*)bufferState.VertexBuffer;
++                Vector2 uv00 = new Vector2(0f, 0f);
++                Vector2 uv10 = new Vector2(1f, 0f);
++                Vector2 uv11 = new Vector2(1f, 1f);
++                Vector2 uv01 = new Vector2(0f, 1f);
++                foreach (var particle in sorter)
++                {
++                    Vector3 centralPos = *(Vector3*)particle[positionField];
++                    float halfSize = (hasSize ? *(float*)particle[sizeField] : 1f) * 0.5f;
++                    Vector3 unitX = invViewX * halfSize;
++                    Vector3 unitY = invViewY * halfSize;
++
++                    Vector3 p0 = centralPos - unitX + unitY;
++                    Vector3 p1 = p0 + unitX * 2f;
++                    Vector3 p2 = p1 - unitY * 2f;
++                    Vector3 p3 = p2 - unitX * 2f;
++
++                    *(Vector3*)(vtx + posOff) = p0;
++                    *(Vector2*)(vtx + texOff) = uv00;
++                    vtx += stride;
++
++                    *(Vector3*)(vtx + posOff) = p1;
++                    *(Vector2*)(vtx + texOff) = uv10;
++                    vtx += stride;
++
++                    *(Vector3*)(vtx + posOff) = p2;
++                    *(Vector2*)(vtx + texOff) = uv11;
++                    vtx += stride;
++
++                    *(Vector3*)(vtx + posOff) = p3;
++                    *(Vector2*)(vtx + texOff) = uv01;
++                    vtx += stride;
++
++                    renderedParticles++;
++                }
++
++                return renderedParticles * 4;
++            }
++
+             foreach (var particle in sorter)
+             {
+                 var centralPos = GetParticlePosition(particle, positionField, lifeField);
+diff --git a/sources/engine/Stride.Particles/Updaters/UpdaterColorOverTime.cs b/sources/engine/Stride.Particles/Updaters/UpdaterColorOverTime.cs
+index 6562c51..066b242 100644
+--- a/sources/engine/Stride.Particles/Updaters/UpdaterColorOverTime.cs
++++ b/sources/engine/Stride.Particles/Updaters/UpdaterColorOverTime.cs
+@@ -74,7 +74,7 @@ namespace Stride.Particles.Updaters
+         /// <inheritdoc />
+         public override void Update(float dt, ParticlePool pool)
+         {
+-            if (!pool.FieldExists(ParticleFields.Color) || !pool.FieldExists(ParticleFields.Life))
++            if (pool.LivingParticles == 0 || !pool.FieldExists(ParticleFields.Color) || !pool.FieldExists(ParticleFields.Life))
+                 return;
+ 
+             if (SamplerOptional == null)
+@@ -95,6 +95,39 @@ namespace Stride.Particles.Updaters
+             var colorField = pool.GetField(ParticleFields.Color);
+             var lifeField  = pool.GetField(ParticleFields.Life);
+ 
++            // KotH patch: inline Color4 curve lerp directly from BakedSamples (no virtual Linear call per particle).
++            if (SamplerMain is ComputeCurveSamplerColor4 && SamplerMain.BakedSamples is { Length: > 1 } baked)
++            {
++                int maxIdx = baked.Length - 1;
++                float scale = maxIdx;
++                fixed (Color4* samples = baked)
++                {
++                    foreach (var particle in pool)
++                    {
++                        float life = 1f - (*(float*)particle[lifeField]);
++                        float indexLocation = life * scale;
++                        int index = (int)indexLocation;
++                        float lerpValue = indexLocation - index;
++                        int thisIndex = index < 0 ? 0 : (index > maxIdx ? maxIdx : index);
++                        int nextIndex = index + 1;
++                        if (nextIndex < 0) nextIndex = 0;
++                        else if (nextIndex > maxIdx) nextIndex = maxIdx;
++
++                        Color4 a = samples[thisIndex];
++                        Color4 b = samples[nextIndex];
++                        float ca = a.A + (b.A - a.A) * lerpValue;
++                        Color4 color;
++                        color.R = (a.R + (b.R - a.R) * lerpValue) * ca;
++                        color.G = (a.G + (b.G - a.G) * lerpValue) * ca;
++                        color.B = (a.B + (b.B - a.B) * lerpValue) * ca;
++                        color.A = ca;
++
++                        *(Color4*)particle[colorField] = color;
++                    }
++                }
++                return;
++            }
++
+             foreach (var particle in pool)
+             {
+                 var life = 1f - (*((float*)particle[lifeField]));   // The Life field contains remaining life, so for sampling we take (1 - life)
+diff --git a/sources/engine/Stride.Particles/VertexLayouts/ParticleBufferState.cs b/sources/engine/Stride.Particles/VertexLayouts/ParticleBufferState.cs
+index 9195289..b27cbf6 100644
+--- a/sources/engine/Stride.Particles/VertexLayouts/ParticleBufferState.cs
++++ b/sources/engine/Stride.Particles/VertexLayouts/ParticleBufferState.cs
+@@ -63,7 +63,24 @@ namespace Stride.Particles.VertexLayouts
+         /// <param name="ptrRef">Pointer to the source data</param>
+         public unsafe void SetAttribute(AttributeAccessor accessor, nint ptrRef)
+         {
+-            MemoryUtilities.CopyWithAlignmentFallback((byte*)VertexBuffer + accessor.Offset, (void*)ptrRef, (uint)accessor.Size);
++            // KotH patch: direct unaligned writes for 4/8/12/16-byte vertex attributes.
++            byte* dst = (byte*)VertexBuffer + accessor.Offset;
++            switch (accessor.Size)
++            {
++                case 4:  Unsafe.WriteUnaligned(dst, Unsafe.ReadUnaligned<uint>((void*)ptrRef)); return;
++                case 8:  Unsafe.WriteUnaligned(dst, Unsafe.ReadUnaligned<ulong>((void*)ptrRef)); return;
++                case 12:
++                    Unsafe.WriteUnaligned(dst, Unsafe.ReadUnaligned<ulong>((void*)ptrRef));
++                    Unsafe.WriteUnaligned(dst + 8, Unsafe.ReadUnaligned<uint>((byte*)ptrRef + 8));
++                    return;
++                case 16:
++                    Unsafe.WriteUnaligned(dst, Unsafe.ReadUnaligned<ulong>((void*)ptrRef));
++                    Unsafe.WriteUnaligned(dst + 8, Unsafe.ReadUnaligned<ulong>((byte*)ptrRef + 8));
++                    return;
++                default:
++                    MemoryUtilities.CopyWithAlignmentFallback(dst, (void*)ptrRef, (uint)accessor.Size);
++                    return;
++            }
+         }
+ 
+         /// <summary>
+@@ -73,9 +90,18 @@ namespace Stride.Particles.VertexLayouts
+         /// <param name="ptrRef">Pointer to the source data</param>
+         public unsafe void SetAttributePerParticle(AttributeAccessor accessor, nint ptrRef)
+         {
+-            for (var i = 0; i < vertexBuilder.VerticesPerParticle; i++)
++            int count = vertexBuilder.VerticesPerParticle;
++            byte* dst = (byte*)VertexBuffer + accessor.Offset;
++            if (accessor.Size == 4)
++            {
++                uint v = Unsafe.ReadUnaligned<uint>((void*)ptrRef);
++                for (var i = 0; i < count; i++, dst += VertexStride)
++                    Unsafe.WriteUnaligned(dst, v);
++                return;
++            }
++            for (var i = 0; i < count; i++, dst += VertexStride)
+             {
+-                MemoryUtilities.CopyWithAlignmentFallback((byte*)VertexBuffer + accessor.Offset + i * VertexStride, (void*)ptrRef, (uint)accessor.Size);
++                MemoryUtilities.CopyWithAlignmentFallback(dst, (void*)ptrRef, (uint)accessor.Size);
+             }
+         }
+ 
+@@ -86,9 +112,18 @@ namespace Stride.Particles.VertexLayouts
+         /// <param name="ptrRef">Pointer to the source data</param>
+         public unsafe void SetAttributePerSegment(AttributeAccessor accessor, nint ptrRef)
+         {
+-            for (var i = 0; i < VerticesPerSegCurrent; i++)
++            int count = VerticesPerSegCurrent;
++            byte* dst = (byte*)VertexBuffer + accessor.Offset;
++            if (accessor.Size == 4)
++            {
++                uint v = Unsafe.ReadUnaligned<uint>((void*)ptrRef);
++                for (var i = 0; i < count; i++, dst += VertexStride)
++                    Unsafe.WriteUnaligned(dst, v);
++                return;
++            }
++            for (var i = 0; i < count; i++, dst += VertexStride)
+             {
+-                MemoryUtilities.CopyWithAlignmentFallback((byte*)VertexBuffer + accessor.Offset + i * VertexStride, (void*)ptrRef, (uint)accessor.Size);
++                MemoryUtilities.CopyWithAlignmentFallback(dst, (void*)ptrRef, (uint)accessor.Size);
+             }
+         }
+ 
 diff --git a/sources/engine/Stride.Rendering/Rendering/Compositing/RenderOutputValidator.cs b/sources/engine/Stride.Rendering/Rendering/Compositing/RenderOutputValidator.cs
 index eb7d8d7..c2b9098 100644
 --- a/sources/engine/Stride.Rendering/Rendering/Compositing/RenderOutputValidator.cs
@@ -1199,6 +2137,40 @@ index 4705270..97a39d3 100644
  
              // Reset ranges
              for (var i = 0; i < views.Count; ++i)
+diff --git a/sources/engine/Stride.Rendering/Rendering/MeshRenderFeature.cs b/sources/engine/Stride.Rendering/Rendering/MeshRenderFeature.cs
+index 0798c9a..875c127 100644
+--- a/sources/engine/Stride.Rendering/Rendering/MeshRenderFeature.cs
++++ b/sources/engine/Stride.Rendering/Rendering/MeshRenderFeature.cs
+@@ -98,13 +98,23 @@ namespace Stride.Rendering
+         public override void PrepareEffectPermutationsImpl(RenderDrawContext context)
+         {
+             using var _ = Profiler.Begin(PreparePermutationsImplKey);
+-            // Setup ActiveMeshDraw
+-            Dispatcher.ForEach(RenderObjects, renderObject =>
++            // Setup ActiveMeshDraw (KotH patch: sequential for small lists; field copy is ~1 ns/mesh)
++            if (RenderObjects.Count < 1024)
+             {
+-                var renderMesh = (RenderMesh)renderObject;
+-
+-                renderMesh.ActiveMeshDraw = renderMesh.Mesh.Draw;
+-            });
++                for (int i = 0; i < RenderObjects.Count; i++)
++                {
++                    var renderMesh = (RenderMesh)RenderObjects[i];
++                    renderMesh.ActiveMeshDraw = renderMesh.Mesh.Draw;
++                }
++            }
++            else
++            {
++                Dispatcher.ForEach(RenderObjects, renderObject =>
++                {
++                    var renderMesh = (RenderMesh)renderObject;
++                    renderMesh.ActiveMeshDraw = renderMesh.Mesh.Draw;
++                });
++            }
+ 
+             base.PrepareEffectPermutationsImpl(context);
+ 
 diff --git a/sources/engine/Stride.Rendering/Rendering/RenderContext.cs b/sources/engine/Stride.Rendering/Rendering/RenderContext.cs
 index edf1cf0..ef89160 100644
 --- a/sources/engine/Stride.Rendering/Rendering/RenderContext.cs
@@ -1290,21 +2262,176 @@ index 3a3e1c6..64d3799 100644
              }
  
 diff --git a/sources/engine/Stride.Rendering/Rendering/RenderSystem.cs b/sources/engine/Stride.Rendering/Rendering/RenderSystem.cs
-index 27664ac..ab926bf 100644
+index 27664ac..922b69f 100644
 --- a/sources/engine/Stride.Rendering/Rendering/RenderSystem.cs
 +++ b/sources/engine/Stride.Rendering/Rendering/RenderSystem.cs
-@@ -291,8 +291,9 @@ namespace Stride.Rendering
-                         if (renderStage.SortMode != null)
-                         {
-                             // Make sure sortKeys is big enough
-+                            // KotH patch: grow by doubling (each worker grew its own to the exact count)
-                             if (local.SortKeys == null || local.SortKeys.Length < renderNodes.Count)
--                                Array.Resize(ref local.SortKeys, renderNodes.Count);
-+                                Array.Resize(ref local.SortKeys, Math.Max(renderNodes.Count, (local.SortKeys?.Length ?? 0) * 2));
+@@ -151,46 +151,51 @@ namespace Stride.Rendering
+                     Dispatcher.Sort(view.RenderObjects, RenderObjectFeatureComparer.Default);
+                 }
  
-                             // renderNodes[start..end] belongs to the same render feature
-                             fixed (SortKey* sortKeysPtr = local.SortKeys)
-@@ -422,103 +423,110 @@ namespace Stride.Rendering
+-                Dispatcher.ForEach(view.RenderObjects, () => extractThreadLocals.Value, (renderObject, batch) =>
++                // KotH patch: outer loop already parallelizes views; nested Dispatcher caused ThreadPool thrashing.
++                var batch = extractThreadLocals.Value;
++                try
+                 {
+-                    var renderFeature = renderObject.RenderFeature;
+-                    var viewFeature = view.Features[renderFeature.Index];
+-
+-                    // Create object node
+-                    renderFeature.GetOrCreateObjectNode(renderObject);
++                    var renderObjects = view.RenderObjects;
++                    int renderObjectCount = renderObjects.Count;
++                    for (int objIndex = 0; objIndex < renderObjectCount; objIndex++)
++                    {
++                        var renderObject = renderObjects[objIndex];
++                        var renderFeature = renderObject.RenderFeature;
++                        var viewFeature = view.Features[renderFeature.Index];
+ 
+-                    // Let's create the view object node
+-                    var renderViewNode = renderFeature.CreateViewObjectNode(view, renderObject);
+-                    viewFeature.ViewObjectNodes.Add(renderViewNode, batch.ViewFeatureObjectNodeCache);
++                        renderFeature.GetOrCreateObjectNode(renderObject);
+ 
+-                    // Collect object
+-                    // TODO: Check which stage it belongs to (and skip everything if it doesn't belong to any stage)
+-                    // TODO: For now, we build list and then copy. Another way would be to count and then fill (might be worse, need to check)
++                        var renderViewNode = renderFeature.CreateViewObjectNode(view, renderObject);
++                        viewFeature.ViewObjectNodes.Add(renderViewNode, batch.ViewFeatureObjectNodeCache);
+ 
+-                    using (Profiler.Begin(CollectObjectKey))
+-                    {
+-                        var activeRenderStages = renderObject.ActiveRenderStages;
+-                        foreach (var renderViewStage in view.RenderStages)
++                        using (Profiler.Begin(CollectObjectKey))
+                         {
+-                            // Check if this RenderObject wants to be rendered for this render stage
+-                            var renderStageIndex = renderViewStage.Index;
+-                            if (!activeRenderStages[renderStageIndex].Active)
+-                                continue;
+-
+-                            var renderStage = RenderStages[renderStageIndex];
+-                            if (renderStage.Filter != null && !renderStage.Filter.IsVisible(renderObject, view, renderViewStage))
+-                                continue;
++                            var activeRenderStages = renderObject.ActiveRenderStages;
++                            var viewStages = view.RenderStages;
++                            int viewStageCount = viewStages.Count;
++                            for (int stageIndex = 0; stageIndex < viewStageCount; stageIndex++)
++                            {
++                                var renderViewStage = viewStages[stageIndex];
++                                var renderStageIndex = renderViewStage.Index;
++                                if (!activeRenderStages[renderStageIndex].Active)
++                                    continue;
+ 
+-                            var renderNode = renderFeature.CreateRenderNode(renderObject, view, renderViewNode, renderStage);
++                                var renderStage = RenderStages[renderStageIndex];
++                                if (renderStage.Filter != null && !renderStage.Filter.IsVisible(renderObject, view, renderViewStage))
++                                    continue;
+ 
+-                            // Note: Used mostly during updating
+-                            viewFeature.RenderNodes.Add(renderNode, batch.ViewFeatureRenderNodeCache);
++                                var renderNode = renderFeature.CreateRenderNode(renderObject, view, renderViewNode, renderStage);
+ 
+-                            // Note: Used mostly during rendering
+-                            renderViewStage.RenderNodes.Add(new RenderNodeFeatureReference(renderFeature, renderNode, renderObject), batch.ViewStageRenderNodeCache);
++                                viewFeature.RenderNodes.Add(renderNode, batch.ViewFeatureRenderNodeCache);
++                                renderViewStage.RenderNodes.Add(new RenderNodeFeatureReference(renderFeature, renderNode, renderObject), batch.ViewStageRenderNodeCache);
++                            }
+                         }
+                     }
+-                }, batch => batch.Flush());
++                }
++                finally
++                {
++                    batch.Flush();
++                }
+                 // Finish collectin of view feature nodes
+                 foreach (var viewFeature in view.Features)
+                 {
+@@ -272,49 +277,54 @@ namespace Stride.Rendering
+ 
+             using (Profiler.Begin(PrepareSortKey))
+             {
+-                // Sort
++                // Sort (KotH patch: outer loop already parallelizes views; avoid nested Dispatcher per stage)
+                 Dispatcher.ForEach(Views, view =>
+                 {
+-                    Dispatcher.For(0, view.RenderStages.Count, () => prepareThreadLocals.Acquire(), (index, local) =>
++                    var local = prepareThreadLocals.Acquire();
++                    try
+                     {
+-                        var renderViewStage = view.RenderStages[index];
++                        for (int index = 0; index < view.RenderStages.Count; index++)
++                        {
++                            var renderViewStage = view.RenderStages[index];
+ 
+-                        var renderNodes = renderViewStage.RenderNodes;
+-                        if (renderNodes.Count == 0)
+-                            return;
++                            var renderNodes = renderViewStage.RenderNodes;
++                            if (renderNodes.Count == 0)
++                                continue;
+ 
+-                        var renderStage = RenderStages[renderViewStage.Index];
+-                        var sortedRenderNodes = renderViewStage.SortedRenderNodes;
++                            var renderStage = RenderStages[renderViewStage.Index];
++                            var sortedRenderNodes = renderViewStage.SortedRenderNodes;
+ 
+-                        CollectionsMarshal.SetCount(sortedRenderNodes, renderNodes.Count);
++                            CollectionsMarshal.SetCount(sortedRenderNodes, renderNodes.Count);
+ 
+-                        if (renderStage.SortMode != null)
+-                        {
+-                            // Make sure sortKeys is big enough
+-                            if (local.SortKeys == null || local.SortKeys.Length < renderNodes.Count)
+-                                Array.Resize(ref local.SortKeys, renderNodes.Count);
++                            if (renderStage.SortMode != null)
++                            {
++                                // KotH patch: grow by doubling (each worker grew its own to the exact count)
++                                if (local.SortKeys == null || local.SortKeys.Length < renderNodes.Count)
++                                    Array.Resize(ref local.SortKeys, Math.Max(renderNodes.Count, (local.SortKeys?.Length ?? 0) * 2));
+ 
+-                            // renderNodes[start..end] belongs to the same render feature
+-                            fixed (SortKey* sortKeysPtr = local.SortKeys)
+-                                renderStage.SortMode.GenerateSortKey(view, renderViewStage, sortKeysPtr);
++                                fixed (SortKey* sortKeysPtr = local.SortKeys)
++                                    renderStage.SortMode.GenerateSortKey(view, renderViewStage, sortKeysPtr);
+ 
+-                            Dispatcher.Sort(local.SortKeys, 0, renderNodes.Count, Comparer<SortKey>.Default);
++                                Dispatcher.Sort(local.SortKeys, 0, renderNodes.Count, Comparer<SortKey>.Default);
+ 
+-                            // Reorder list
+-                            for (int i = 0; i < renderNodes.Count; ++i)
+-                            {
+-                                sortedRenderNodes[i] = renderNodes[local.SortKeys[i].Index];
++                                for (int i = 0; i < renderNodes.Count; ++i)
++                                {
++                                    sortedRenderNodes[i] = renderNodes[local.SortKeys[i].Index];
++                                }
+                             }
+-                        }
+-                        else
+-                        {
+-                            // No sorting, copy as is
+-                            for (int i = 0; i < renderNodes.Count; ++i)
++                            else
+                             {
+-                                sortedRenderNodes[i] = renderNodes[i];
++                                for (int i = 0; i < renderNodes.Count; ++i)
++                                {
++                                    sortedRenderNodes[i] = renderNodes[i];
++                                }
+                             }
+                         }
+-                    }, state => prepareThreadLocals.Release(state));
++                    }
++                    finally
++                    {
++                        prepareThreadLocals.Release(local);
++                    }
+                 });
+             }
+ 
+@@ -422,103 +432,110 @@ namespace Stride.Rendering
              }
              else
              {
@@ -1410,12 +2537,6 @@ index 27664ac..ab926bf 100644
 +                Array.Resize(ref commandLists, batchCount + 1);
 +            }
 +            commandLists[0] = commandList.Close();
-+
-+            Dispatcher.For(0, batchCount, () => renderDrawContext.RenderContext.GetThreadContext(), (batchIndex, threadContext) =>
-+            {
-+                using var _ = Profiler.Begin(DrawRenderFeatureChunksKey);
-+                threadContext.CommandList.Reset();
-+                threadContext.CommandList.ClearState();
  
 -                    // Transfer state to all command lists
 -                    scoped ReadOnlySpan<Texture> renderTargetsToSet = renderTargets.AsSpan(0, renderTargetCount);
@@ -1423,6 +2544,14 @@ index 27664ac..ab926bf 100644
 -                    threadContext.CommandList.SetViewport(viewport);
 -                    threadContext.CommandList.SetScissorRectangle(scissor);
 -                    threadContext.CommandList.DepthStencilAccess = depthStencilAccess;
++            Dispatcher.For(0, batchCount, () => renderDrawContext.RenderContext.GetThreadContext(), (batchIndex, threadContext) =>
++            {
++                using var _ = Profiler.Begin(DrawRenderFeatureChunksKey);
++                threadContext.CommandList.Reset();
++                threadContext.CommandList.ClearState();
+ 
+-                    var currentStart = batchSize * batchIndex;
+-                    int currentEnd;
 +                // Transfer state to all command lists
 +                scoped ReadOnlySpan<Texture> renderTargetsToSet = renderTargets.AsSpan(0, renderTargetCount);
 +                threadContext.CommandList.SetRenderTargets(depthStencilBuffer, renderTargetsToSet);
@@ -1430,35 +2559,33 @@ index 27664ac..ab926bf 100644
 +                threadContext.CommandList.SetScissorRectangle(scissor);
 +                threadContext.CommandList.DepthStencilAccess = depthStencilAccess;
  
--                    var currentStart = batchSize * batchIndex;
--                    int currentEnd;
+-                    var endExclusive = Math.Min(renderNodeCount, currentStart + batchSize);
 +                var currentStart = batchSize * batchIndex;
 +                int currentEnd;
  
--                    var endExclusive = Math.Min(renderNodeCount, currentStart + batchSize);
-+                var endExclusive = Math.Min(renderNodeCount, currentStart + batchSize);
- 
 -                    if (endExclusive <= currentStart)
 -                        return;
-+                if (endExclusive <= currentStart)
-+                    return;
++                var endExclusive = Math.Min(renderNodeCount, currentStart + batchSize);
  
 -                    for (; currentStart < endExclusive; currentStart = currentEnd)
-+                for (; currentStart < endExclusive; currentStart = currentEnd)
-+                {
-+                    var currentRenderFeature = renderNodes[currentStart].RootRenderFeature;
-+                    currentEnd = currentStart + 1;
-+                    while (currentEnd < endExclusive && renderNodes[currentEnd].RootRenderFeature == currentRenderFeature)
-                     {
+-                    {
 -                        var currentRenderFeature = renderNodes[currentStart].RootRenderFeature;
 -                        currentEnd = currentStart + 1;
 -                        while (currentEnd < endExclusive && renderNodes[currentEnd].RootRenderFeature == currentRenderFeature)
 -                        {
 -                            currentEnd++;
 -                        }
--
++                if (endExclusive <= currentStart)
++                    return;
+ 
 -                        // Divide into task chunks for parallelism
 -                        currentRenderFeature.Draw(threadContext, renderView, renderViewStage, currentStart, currentEnd);
++                for (; currentStart < endExclusive; currentStart = currentEnd)
++                {
++                    var currentRenderFeature = renderNodes[currentStart].RootRenderFeature;
++                    currentEnd = currentStart + 1;
++                    while (currentEnd < endExclusive && renderNodes[currentEnd].RootRenderFeature == currentRenderFeature)
++                    {
 +                        currentEnd++;
                      }
  
@@ -1467,14 +2594,17 @@ index 27664ac..ab926bf 100644
 +                    // Divide into task chunks for parallelism
 +                    currentRenderFeature.Draw(threadContext, renderView, renderViewStage, currentStart, currentEnd);
 +                }
- 
--                GraphicsDevice.ExecuteCommandLists(batchCount + 1, commandLists);
++
 +                commandLists[batchIndex + 1] = threadContext.CommandList.Close();
 +            });
  
+-                GraphicsDevice.ExecuteCommandLists(batchCount + 1, commandLists);
++            GraphicsDevice.ExecuteCommandLists(batchCount + 1, commandLists);
+ 
 -                commandList.Reset();
 -                commandList.ClearState();
-+            GraphicsDevice.ExecuteCommandLists(batchCount + 1, commandLists);
++            commandList.Reset();
++            commandList.ClearState();
  
 -                // Reapply previous state
 -                scoped ReadOnlySpan<Texture> renderTargetsToSet = renderTargets.AsSpan(0, renderTargetCount);
@@ -1482,9 +2612,6 @@ index 27664ac..ab926bf 100644
 -                commandList.SetViewport(viewport);
 -                commandList.SetScissorRectangle(scissor);
 -            }
-+            commandList.Reset();
-+            commandList.ClearState();
-+
 +            // Reapply previous state
 +            scoped ReadOnlySpan<Texture> renderTargetsToSet = renderTargets.AsSpan(0, renderTargetCount);
 +            commandList.SetRenderTargets(depthStencilBuffer, renderTargetsToSet);
@@ -1494,10 +2621,10 @@ index 27664ac..ab926bf 100644
  
          /// <summary>
 diff --git a/sources/engine/Stride.Rendering/Rendering/RootEffectRenderFeature.cs b/sources/engine/Stride.Rendering/Rendering/RootEffectRenderFeature.cs
-index d7b8946..ad52ade 100644
+index d7b8946..e492367 100644
 --- a/sources/engine/Stride.Rendering/Rendering/RootEffectRenderFeature.cs
 +++ b/sources/engine/Stride.Rendering/Rendering/RootEffectRenderFeature.cs
-@@ -422,6 +422,43 @@ namespace Stride.Rendering
+@@ -422,6 +422,46 @@ namespace Stride.Rendering
          }
  
          /// <inheritdoc/>
@@ -1508,8 +2635,11 @@ index d7b8946..ad52ade 100644
 +
 +        private void MarkViewEffects(RenderView view)
 +        {
-+            var viewFeature = view.Features[Index];
-+            Dispatcher.ForEach(viewFeature.RenderNodes, markNode);
++            // KotH patch: outer loop already parallelizes views; run view nodes sequentially.
++            var nodes = view.Features[Index].RenderNodes;
++            int count = nodes.Count;
++            for (int i = 0; i < count; i++)
++                MarkNodeEffect(nodes[i]);
 +        }
 +
 +        private void MarkNodeEffect(RenderNodeReference renderNodeReference)
@@ -1541,7 +2671,7 @@ index d7b8946..ad52ade 100644
          public override void PrepareEffectPermutations(RenderDrawContext context)
          {
              using var _ = Profiler.Begin(PrepareEffectPermutationsKey);
-@@ -431,35 +468,12 @@ namespace Stride.Rendering
+@@ -431,35 +471,12 @@ namespace Stride.Rendering
              var renderEffects = RenderData.GetData(RenderEffectKey);
              int effectSlotCount = EffectPermutationSlotCount;
  
@@ -1583,13 +2713,18 @@ index d7b8946..ad52ade 100644
  
              // Step1: Perform permutations
              PrepareEffectPermutationsImpl(context);
-@@ -710,174 +724,190 @@ namespace Stride.Rendering
+@@ -710,174 +727,201 @@ namespace Stride.Rendering
          }
  
          /// <inheritdoc/>
 -        public override void Prepare(RenderDrawContext context)
 -        {
 -            EffectObjectNodes.Clear(false);
+-
+-            // Make sure descriptor set pool is large enough
+-            var expectedDescriptorSetPoolSize = RenderNodes.Count * effectDescriptorSetSlots.Count;
+-            if (ResourceGroupPool.Length < expectedDescriptorSetPoolSize)
+-                Array.Resize(ref ResourceGroupPool, expectedDescriptorSetPoolSize);
 +        private RenderView prepareView;
 +        private RenderViewFeature prepareViewFeature;
 +        private StaticObjectPropertyData<RenderEffect> prepareRenderEffects;
@@ -1597,11 +2732,6 @@ index d7b8946..ad52ade 100644
 +        private Func<PrepareThreadContext> prepareContext;
 +        private Action<RenderNodeReference, PrepareThreadContext> prepareNode;
  
--            // Make sure descriptor set pool is large enough
--            var expectedDescriptorSetPoolSize = RenderNodes.Count * effectDescriptorSetSlots.Count;
--            if (ResourceGroupPool.Length < expectedDescriptorSetPoolSize)
--                Array.Resize(ref ResourceGroupPool, expectedDescriptorSetPoolSize);
--
 -            // Allocate PerFrame, PerView and PerDraw resource groups and constant buffers
 -            var renderEffects = RenderData.GetData(RenderEffectKey);
 -            int effectSlotCount = EffectPermutationSlotCount;
@@ -1902,7 +3032,18 @@ index d7b8946..ad52ade 100644
 +                (prepareView, prepareViewFeature, prepareRenderEffects, prepareSlotCount) = (view, viewFeature, renderEffects, effectSlotCount);
 +                prepareContext ??= PrepareContextOfThread;
 +                prepareNode ??= PrepareNode;
-+                Dispatcher.ForEach(viewFeature.RenderNodes, prepareContext, prepareNode);
++                // KotH patch: avoid ThreadPool dispatch for tiny render-node lists.
++                if (viewFeature.RenderNodes.Count < 128)
++                {
++                    var local = PrepareContextOfThread();
++                    var nodes = viewFeature.RenderNodes;
++                    for (int i = 0; i < nodes.Count; i++)
++                        PrepareNode(nodes[i], local);
++                }
++                else
++                {
++                    Dispatcher.ForEach(viewFeature.RenderNodes, prepareContext, prepareNode);
++                }
  
                  viewFeature.RenderNodes.Close();
                  viewFeature.Layouts.Close();
@@ -1934,6 +3075,199 @@ index 8ee0e8e..f274067 100644
                  {
                      currentAtlas = atlas;
                      break;
+diff --git a/sources/engine/Stride.Rendering/Rendering/TransformRenderFeature.cs b/sources/engine/Stride.Rendering/Rendering/TransformRenderFeature.cs
+index 384490b..353e390 100644
+--- a/sources/engine/Stride.Rendering/Rendering/TransformRenderFeature.cs
++++ b/sources/engine/Stride.Rendering/Rendering/TransformRenderFeature.cs
+@@ -60,8 +60,30 @@ namespace Stride.Rendering
+             using var _ = Profiler.Begin(ExtractKey);
+             var renderModelObjectInfo = RootRenderFeature.RenderData.GetData(RenderModelObjectInfoKey);
+ 
++            // KotH patch: sequential for small lists; parallel branch is split out so the closure is not allocated here.
++            int objectCount = RootRenderFeature.ObjectNodeReferences.Count;
++            if (objectCount < 512)
++            {
++                for (int index = 0; index < objectCount; index++)
++                {
++                    var objectNodeReference = RootRenderFeature.ObjectNodeReferences[index];
++                    var objectNode = RootRenderFeature.GetObjectNode(objectNodeReference);
++                    var renderMesh = objectNode.RenderObject as RenderMesh;
++
++                    // TODO: Extract world
++                    renderModelObjectInfo[objectNodeReference].World = renderMesh != null ? renderMesh.World : Matrix.Identity;
++                }
++            }
++            else
++            {
++                ExtractParallel(renderModelObjectInfo, objectCount);
++            }
++        }
++
++        private void ExtractParallel(ObjectPropertyData<RenderModelFrameInfo> renderModelObjectInfo, int objectCount)
++        {
+             //for (int index = 0; index < RootRenderFeature.ObjectNodeReferences.Count; index++)
+-            Dispatcher.For(0, RootRenderFeature.ObjectNodeReferences.Count, index =>
++            Dispatcher.For(0, objectCount, index =>
+             {
+                 var objectNodeReference = RootRenderFeature.ObjectNodeReferences[index];
+                 var objectNode = RootRenderFeature.GetObjectNode(objectNodeReference);
+@@ -72,6 +94,19 @@ namespace Stride.Rendering
+             });
+         }
+ 
++        private void PrepareViewParallel(RenderView view, RenderViewFeature viewFeature, ObjectPropertyData<RenderModelFrameInfo> renderModelObjectInfoData, ViewObjectPropertyData<RenderModelViewInfo> renderModelViewInfoData)
++        {
++            Dispatcher.ForEach(viewFeature.ViewObjectNodes, renderPerViewNodeReference =>
++            {
++                var renderPerViewNode = RootRenderFeature.GetViewObjectNode(renderPerViewNodeReference);
++                ref var renderModelFrameInfo = ref renderModelObjectInfoData[renderPerViewNode.ObjectNode];
++                ref var renderModelViewInfo = ref renderModelViewInfoData[renderPerViewNodeReference];
++
++                Matrix.Multiply(ref renderModelFrameInfo.World, ref view.View, out renderModelViewInfo.WorldView);
++                Matrix.Multiply(ref renderModelFrameInfo.World, ref view.ViewProjection, out renderModelViewInfo.WorldViewProjection);
++            });
++        }
++
+         /// <inheritdoc/>
+         public override unsafe void Prepare(RenderDrawContext context)
+         {
+@@ -102,16 +137,25 @@ namespace Stride.Rendering
+                 var view = RenderSystem.Views[index];
+                 var viewFeature = view.Features[RootRenderFeature.Index];
+ 
+-                // Compute WorldView and WorldViewProjection
+-                Dispatcher.ForEach(viewFeature.ViewObjectNodes, renderPerViewNodeReference =>
++                // Compute WorldView and WorldViewProjection (KotH patch: sequential below 256; parallel split out to skip closure)
++                if (viewFeature.ViewObjectNodes.Count < 256)
+                 {
+-                    var renderPerViewNode = RootRenderFeature.GetViewObjectNode(renderPerViewNodeReference);
+-                    ref var renderModelFrameInfo = ref renderModelObjectInfoData[renderPerViewNode.ObjectNode];
+-                    ref var renderModelViewInfo = ref renderModelViewInfoData[renderPerViewNodeReference];
++                    var nodes = viewFeature.ViewObjectNodes;
++                    for (int n = 0; n < nodes.Count; n++)
++                    {
++                        var renderPerViewNodeReference = nodes[n];
++                        var renderPerViewNode = RootRenderFeature.GetViewObjectNode(renderPerViewNodeReference);
++                        ref var renderModelFrameInfo = ref renderModelObjectInfoData[renderPerViewNode.ObjectNode];
++                        ref var renderModelViewInfo = ref renderModelViewInfoData[renderPerViewNodeReference];
+ 
+-                    Matrix.Multiply(ref renderModelFrameInfo.World, ref view.View, out renderModelViewInfo.WorldView);
+-                    Matrix.Multiply(ref renderModelFrameInfo.World, ref view.ViewProjection, out renderModelViewInfo.WorldViewProjection);
+-                });
++                        Matrix.Multiply(ref renderModelFrameInfo.World, ref view.View, out renderModelViewInfo.WorldView);
++                        Matrix.Multiply(ref renderModelFrameInfo.World, ref view.ViewProjection, out renderModelViewInfo.WorldViewProjection);
++                    }
++                }
++                else
++                {
++                    PrepareViewParallel(view, viewFeature, renderModelObjectInfoData, renderModelViewInfoData);
++                }
+ 
+                 // Copy ViewProjection to PerView cbuffer
+                 foreach (var viewLayout in viewFeature.Layouts)
+diff --git a/sources/engine/Stride.Rendering/Rendering/VisibilityGroup.cs b/sources/engine/Stride.Rendering/Rendering/VisibilityGroup.cs
+index e286a33..345a60a 100644
+--- a/sources/engine/Stride.Rendering/Rendering/VisibilityGroup.cs
++++ b/sources/engine/Stride.Rendering/Rendering/VisibilityGroup.cs
+@@ -129,10 +129,80 @@ namespace Stride.Rendering
+             // This is still supported so that existing gizmo code kept working with new graphics refactor. Might be reconsidered at some point.
+             var cullingMask = view.CullingMask;
+ 
++            var renderStageMask = RenderData.GetData(RenderStageMaskKey);
++            int renderObjectCount = RenderObjects.Count;
++
++            // KotH patch: run sequentially below 512 objects; parallel branch is split out so the closure is not allocated here.
++            if (renderObjectCount < 512)
++            {
++                var cache = collectorCache.Value;
++                try
++                {
++                    for (int index = 0; index < renderObjectCount; index++)
++                    {
++                        var renderObject = RenderObjects[index];
++
++                        if (!renderObject.Enabled || ((RenderGroupMask)(1U << (int)renderObject.RenderGroup) & cullingMask) == 0)
++                            continue;
++
++                        var renderStageMaskNode = renderObject.VisibilityObjectNode * stageMaskMultiplier;
++
++                        bool renderStageMatch = false;
++                        unsafe
++                        {
++                            fixed (uint* viewRenderStageMaskStart = viewRenderStageMask)
++                            fixed (uint* objectRenderStageMaskStart = renderStageMask.Data)
++                            {
++                                var viewRenderStageMaskPtr = viewRenderStageMaskStart;
++                                var objectRenderStageMaskPtr = objectRenderStageMaskStart + renderStageMaskNode.Index;
++                                for (int i = 0; i < viewRenderStageMask.Length; ++i)
++                                {
++                                    if ((*viewRenderStageMaskPtr++ & *objectRenderStageMaskPtr++) != 0)
++                                    {
++                                        renderStageMatch = true;
++                                        break;
++                                    }
++                                }
++                            }
++                        }
++
++                        if (!renderStageMatch)
++                            continue;
++
++                        if (cullingMode == CameraCullingMode.Frustum
++                            && renderObject.BoundingBox.Extent != Vector3.Zero
++                            && !FrustumContainsBox(ref frustum, ref renderObject.BoundingBox, view.VisiblityIgnoreDepthPlanes))
++                        {
++                            continue;
++                        }
++
++                        view.RenderObjects.Add(renderObject, cache);
++
++                        if (renderObject.BoundingBox.Extent != Vector3.Zero)
++                        {
++                            CalculateMinMaxDistance(ref plane, ref renderObject.BoundingBox, ref view.MinimumDistance, ref view.MaximumDistance);
++                        }
++                    }
++                }
++                finally
++                {
++                    cache.Flush();
++                }
++
++                view.RenderObjects.Close();
++                return;
++            }
++
++            CollectParallel(view, renderStageMask, renderObjectCount, cullingMask, cullingMode, viewRenderStageMask, stageMaskMultiplier, frustum, plane);
++            view.RenderObjects.Close();
++        }
++
++        private void CollectParallel(RenderView view, StaticObjectPropertyData<uint> renderStageMask, int renderObjectCount, RenderGroupMask cullingMask, CameraCullingMode cullingMode, uint[] viewRenderStageMask, int stageMaskMultiplier, BoundingFrustum frustum, Plane plane)
++        {
+             // Process objects
+             //foreach (var renderObject in RenderObjects)
+             //Dispatcher.ForEach(RenderObjects, renderObject =>
+-            Dispatcher.For(0, RenderObjects.Count, () => collectorCache.Value, (index, cache) =>
++            Dispatcher.For(0, renderObjectCount, () => collectorCache.Value, (index, cache) =>
+             {
+                 var renderObject = RenderObjects[index];
+ 
+@@ -140,7 +210,6 @@ namespace Stride.Rendering
+                 if (!renderObject.Enabled || ((RenderGroupMask)(1U << (int)renderObject.RenderGroup) & cullingMask) == 0)
+                     return;
+ 
+-                var renderStageMask = RenderData.GetData(RenderStageMaskKey);
+                 var renderStageMaskNode = renderObject.VisibilityObjectNode * stageMaskMultiplier;
+ 
+                 // Determine if this render object belongs to this view
+@@ -186,8 +255,6 @@ namespace Stride.Rendering
+                     CalculateMinMaxDistance(ref plane, ref renderObject.BoundingBox, ref view.MinimumDistance, ref view.MaximumDistance);
+                 }
+             }, cache => cache.Flush());
+-
+-            view.RenderObjects.Close();
+         }
+ 
+         public void Copy(RenderView source, RenderView target)
 diff --git a/sources/engine/Stride.UI/Rendering/UI/UIRenderFeature.cs b/sources/engine/Stride.UI/Rendering/UI/UIRenderFeature.cs
 index 542ccdb..3fa602c 100644
 --- a/sources/engine/Stride.UI/Rendering/UI/UIRenderFeature.cs

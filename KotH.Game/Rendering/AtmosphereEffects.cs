@@ -58,6 +58,7 @@ namespace KotH.Client.Rendering
         static readonly ValueParameterKey<Vector2> BlurSunUV = ParameterKeys.NewValue<Vector2>(default, "SunShaftBlur.SunUV");
         static readonly ValueParameterKey<Vector2> BlurShape = ParameterKeys.NewValue<Vector2>(default, "SunShaftBlur.BlurShape");
         static readonly ValueParameterKey<Vector3> Tint = ParameterKeys.NewValue<Vector3>(default, "SunShaftAdd.Tint");
+        static readonly ValueParameterKey<Vector3> FusedTint = ParameterKeys.NewValue<Vector3>(default, "AtmosphereCompressShafts.Tint");
         static readonly ValueParameterKey<Matrix> HazeClipToRay = ParameterKeys.NewValue<Matrix>(default, "HeatShimmer.ClipToRay");
         static readonly ValueParameterKey<Vector2> HazeNearFar = ParameterKeys.NewValue<Vector2>(default, "HeatShimmer.NearFar");
         static readonly ValueParameterKey<Vector3> HazeEye = ParameterKeys.NewValue<Vector3>(default, "HeatShimmer.Eye");
@@ -82,7 +83,7 @@ namespace KotH.Client.Rendering
         const float RayFacing = 0.3f, RayReach = 0.9f, RayRadius = 0.6f, RayDecay = 0.955f;
 
         ImageEffectShader march;
-        ImageEffectShader composite, compositeCompress;
+        ImageEffectShader composite, compositeCompress, compositeCompressShafts;
         ImageEffectShader shaftMask;
         ImageEffectShader shaftBlur;
         ImageEffectShader shaftAdd;
@@ -99,6 +100,7 @@ namespace KotH.Client.Rendering
             march = ToLoadAndUnload(new ImageEffectShader("AtmosphereMarch"));
             composite = ToLoadAndUnload(new ImageEffectShader("AtmosphereComposite"));
             compositeCompress = ToLoadAndUnload(new ImageEffectShader("AtmosphereCompress"));
+            compositeCompressShafts = ToLoadAndUnload(new ImageEffectShader("AtmosphereCompressShafts"));
             // scene * a + rgb
             var blend = new BlendStateDescription(Blend.One, Blend.SourceAlpha);
             blend.RenderTargets[0].AlphaSourceBlend = Blend.Zero;
@@ -275,26 +277,14 @@ namespace KotH.Client.Rendering
                 bool rays = atmosphere.SunRays > 0f && fade > 0f && toSun.Y > 0f;
                 bool shimmers = atmosphere.HazeRadius > 0f && ShimmerInView(atmosphere, view);
 
-                ImageEffectShader over = composite;
-                if (fxaa && !rays && !shimmers)
-                {
-                    (over, compressed) = (compositeCompress, Compressed(colour));
-                    over.SetInput(2, colour);
-                }
-                over.Parameters.Set(NearFar, new Vector2(view.NearClipPlane, view.FarClipPlane));
-                over.Parameters.Set(CompositeDivisor, (float)divisor);
-                over.SetInput(0, half);
-                over.SetInput(1, depth);
-                over.SetOutput(compressed ?? colour);
-                over.Draw(drawContext);
-
+                Texture quarter = null;
                 if (rays)
                 {
                     var clip = Vector4.Transform(new Vector4(toSun, 0f), view.ViewProjection);
                     var sun = new Vector2(0.5f + 0.5f * clip.X / clip.W, 0.5f - 0.5f * clip.Y / clip.W);
                     int qw = Math.Max(1, colour.Width / 4), qh = Math.Max(1, colour.Height / 4);
                     var mask = Context.Allocator.GetTemporaryTexture2D(qw, qh, PixelFormat.R16_Float, TextureFlags.RenderTarget | TextureFlags.ShaderResource);
-                    var quarter = Context.Allocator.GetTemporaryTexture2D(qw, qh, PixelFormat.R16_Float, TextureFlags.RenderTarget | TextureFlags.ShaderResource);
+                    quarter = Context.Allocator.GetTemporaryTexture2D(qw, qh, PixelFormat.R16_Float, TextureFlags.RenderTarget | TextureFlags.ShaderResource);
                     shaftMask.Parameters.Set(MaskSunUV, sun);
                     shaftMask.Parameters.Set(MaskShape, new Vector2(RayRadius, colour.Width / (float)colour.Height));
                     shaftMask.SetInput(0, depth);
@@ -307,11 +297,43 @@ namespace KotH.Client.Rendering
                     shaftBlur.SetOutput(quarter);
                     shaftBlur.Draw(drawContext);
                     Context.Allocator.ReleaseReference(mask);
-                    shaftAdd.Parameters.Set(Tint, sunColor * (atmosphere.SunRays * fade * fade));
-                    shaftAdd.SetInput(0, quarter);
-                    shaftAdd.SetInput(1, half);
-                    shaftAdd.SetOutput(colour);
-                    shaftAdd.Draw(drawContext);
+                }
+
+                Vector3 rayTint = rays ? sunColor * (atmosphere.SunRays * fade * fade) : Vector3.Zero;
+                ImageEffectShader over = composite;
+                if (fxaa && !shimmers)
+                {
+                    compressed = Compressed(colour);
+                    if (rays)
+                    {
+                        over = compositeCompressShafts;
+                        over.Parameters.Set(FusedTint, rayTint);
+                        over.SetInput(2, colour);
+                        over.SetInput(3, quarter);
+                    }
+                    else
+                    {
+                        over = compositeCompress;
+                        over.SetInput(2, colour);
+                    }
+                }
+                over.Parameters.Set(NearFar, new Vector2(view.NearClipPlane, view.FarClipPlane));
+                over.Parameters.Set(CompositeDivisor, (float)divisor);
+                over.SetInput(0, half);
+                over.SetInput(1, depth);
+                over.SetOutput(compressed ?? colour);
+                over.Draw(drawContext);
+
+                if (quarter != null)
+                {
+                    if (compressed == null)
+                    {
+                        shaftAdd.Parameters.Set(Tint, rayTint);
+                        shaftAdd.SetInput(0, quarter);
+                        shaftAdd.SetInput(1, half);
+                        shaftAdd.SetOutput(colour);
+                        shaftAdd.Draw(drawContext);
+                    }
                     Context.Allocator.ReleaseReference(quarter);
                 }
                 if (shimmers)

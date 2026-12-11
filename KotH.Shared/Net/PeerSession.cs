@@ -811,7 +811,7 @@ namespace KotH.Shared.Net
 
             // Where the guess had the other players: the jump a correction shows.
             guessed.Clear();
-            IReadOnlyList<SimulationBody> order = sim.Bodies;
+            List<SimulationBody> order = sim.BodyList;
             for (int i = 0; i < order.Count; i++)
             {
                 SimulationBody body = order[i];
@@ -904,7 +904,7 @@ namespace KotH.Shared.Net
             usedTicks[slot] = tick;
             row.Clear();
 
-            IReadOnlyList<SimulationBody> order = sim.Bodies; // by index: foreach over the interface boxes
+            List<SimulationBody> order = sim.BodyList;
             for (int i = 0; i < order.Count; i++)
             {
                 SimulationBody body = order[i];

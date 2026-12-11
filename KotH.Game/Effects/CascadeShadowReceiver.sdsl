@@ -13,12 +13,13 @@ shader CascadeShadowReceiver<int TCascadeCount,
 {
     cbuffer PerView.Lighting
     {
-        float2 FigureShadowSize;   // the mask's size in pixels; 0 where the view has none
+        float2 FigureShadowSize;   // the half-res mask's size in pixels; 0 where the view has none
+        float2 FigureShadowNearFar;
         float SunTangent;     // penumbra metres per metre between blocker and receiver
         float MaxPenumbra;    // widest penumbra radius in texels, also the static map's search reach
         float4x4 WorldToStaticUV;
         float2 StaticTexelSize;   // 0 without a static map
-        float2 StaticMinMaxSize;  // 0 without a 16x16 min/max map
+        float2 StaticMinMaxSize;  // 0 without a 16x16 dilated min/max map
         float2 SunLightmapTexelSize;
         float4 CloudShadowLayer;  // base, thickness, coverage, density
         float4 CloudShadowScale;  // 1 / repeat of cloudlets and streaks, strength (0: no clouds), 0
@@ -36,7 +37,8 @@ shader CascadeShadowReceiver<int TCascadeCount,
         Texture2D FigureShadow;
     }
 
-    // Precomputed 32 Vogel disk pairs (r*cos(a), r*sin(a), 1 - 0.75*r^2) for StaticFilterDisk's 64 taps.
+    // Precomputed Vogel disk pairs (r*cos(a), r*sin(a), 1 - 0.75*r^2): 64 taps for baking, 16 live.
+#ifdef KOTH_LIGHTMAP_BAKE
     static const float3 StaticDisk32[32] = {
         float3(0.12500000, 0.00000000, 0.98828125),
         float3(-0.15964457, 0.14624845, 0.96484375),
@@ -71,8 +73,58 @@ shader CascadeShadowReceiver<int TCascadeCount,
         float3(-0.94401053, 0.24893597, 0.28515625),
         float3(0.53651225, -0.83458349, 0.26171875),
     };
+#else
+    static const float3 StaticDisk8[8] = {
+        float3(0.25000000, 0.00000000, 0.95312500),
+        float3(-0.31928915, 0.29249691, 0.85937500),
+        float3(0.04886887, -0.55687686, 0.76562500),
+        float3(0.40244956, 0.52491366, 0.67187500),
+        float3(-0.73853680, -0.13062692, 0.57812500),
+        float3(0.69959775, -0.44504269, 0.48437500),
+        float3(-0.23398729, 0.87048834, 0.39062500),
+        float3(-0.44629073, -0.85925816, 0.29687500),
+    };
+#endif
 
     stream float3 shadowFacetNormalWS;
+
+    float SampleFigureShadow()
+    {
+        float2 at = (streams.ShadingPosition.xy - 0.5) * 0.5;
+        int2 baseTap = int2(floor(at));
+        float2 f = saturate(at - float2(baseTap));
+        float2 gatherUV = (float2(baseTap) + 1.0) / FigureShadowSize;
+        float4 s = FigureShadow.GatherRed(PointSampler, gatherUV);
+        if (s.x == s.y && s.x == s.z && s.x == s.w)
+            return s.x;
+
+        float4 d = FigureShadow.GatherGreen(PointSampler, gatherUV);
+        float z = streams.ShadingPosition.z;
+        bool arms = z < ArmsSqueeze;
+        if (arms)
+            z /= ArmsSqueeze;
+        float own = FigureShadowNearFar.x * FigureShadowNearFar.y
+                  / (FigureShadowNearFar.y - z * (FigureShadowNearFar.y - FigureShadowNearFar.x));
+        float ownSigned = arms ? -own : own;
+        float invOwn = 1.0 / max(own, 0.05);
+        float4 sameSide = (d * ownSigned > 0.0) ? 1.0 : 0.0;
+        float4 diff = abs(d - ownSigned) * invOwn;
+        float4 dw = sameSide / (0.015 + diff * diff * 25.0);
+        float4 spatial = float4((1.0 - f.x) * f.y, f.x * f.y, f.x * (1.0 - f.y), (1.0 - f.x) * (1.0 - f.y));
+        float4 w = spatial * dw;
+        float wSum = dot(w, 1.0);
+        if (wSum > 0.25)
+            return dot(s, w) / wSum;
+        // No tap near the pixel's depth: the nearest-depth tap on its side (arms or world); none there, lit.
+        float maxDw = max(max(dw.x, dw.y), max(dw.z, dw.w));
+        if (maxDw <= 0.0)
+            return 1.0;
+        float bestS = dw.x >= dw.y ? s.x : s.y;
+        float bestW = max(dw.x, dw.y);
+        if (dw.z > bestW) { bestS = s.z; bestW = dw.z; }
+        if (dw.w > bestW) { bestS = s.w; }
+        return bestS;
+    }
 
     // The triangle's normal before any branch, where derivatives are defined (its sign does not matter).
     override float3 ComputeShadow(float3 position, int lightIndex)
@@ -84,7 +136,7 @@ shader CascadeShadowReceiver<int TCascadeCount,
             streams.bakedSun = StaticShadow(position, lightIndex);
         return 1.0;
 #else
-        float3 shadow = FigureShadowSize.x > 0.0 ? FigureShadow.Load(int3(streams.ShadingPosition.xy, 0)).r : 1.0;
+        float3 shadow = FigureShadowSize.x > 0.0 ? SampleFigureShadow() : 1.0;
 #ifdef KOTH_LIGHTMAP
         shadow *= SunLightmapCubic(streams.TexCoord1);
 #else
@@ -127,8 +179,9 @@ shader CascadeShadowReceiver<int TCascadeCount,
                      streams.shadowFacetNormalWS, shadowPosition, gradient, depthPerMetre, texel);
         if (any(shadowPosition.xy < 0.0) || any(shadowPosition.xy > 1.0))
             return 1.0;
-        // Conservative 16x16 min/max early-out: skips all 80 taps when the 2x2 block cover is uniform.
-        if (StaticMinMaxSize.x > 0.0 && MaxPenumbra <= 7.0)
+        // Conservative 16x16 dilated min/max early-out: the 2x2 gather covers >= 9 texels round the pixel, the
+        // slow path reads <= MaxPenumbra + 1 (search and disk), so it is lossless up to MaxPenumbra 8.
+        if (StaticMinMaxSize.x > 0.0 && MaxPenumbra <= 8.0)
         {
             float2 mmUV = (floor(shadowPosition.xy * StaticMinMaxSize - 0.5) + 1.0) / StaticMinMaxSize;
             float4 mins = StaticShadowMinMax.GatherRed(PointSampler, mmUV);
@@ -166,20 +219,21 @@ shader CascadeShadowReceiver<int TCascadeCount,
              + s1.y * (s0.x * SunLightmap.SampleLevel(LinearSampler, float2(a.x, b.y), 0).r + s1.x * SunLightmap.SampleLevel(LinearSampler, b, 0).r);
     }
 
-    // The same over the static map.
+    // 4x4 blocker search over the static map, gathers 0.5 * MaxPenumbra apart (as before the campaign).
     float StaticBlockerGap(float3 position, float2 gradient, float4 rect)
     {
-        float2 step = 0.5 * MaxPenumbra * StaticTexelSize;
         float2 halfTexel = 0.5 * StaticTexelSize;
         float4 corners = float4(dot(float2(-halfTexel.x, halfTexel.y), gradient), dot(halfTexel, gradient),
                                 dot(float2(halfTexel.x, -halfTexel.y), gradient), dot(-halfTexel, gradient));
         float sum = 0;
         float count = 0;
+        float2 step = 0.5 * MaxPenumbra * StaticTexelSize;
+        [unroll]
         for (int j = 0; j < 4; j++)
         {
+            [unroll]
             for (int i = 0; i < 4; i++)
             {
-                // Snapped to a texel corner, so the gather takes the four texels round it.
                 float2 uv = clamp(position.xy + (float2(i, j) - 1.5) * step, rect.xy + halfTexel, rect.zw - halfTexel);
                 uv = (floor(uv * (1.0 / StaticTexelSize) - 0.5) + 1.0) * StaticTexelSize;
                 float4 stored = StaticShadowMap.GatherRed(PointSampler, uv);
@@ -192,8 +246,7 @@ shader CascadeShadowReceiver<int TCascadeCount,
         return count == 0 ? -1.0 : count == 64 ? -2.0 : sum / count;
     }
 
-    // 64 bilinear comparisons on two Vogel disks of the radius (texels), weighted
-    // towards the centre like a tent, so the penumbra fades without a rim.
+    // Tent-weighted Vogel disk PCF: 64 taps when baking lightmaps, 16 IGN-rotated taps live.
     float StaticFilterDisk(float3 position, float2 gradient, float radius, float4 rect)
     {
         float2 scale = radius * StaticTexelSize;
@@ -201,10 +254,17 @@ shader CascadeShadowReceiver<int TCascadeCount,
         float total = 0;
         float2 twist0 = Twist(streams.ShadingPosition.xy, 0.0);
         float2 twist1 = Twist(streams.ShadingPosition.xy, 1.0);
+#ifdef KOTH_LIGHTMAP_BAKE
         [unroll]
         for (int m = 0; m < 32; m++)
         {
             float3 entry = StaticDisk32[m];
+#else
+        [unroll]
+        for (int m = 0; m < 8; m++)
+        {
+            float3 entry = StaticDisk8[m];
+#endif
             float2 e = entry.xy;
             float weight = entry.z;
             float2 d0 = float2(e.x * twist0.x - e.y * twist0.y, e.x * twist0.y + e.y * twist0.x);

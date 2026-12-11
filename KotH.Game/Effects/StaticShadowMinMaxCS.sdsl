@@ -1,5 +1,6 @@
-/// <summary>Reduces each 16x16 block of the static sun shadow map to (minDepth, maxDepth) once at map load
-/// so CascadeShadowReceiver can early-out fully lit and fully shadowed pixels without 80-tap PCSS.</summary>
+/// <summary>Reduces each 16x16 block (dilated by 1 texel on each side to 18x18) of the static sun shadow
+/// map to (minDepth, maxDepth) once at map load so CascadeShadowReceiver can losslessly early-out
+/// fully lit and fully shadowed pixels within MaxPenumbra <= 8.0 without PCSS.</summary>
 shader StaticShadowMinMaxCS : ComputeShaderBase
 {
     stage Texture2D StaticShadowMap;
@@ -10,11 +11,41 @@ shader StaticShadowMinMaxCS : ComputeShaderBase
 
     override void Compute()
     {
-        int2 pixel = int2(streams.DispatchThreadId.xy);
-        uint idx = streams.GroupThreadId.y * 16 + streams.GroupThreadId.x;
-        float d = StaticShadowMap.Load(int3(pixel, 0)).r;
-        sMin[idx] = d;
-        sMax[idx] = d;
+        uint w, h;
+        StaticShadowMap.GetDimensions(w, h);
+        int2 last = int2(int(w) - 1, int(h) - 1);
+        int2 basePx = int2(streams.GroupId.xy) * 16;
+        int2 local = int2(streams.GroupThreadId.xy);
+        uint idx = uint(local.y * 16 + local.x);
+
+        int2 p = clamp(basePx + local, int2(0, 0), last);
+        float d = StaticShadowMap.Load(int3(p, 0)).r;
+        float lo = d, hi = d;
+
+        // Dilate by 1 texel on each border so a 2x2 gather covers >= 9 texels from any query inside the core.
+        int ox = local.x == 0 ? -1 : (local.x == 15 ? 1 : 0);
+        int oy = local.y == 0 ? -1 : (local.y == 15 ? 1 : 0);
+        if (ox != 0)
+        {
+            float dx = StaticShadowMap.Load(int3(clamp(basePx + local + int2(ox, 0), int2(0, 0), last), 0)).r;
+            lo = min(lo, dx);
+            hi = max(hi, dx);
+        }
+        if (oy != 0)
+        {
+            float dy = StaticShadowMap.Load(int3(clamp(basePx + local + int2(0, oy), int2(0, 0), last), 0)).r;
+            lo = min(lo, dy);
+            hi = max(hi, dy);
+        }
+        if (ox != 0 && oy != 0)
+        {
+            float dxy = StaticShadowMap.Load(int3(clamp(basePx + local + int2(ox, oy), int2(0, 0), last), 0)).r;
+            lo = min(lo, dxy);
+            hi = max(hi, dxy);
+        }
+
+        sMin[idx] = lo;
+        sMax[idx] = hi;
         GroupMemoryBarrierWithGroupSync();
 
         [unroll]

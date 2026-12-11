@@ -4,7 +4,8 @@
 shader FigureShadowMaskCS : ComputeShaderBase, Texturing, SunShadowCommon
 {
     stage int2 ScreenSize;
-    stage float2 InvScreenSize;
+    stage int2 DepthSize;
+    stage float2 InvDepthSize;
     stage int2 TilesSize;
     stage float4x4 ClipToRay;
     stage float2 NearFar;
@@ -30,12 +31,25 @@ shader FigureShadowMaskCS : ComputeShaderBase, Texturing, SunShadowCommon
     stage RWTexture2D<float2> MaskOut;
     stage RWBuffer<uint> TileActive;
 
-    static const float ArmsSqueeze = 0.01;
     static const float Least = 1.6;
     static const float Narrow = 3.5;
     static const float Wide = 7.5;
 
-    // Precomputed Vogel disk pairs (r*cos(a), r*sin(a), 1 - 0.75*r^2) for 16, 20 and 24 taps.
+    // Precomputed Vogel disk pairs (r*cos(a), r*sin(a), 1 - 0.75*r^2) for 8, 12 and 16 taps.
+    static const float3 Disk4[4] = {
+        float3(0.35355339, 0.00000000, 0.90625000),
+        float3(-0.45154305, 0.41365310, 0.71875000),
+        float3(0.06911103, -0.78754281, 0.53125000),
+        float3(0.56914963, 0.74233997, 0.34375000),
+    };
+    static const float3 Disk6[6] = {
+        float3(0.28867513, 0.00000000, 0.93750000),
+        float3(-0.36868339, 0.33774636, 0.81250000),
+        float3(0.05642892, -0.64302598, 0.68750000),
+        float3(0.46470873, 0.60611805, 0.56250000),
+        float3(-0.85278900, -0.15083502, 0.43750000),
+        float3(0.80782587, -0.51389105, 0.31250000),
+    };
     static const float3 Disk8[8] = {
         float3(0.25000000, 0.00000000, 0.95312500),
         float3(-0.31928915, 0.29249691, 0.85937500),
@@ -46,36 +60,11 @@ shader FigureShadowMaskCS : ComputeShaderBase, Texturing, SunShadowCommon
         float3(-0.23398729, 0.87048834, 0.39062500),
         float3(-0.44629073, -0.85925816, 0.29687500),
     };
-    static const float3 Disk10[10] = {
-        float3(0.22360680, 0.00000000, 0.96250000),
-        float3(-0.28558089, 0.26161719, 0.88750000),
-        float3(0.04370964, -0.49808580, 0.81250000),
-        float3(0.35996183, 0.46949705, 0.73750000),
-        float3(-0.66056740, -0.11683627, 0.66250000),
-        float3(0.62573925, -0.39805828, 0.58750000),
-        float3(-0.20928459, 0.77858844, 0.51250000),
-        float3(-0.39917457, -0.76854386, 0.43750000),
-        float3(0.86601962, 0.31624361, 0.36250000),
-        float3(-0.90092979, 0.37192137, 0.28750000),
-    };
-    static const float3 Disk12[12] = {
-        float3(0.20412415, 0.00000000, 0.96875000),
-        float3(-0.26069850, 0.23882273, 0.90625000),
-        float3(0.03990126, -0.45468805, 0.84375000),
-        float3(0.32859869, 0.42859021, 0.78125000),
-        float3(-0.60301277, -0.10665643, 0.71875000),
-        float3(0.57121917, -0.36337583, 0.65625000),
-        float3(-0.19104982, 0.71075075, 0.59375000),
-        float3(-0.36439486, -0.70158135, 0.53125000),
-        float3(0.79056413, 0.28868960, 0.46875000),
-        float3(-0.82243262, 0.33951621, 0.40625000),
-        float3(0.39644426, -0.84724964, 0.34375000),
-        float3(0.29301563, 0.93406380, 0.28125000),
-    };
 
     groupshared float sViewDepth[16][16];
-    groupshared uint sMinDepth;
-    groupshared uint sMaxDepth;
+    groupshared float sMinRed[256];
+    groupshared float sMaxRed[256];
+    groupshared uint sCoarseMask;
     groupshared uint sTileMask;
     groupshared uint sTileActive;
 
@@ -86,42 +75,41 @@ shader FigureShadowMaskCS : ComputeShaderBase, Texturing, SunShadowCommon
         return NearFar.x * NearFar.y / (NearFar.y - z * (NearFar.y - NearFar.x));
     }
 
+    float SignedLinearize(float z)
+    {
+        bool arms = z < ArmsSqueeze;
+        if (arms)
+            z /= ArmsSqueeze;
+        float d = NearFar.x * NearFar.y / (NearFar.y - z * (NearFar.y - NearFar.x));
+        return arms ? -d : d;
+    }
+
     float3 RayAt(float2 uv)
     {
         return mul(float4(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0, 1.0, 0.0), ClipToRay).xyz;
     }
 
-    float3 PositionFromDepth(int2 q, float viewDepth)
+    float3 PositionFromHalf(int2 halfQ, float viewDepth)
     {
-        float2 uv = (float2(q) + 0.5) * InvScreenSize;
+        int2 fullQ = min(halfQ * 2, DepthSize - 1);
+        float2 uv = (float2(fullQ) + 0.5) * InvDepthSize;
         return Eye + RayAt(uv) * viewDepth;
     }
 
-    float3 NeighborPosition(int2 q, int2 local, out float viewDepth)
+    float3 NeighborPosition(int2 halfQ, int2 local, out float viewDepth)
     {
-        int2 clamped = clamp(q, int2(0, 0), ScreenSize - 1);
-        if (clamped.x == q.x && clamped.y == q.y && local.x >= 0 && local.x < 16 && local.y >= 0 && local.y < 16)
+        int2 clamped = clamp(halfQ, int2(0, 0), ScreenSize - 1);
+        if (clamped.x == halfQ.x && clamped.y == halfQ.y && local.x >= 0 && local.x < 16 && local.y >= 0 && local.y < 16)
             viewDepth = sViewDepth[local.y][local.x];
         else
-            viewDepth = Linearize(DepthMap.Load(int3(clamped, 0)).r);
-        return PositionFromDepth(clamped, viewDepth);
+            viewDepth = Linearize(DepthMap.Load(int3(min(clamped * 2, DepthSize - 1), 0)).r);
+        return PositionFromHalf(clamped, viewDepth);
     }
 
     bool OnScreen(int tile, float2 screen)
     {
         float4 view = TileScreens[tile];
         return !(screen.x < view.x || screen.y < view.y || screen.x > view.z || screen.y > view.w);
-    }
-
-    bool Reaches(float3 position, int tile)
-    {
-        float4 q = mul(float4(position, 1.0), WorldToTile[tile]);
-        float4 rect = TileRects[tile];
-        float metres = TileScales[tile].y, texel = TileScales[tile].z;
-        float gap = q.z * metres;
-        float2 outside = max(rect.xy - q.xy, q.xy - rect.zw) * ShadowMapSize;
-        float reach = 2.5 * min(gap, Throw + metres) * SunTangent / texel + 3.0;
-        return q.z > 0.0 && gap < Throw + metres && max(outside.x, outside.y) < reach;
     }
 
     // Conservative 3D frustum-cell test: rejects a shadow tile when all 8 corners of the 16x16 tile's
@@ -159,30 +147,8 @@ shader FigureShadowMaskCS : ComputeShaderBase, Texturing, SunShadowCommon
         return ahead <= 0.0 ? 1.0 : spread / (spread + ahead * ahead);
     }
 
-    void CubicTaps(float2 centre, float level, float4 box, out float2 ua, out float2 ub, out float2 wa, out float2 wb)
-    {
-        float size = exp2(level + 1.0);
-        float2 p = (centre - SheetAt) / size - 0.5;
-        float2 f = frac(p);
-        p -= f;
-        float2 g = 1.0 - f;
-        float2 w0 = g * g * g / 6.0, w3 = f * f * f / 6.0;
-        float2 w1 = (4.0 - 6.0 * f * f + 3.0 * f * f * f) / 6.0, w2 = 1.0 - w0 - w1 - w3;
-        float2 s0 = w0 + w1, s1 = w2 + w3;
-        float2 a = p - 0.5 + w1 / s0;
-        float2 b = p + 1.5 + w3 / s1;
-        float2 lo = (box.xy - SheetAt) / size + 0.5;
-        float2 hi = (box.zw - SheetAt) / size - 0.5;
-        float2 ha = clamp(a, lo, hi);
-        float2 hb = clamp(b, lo, hi);
-        wa = s0 * saturate(1.0 - abs(a - ha));
-        wb = s1 * saturate(1.0 - abs(b - hb));
-        float4 place = PyramidLevels[int(level)];
-        ua = (ha + place.xy) * place.zw;
-        ub = (hb + place.xy) * place.zw;
-    }
-
-    float3 Moments(float2 uv, float radius, float4 rect, float top)
+    // Fast 2-tap bilinear pyramid lookup for blocker search (4x fewer fetches than bicubic).
+    float3 MomentsLinear(float2 uv, float radius, float4 rect, float top)
     {
         float lod = clamp(log2(radius) - 1.5, 0.0, top - 0.001);
         float low = floor(lod);
@@ -190,17 +156,25 @@ shader FigureShadowMaskCS : ComputeShaderBase, Texturing, SunShadowCommon
         float evenLevel = low + odd, oddLevel = low + 1.0 - odd;
         float2 centre = uv * ShadowMapSize;
         float4 box = rect * float4(ShadowMapSize, ShadowMapSize);
-        float2 ua, ub, wa, wb;
-        CubicTaps(centre, evenLevel, box, ua, ub, wa, wb);
-        float3 even = wa.y * (wa.x * PyramidEven.SampleLevel(LinearSampler, ua, 0.0).rgb
-                            + wb.x * PyramidEven.SampleLevel(LinearSampler, float2(ub.x, ua.y), 0.0).rgb)
-                    + wb.y * (wa.x * PyramidEven.SampleLevel(LinearSampler, float2(ua.x, ub.y), 0.0).rgb
-                            + wb.x * PyramidEven.SampleLevel(LinearSampler, ub, 0.0).rgb);
-        CubicTaps(centre, oddLevel, box, ua, ub, wa, wb);
-        float3 odds = wa.y * (wa.x * PyramidOdd.SampleLevel(LinearSampler, ua, 0.0).rgb
-                            + wb.x * PyramidOdd.SampleLevel(LinearSampler, float2(ub.x, ua.y), 0.0).rgb)
-                    + wb.y * (wa.x * PyramidOdd.SampleLevel(LinearSampler, float2(ua.x, ub.y), 0.0).rgb
-                            + wb.x * PyramidOdd.SampleLevel(LinearSampler, ub, 0.0).rgb);
+
+        float sizeE = exp2(evenLevel + 1.0);
+        float2 pE = (centre - SheetAt) / sizeE;
+        float2 loE = (box.xy - SheetAt) / sizeE + 0.5;
+        float2 hiE = (box.zw - SheetAt) / sizeE - 0.5;
+        float2 cE = clamp(pE, loE, hiE);
+        float2 wE = saturate(1.0 - abs(pE - cE));
+        float4 plE = PyramidLevels[int(evenLevel)];
+        float3 even = (wE.x * wE.y) * PyramidEven.SampleLevel(LinearSampler, (cE + plE.xy) * plE.zw, 0.0).rgb;
+
+        float sizeO = exp2(oddLevel + 1.0);
+        float2 pO = (centre - SheetAt) / sizeO;
+        float2 loO = (box.xy - SheetAt) / sizeO + 0.5;
+        float2 hiO = (box.zw - SheetAt) / sizeO - 0.5;
+        float2 cO = clamp(pO, loO, hiO);
+        float2 wO = saturate(1.0 - abs(pO - cO));
+        float4 plO = PyramidLevels[int(oddLevel)];
+        float3 odds = (wO.x * wO.y) * PyramidOdd.SampleLevel(LinearSampler, (cO + plO.xy) * plO.zw, 0.0).rgb;
+
         float coarse = odd > 0.5 ? 1.0 - (lod - low) : lod - low;
         return lerp(even, odds, coarse);
     }
@@ -236,39 +210,47 @@ shader FigureShadowMaskCS : ComputeShaderBase, Texturing, SunShadowCommon
         if (radius < 2.5)
         {
             [unroll]
-            for (int m = 0; m < 8; m++)
-                sums += DiskPair(Disk8[m], twist0, twist1, position, gradient, scale, inner);
+            for (int m = 0; m < 4; m++)
+                sums += DiskPair(Disk4[m], twist0, twist1, position, gradient, scale, inner);
         }
         else if (radius < 5.0)
         {
             [unroll]
-            for (int m = 0; m < 10; m++)
-                sums += DiskPair(Disk10[m], twist0, twist1, position, gradient, scale, inner);
+            for (int m = 0; m < 6; m++)
+                sums += DiskPair(Disk6[m], twist0, twist1, position, gradient, scale, inner);
         }
         else
         {
             [unroll]
-            for (int m = 0; m < 12; m++)
-                sums += DiskPair(Disk12[m], twist0, twist1, position, gradient, scale, inner);
+            for (int m = 0; m < 8; m++)
+                sums += DiskPair(Disk8[m], twist0, twist1, position, gradient, scale, inner);
         }
         return sums.x / sums.y;
     }
 
-    float FromTile(float3 position, float3 n, int tile, float2 pixelCenter, float worldPerPixel, out float blurPx)
+    float FromTileProjected(float4 q, float3 n, int tile, float2 pixelCenter, float worldPerPixel, out float blurPx)
     {
-        float4 shadowPosition;
-        float2 gradient;
-        float depthPerMetre, texel;
-        ProjectToMap(position, WorldToTile[tile], ShadowMapTexelSize.x, DepthBias, OffsetScale, n,
-                     shadowPosition, gradient, depthPerMetre, texel);
+        float4x4 toUV = WorldToTile[tile];
         float4 rect = TileRects[tile];
-        float top = TileScales[tile].x;
-        float metres = 1.0 / depthPerMetre;
-        float z = shadowPosition.z;
-        float texelPx = texel / worldPerPixel;
+        float4 sc = TileScales[tile];
+        float top = sc.x, metres = sc.y, texel = sc.z;
 
+        float depthPerMetre = 1.0 / metres;
+        float uvPerMetre = ShadowMapTexelSize.x / texel;
+        q.z -= (DepthBias + OffsetScale * texel) * depthPerMetre;
+
+        float3 axisU = float3(toUV._11, toUV._21, toUV._31);
+        float3 axisV = float3(toUV._12, toUV._22, toUV._32);
+        float3 axisZ = float3(toUV._13, toUV._23, toUV._33);
+        float nz = dot(axisZ, n) * (metres * metres);
+        float2 nuv = float2(dot(axisU, n), dot(axisV, n)) / (uvPerMetre * uvPerMetre);
+        float limit = 10.0 * depthPerMetre / uvPerMetre;
+        float2 gradient = clamp(-nuv / (abs(nz) > 1e-12 ? nz : 1e-12), -limit, limit);
+
+        float z = q.z;
+        float texelPx = texel / worldPerPixel;
         float search = max(min(z * metres, Throw + metres) * SunTangent / texel, 2.0);
-        float3 found = Moments(shadowPosition.xy, search, rect, top);
+        float3 found = MomentsLinear(q.xy, search, rect, top);
         if (found.x <= 0.0)
         {
             blurPx = search < 4.0 ? clamp(0.75 * texelPx, 0.0, 1.5) : 0.0;
@@ -278,8 +260,6 @@ shader FigureShadowMaskCS : ComputeShaderBase, Texturing, SunShadowCommon
         float mean = found.y / found.x;
         float passing = Passing(found, z);
         float blocker = clamp((mean - passing * z) / max(1.0 - passing, 0.05), 0.0, z);
-        // Hardly anything in front (acne on a steep cap) clamps the blocker up to the near plane: a tile whose
-        // plane lies metres higher then spread a wide false shadow over the cap. Such gaps fade out.
         float gap = (z - blocker) * metres * saturate((0.98 - passing) / 0.06);
         float fade = 1.0 - smoothstep(0.75 * Throw, Throw, gap);
         if (fade <= 0.0)
@@ -292,10 +272,10 @@ shader FigureShadowMaskCS : ComputeShaderBase, Texturing, SunShadowCommon
 
         float shadow = 1.0;
         if (radius < Wide)
-            shadow = FilterDisk(shadowPosition.xyz, gradient, radius, rect, pixelCenter);
+            shadow = FilterDisk(q.xyz, gradient, radius, rect, pixelCenter);
         if (radius > Narrow)
         {
-            float3 cover = Moments(shadowPosition.xy, radius, rect, top);
+            float3 cover = MomentsLinear(q.xy, radius, rect, top);
             float behind = cover.x > 0.0 ? Passing(cover, z) * saturate((1.0 - z) * 4.0) : 0.0;
             shadow = lerp(shadow, 1.0 - cover.x * (1.0 - behind), saturate((radius - Narrow) / (Wide - Narrow)));
         }
@@ -310,55 +290,66 @@ shader FigureShadowMaskCS : ComputeShaderBase, Texturing, SunShadowCommon
         uint flatLocal = uint(local.y * 16 + local.x);
         uint tileIdx = uint(tile.y * TilesSize.x + tile.x);
         bool inBounds = pixel.x < ScreenSize.x && pixel.y < ScreenSize.y;
+        int2 fullPx = min(pixel * 2, DepthSize - 1);
+        float zRaw = inBounds ? DepthMap.Load(int3(fullPx, 0)).r : 1.0;
+        float signedDepth = SignedLinearize(zRaw);
+        float depth = abs(signedDepth);
 
-        // 1. Uniform 2D screen-rect test over the 16x16 tile.
-        int2 tileMinPx = tile * 16;
-        int2 tileMaxPx = min(tileMinPx + 15, ScreenSize - 1);
-        float2 tileUVMin = (float2(tileMinPx) + 0.5) * InvScreenSize;
-        float2 tileUVMax = (float2(tileMaxPx) + 0.5) * InvScreenSize;
+        // 1. Cooperative 2D screen-rect test over the 16x16 half-res tile.
+        int2 tileMinFull = min(tile * 32, DepthSize - 1);
+        int2 tileMaxFull = min((tile * 16 + 15) * 2 + 1, DepthSize - 1);
+        float2 tileUVMin = (float2(tileMinFull) + 0.5) * InvDepthSize;
+        float2 tileUVMax = (float2(tileMaxFull) + 0.5) * InvDepthSize;
 
-        int count = TileCount;
-        uint coarseMask = 0;
-        for (int i = 0; i < count; i++)
-        {
-            float4 view = TileScreens[i];
-            if (!(tileUVMax.x < view.x || tileUVMax.y < view.y || tileUVMin.x > view.z || tileUVMin.y > view.w))
-                coarseMask |= 1u << i;
-        }
-        if (coarseMask == 0)
-        {
-            if (inBounds)
-                MaskOut[pixel] = float2(1.0, 0.0);
-            if (flatLocal == 0)
-                TileActive[tileIdx] = 0;
-            return;
-        }
-
-        // 2. Load depth into shared memory and reduce tile [minDepth, maxDepth] over non-sky pixels.
         if (flatLocal == 0)
         {
-            sMinDepth = 0x7F7FFFFFu;
-            sMaxDepth = 0u;
+            sCoarseMask = 0u;
             sTileMask = 0u;
             sTileActive = 0u;
         }
         GroupMemoryBarrierWithGroupSync();
 
-        float zRaw = inBounds ? DepthMap.Load(int3(pixel, 0)).r : 1.0;
-        float depth = Linearize(zRaw);
-        sViewDepth[local.y][local.x] = depth;
-        if (inBounds && zRaw < 1.0)
+        int count = TileCount;
+        if (int(flatLocal) < count)
         {
-            uint bits = asuint(depth);
-            InterlockedMin(sMinDepth, bits);
-            InterlockedMax(sMaxDepth, bits);
+            float4 view = TileScreens[flatLocal];
+            if (!(tileUVMax.x < view.x || tileUVMax.y < view.y || tileUVMin.x > view.z || tileUVMin.y > view.w))
+                InterlockedOr(sCoarseMask, 1u << flatLocal);
         }
         GroupMemoryBarrierWithGroupSync();
 
-        if (sMaxDepth == 0u)
+        uint coarseMask = sCoarseMask;
+        if (coarseMask == 0)
         {
             if (inBounds)
-                MaskOut[pixel] = float2(1.0, 0.0);
+                MaskOut[pixel] = float2(1.0, signedDepth);
+            if (flatLocal == 0)
+                TileActive[tileIdx] = 0;
+            return;
+        }
+
+        // 2. Store depth in shared memory and tree-reduce tile [minDepth, maxDepth] over non-sky pixels.
+        sViewDepth[local.y][local.x] = depth;
+        bool valid = inBounds && zRaw < 1.0;
+        sMinRed[flatLocal] = valid ? depth : 1e30;
+        sMaxRed[flatLocal] = valid ? depth : 0.0;
+        GroupMemoryBarrierWithGroupSync();
+
+        [unroll]
+        for (uint stride = 128u; stride > 0u; stride >>= 1u)
+        {
+            if (flatLocal < stride)
+            {
+                sMinRed[flatLocal] = min(sMinRed[flatLocal], sMinRed[flatLocal + stride]);
+                sMaxRed[flatLocal] = max(sMaxRed[flatLocal], sMaxRed[flatLocal + stride]);
+            }
+            GroupMemoryBarrierWithGroupSync();
+        }
+
+        if (sMaxRed[0] <= 0.0)
+        {
+            if (inBounds)
+                MaskOut[pixel] = float2(1.0, signedDepth);
             if (flatLocal == 0)
                 TileActive[tileIdx] = 0;
             return;
@@ -367,7 +358,7 @@ shader FigureShadowMaskCS : ComputeShaderBase, Texturing, SunShadowCommon
         // 3. Parallel 3D frustum-cell culling: threads 0..count-1 test each candidate shadow tile.
         if (int(flatLocal) < count && ((coarseMask >> flatLocal) & 1u) != 0)
         {
-            if (CellReaches(int(flatLocal), tileUVMin, tileUVMax, asfloat(sMinDepth), asfloat(sMaxDepth)))
+            if (CellReaches(int(flatLocal), tileUVMin, tileUVMax, sMinRed[0], sMaxRed[0]))
                 InterlockedOr(sTileMask, 1u << flatLocal);
         }
         GroupMemoryBarrierWithGroupSync();
@@ -376,18 +367,19 @@ shader FigureShadowMaskCS : ComputeShaderBase, Texturing, SunShadowCommon
         if (activeMask == 0)
         {
             if (inBounds)
-                MaskOut[pixel] = float2(1.0, 0.0);
+                MaskOut[pixel] = float2(1.0, signedDepth);
             if (flatLocal == 0)
                 TileActive[tileIdx] = 0;
             return;
         }
 
-        // 4. Per-pixel PCSS over surviving tiles.
+        // 4. Single-pass half-res PCSS (lazy normal, single WorldToTile projection); in the umbra it still
+        // visits the other tiles until one gives a 3 px blur, as before, so overlaps keep the widest penumbra.
         float shadow = 1.0;
-        float blurPx = 0.0;
-        if (inBounds && zRaw < 1.0)
+        float blurHalf = 0.0;
+        if (valid)
         {
-            float2 uv = (float2(pixel) + 0.5) * InvScreenSize;
+            float2 uv = (float2(fullPx) + 0.5) * InvDepthSize;
             uint seen = 0;
             uint rem = activeMask;
             while (rem != 0)
@@ -399,49 +391,54 @@ shader FigureShadowMaskCS : ComputeShaderBase, Texturing, SunShadowCommon
             }
             if (seen != 0)
             {
-                float3 p = PositionFromDepth(pixel, depth);
-                uint reached = 0;
-                uint rem2 = seen;
-                while (rem2 != 0)
+                float3 p = PositionFromHalf(pixel, depth);
+                bool hasNormal = false;
+                float3 n = 0;
+                float worldPerPixel = max(depth * PixelScale, 1e-4);
+                float2 pixelCenter = float2(pixel) + 0.5;
+                float blurFull = 0.0;
+                while (seen != 0 && (shadow > 0.0 || blurFull < 3.0))
                 {
-                    uint bit = firstbitlow(rem2);
-                    rem2 &= rem2 - 1;
-                    if (Reaches(p, int(bit)))
-                        reached |= 1u << bit;
-                }
-                if (reached != 0)
-                {
-                    float left, right, up, down;
-                    float3 pl = NeighborPosition(pixel - int2(1, 0), local - int2(1, 0), left);
-                    float3 pr = NeighborPosition(pixel + int2(1, 0), local + int2(1, 0), right);
-                    float3 pu = NeighborPosition(pixel - int2(0, 1), local - int2(0, 1), up);
-                    float3 pd = NeighborPosition(pixel + int2(0, 1), local + int2(0, 1), down);
-                    float3 dx = abs(right - depth) < abs(depth - left) ? pr - p : p - pl;
-                    float3 dy = abs(down - depth) < abs(depth - up) ? pd - p : p - pu;
-                    float3 n = cross(dx, dy);
-                    float worldPerPixel = max(depth * PixelScale, 1e-4);
-                    float2 pixelCenter = float2(pixel) + 0.5;
-                    while (reached != 0 && (shadow > 0.0 || blurPx < 3.0))
+                    uint bit = firstbitlow(seen);
+                    seen &= seen - 1;
+                    float4 qProj = mul(float4(p, 1.0), WorldToTile[bit]);
+                    float4 rTest = TileRects[bit];
+                    float mTest = TileScales[bit].y, txTest = TileScales[bit].z;
+                    float gTest = qProj.z * mTest;
+                    float2 oTest = max(rTest.xy - qProj.xy, qProj.xy - rTest.zw) * ShadowMapSize;
+                    float rchTest = 2.5 * min(gTest, Throw + mTest) * SunTangent / txTest + 3.0;
+                    if (qProj.z <= 0.0 || gTest >= Throw + mTest || max(oTest.x, oTest.y) >= rchTest)
+                        continue;
+                    if (!hasNormal)
                     {
-                        uint t = firstbitlow(reached);
-                        reached &= reached - 1;
-                        float tileBlur;
-                        shadow = min(shadow, FromTile(p, n, int(t), pixelCenter, worldPerPixel, tileBlur));
-                        blurPx = max(blurPx, tileBlur);
+                        float left, right, up, down;
+                        float3 pl = NeighborPosition(pixel - int2(1, 0), local - int2(1, 0), left);
+                        float3 pr = NeighborPosition(pixel + int2(1, 0), local + int2(1, 0), right);
+                        float3 pu = NeighborPosition(pixel - int2(0, 1), local - int2(0, 1), up);
+                        float3 pd = NeighborPosition(pixel + int2(0, 1), local + int2(0, 1), down);
+                        float3 dx = abs(right - depth) < abs(depth - left) ? pr - p : p - pl;
+                        float3 dy = abs(down - depth) < abs(depth - up) ? pd - p : p - pu;
+                        n = cross(dx, dy);
+                        hasNormal = true;
                     }
+                    float tileBlur;
+                    shadow = min(shadow, FromTileProjected(qProj, n, int(bit), pixelCenter, worldPerPixel, tileBlur));
+                    blurFull = max(blurFull, tileBlur);
                 }
+                blurHalf = blurFull * 0.5;
             }
-            MaskOut[pixel] = float2(shadow, blurPx);
-            if (blurPx > 0.05)
+            if (blurHalf > 0.05)
                 InterlockedOr(sTileActive, 1u);
-        }
-        else if (inBounds)
-        {
-            MaskOut[pixel] = float2(1.0, 0.0);
         }
 
         GroupMemoryBarrierWithGroupSync();
+        uint tileActive = sTileActive;
+        if (inBounds)
+        {
+            // Active tiles pass blurHalf to FigureShadowBlurCS; inactive tiles keep signedDepth directly.
+            MaskOut[pixel] = float2(shadow, tileActive != 0 ? blurHalf : signedDepth);
+        }
         if (flatLocal == 0)
-            TileActive[tileIdx] = sTileActive;
+            TileActive[tileIdx] = tileActive;
     }
 };

@@ -3,6 +3,9 @@
 /// plane, and the per-pixel turn of the filter disks.</summary>
 shader SunShadowCommon
 {
+    // Depth split between first-person arms [0, ArmsSqueeze) and world [ArmsSqueeze, 1].
+    static const float ArmsSqueeze = 0.01;
+
     // Position in the map (biased), the receiver plane's depth gradient from the facet
     // normal n (its sign does not matter), depth units per metre and the texel's width in metres.
     void ProjectToMap(float3 positionWS, float4x4 toUV, float texelUV, float depthBias, float offsetScale, float3 n,

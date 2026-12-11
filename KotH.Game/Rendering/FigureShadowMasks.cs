@@ -20,7 +20,8 @@ namespace KotH.Client.Rendering
     {
         static readonly Logger Log = GlobalLogger.GetLogger("FigureShadowMasks");
         static readonly ValueParameterKey<Int2> ScreenSize = ParameterKeys.NewValue<Int2>(default, "FigureShadowMaskCS.ScreenSize");
-        static readonly ValueParameterKey<Vector2> InvScreenSize = ParameterKeys.NewValue<Vector2>(default, "FigureShadowMaskCS.InvScreenSize");
+        static readonly ValueParameterKey<Int2> DepthSize = ParameterKeys.NewValue<Int2>(default, "FigureShadowMaskCS.DepthSize");
+        static readonly ValueParameterKey<Vector2> InvDepthSize = ParameterKeys.NewValue<Vector2>(default, "FigureShadowMaskCS.InvDepthSize");
         static readonly ValueParameterKey<Int2> TilesSize = ParameterKeys.NewValue<Int2>(default, "FigureShadowMaskCS.TilesSize");
         static readonly ValueParameterKey<Matrix> ClipToRay = ParameterKeys.NewValue<Matrix>(default, "FigureShadowMaskCS.ClipToRay");
         static readonly ValueParameterKey<Vector2> NearFar = ParameterKeys.NewValue<Vector2>(default, "FigureShadowMaskCS.NearFar");
@@ -61,6 +62,7 @@ namespace KotH.Client.Rendering
         static readonly ObjectParameterKey<Texture> Pyr1OddOut = ParameterKeys.NewObject<Texture>(null, "FigureShadowPyramid1CS.OddOut");
 
         static readonly ValueParameterKey<Int2> BlurScreenSize = ParameterKeys.NewValue<Int2>(default, "FigureShadowBlurCS.ScreenSize");
+        static readonly ValueParameterKey<Int2> BlurDepthSize = ParameterKeys.NewValue<Int2>(default, "FigureShadowBlurCS.DepthSize");
         static readonly ValueParameterKey<Int2> BlurTilesSize = ParameterKeys.NewValue<Int2>(default, "FigureShadowBlurCS.TilesSize");
         static readonly ValueParameterKey<int> BlurAxis = ParameterKeys.NewValue<int>(0, "FigureShadowBlurCS.Axis");
         static readonly ValueParameterKey<Vector2> BlurNearFar = ParameterKeys.NewValue<Vector2>(default, "FigureShadowBlurCS.NearFar");
@@ -69,7 +71,7 @@ namespace KotH.Client.Rendering
         static readonly ObjectParameterKey<Buffer> BlurTileActive = ParameterKeys.NewObject<Buffer>(null, "FigureShadowBlurCS.TileActive");
         static readonly ObjectParameterKey<Texture> BlurOutputMask = ParameterKeys.NewObject<Texture>(null, "FigureShadowBlurCS.OutputMask");
 
-        static readonly Color4 Lit = new Color4(1f, 0f, 0f, 1f);
+        static readonly Color4 Lit = new Color4(1f, 100f, 0f, 1f);
         static readonly Int3 GroupSize = new Int3(16, 16, 1);
 
         /// <summary>The pyramid's levels: level n holds blocks of 2^(n+1) texels, the last a whole tile of 1024.</summary>
@@ -168,15 +170,18 @@ namespace KotH.Client.Rendering
                 Size2 size = mask.Wanted.Width > 0 ? mask.Wanted : new Size2((int)view.ViewSize.X, (int)view.ViewSize.Y);
                 if (size.Width <= 0 || size.Height <= 0)
                     return null;
-                if (mask.Texture == null || mask.Texture.Width != size.Width || mask.Texture.Height != size.Height)
+                int maskW = Math.Max(1, (size.Width + 1) / 2);
+                int maskH = Math.Max(1, (size.Height + 1) / 2);
+                if (mask.Texture == null || mask.Texture.Width != maskW || mask.Texture.Height != maskH)
                 {
                     mask.Texture?.Dispose();
                     mask.Scratch?.Dispose();
                     mask.TileActive?.Dispose();
                     var flags = TextureFlags.RenderTarget | TextureFlags.UnorderedAccess | TextureFlags.ShaderResource;
-                    mask.Texture = Texture.New2D(Context.GraphicsDevice, size.Width, size.Height, PixelFormat.R16G16_Float, flags);
-                    mask.Scratch = Texture.New2D(Context.GraphicsDevice, size.Width, size.Height, PixelFormat.R16G16_Float, flags);
-                    int tilesX = (size.Width + 15) / 16, tilesY = (size.Height + 15) / 16;
+                    // Half-resolution R16G16_Float holds (shadow, signed linear depth) for bilateral upsampling.
+                    mask.Texture = Texture.New2D(Context.GraphicsDevice, maskW, maskH, PixelFormat.R16G16_Float, flags);
+                    mask.Scratch = Texture.New2D(Context.GraphicsDevice, maskW, maskH, PixelFormat.R16G16_Float, flags);
+                    int tilesX = (maskW + 15) / 16, tilesY = (maskH + 15) / 16;
                     mask.TileActive = Buffer.Typed.New(Context.GraphicsDevice, Math.Max(1, tilesX * tilesY), PixelFormat.R32_UInt, true);
                 }
                 (mask.Tiles, mask.SunTangent, mask.Frame) = (tiles, sunTangent, frame);
@@ -212,21 +217,23 @@ namespace KotH.Client.Rendering
             Texture depth = context.CommandList.DepthStencilBuffer;
             if (depth == null)
                 return;
-            if (depth.Width != mask.Texture.Width || depth.Height != mask.Texture.Height)
+            int depthW = depth.Width, depthH = depth.Height;
+            int maskW = Math.Max(1, (depthW + 1) / 2), maskH = Math.Max(1, (depthH + 1) / 2);
+            if (maskW != mask.Texture.Width || maskH != mask.Texture.Height)
             {
                 // Sized from the view before the first draw: right from the next frame on, lit until then.
-                mask.Wanted = new Size2(depth.Width, depth.Height);
+                mask.Wanted = new Size2(depthW, depthH);
                 context.CommandList.Clear(mask.Texture, Lit);
                 return;
             }
 
-            int width = depth.Width, height = depth.Height;
-            int tilesX = (width + 15) / 16, tilesY = (height + 15) / 16;
-            Int2 screenSize = new Int2(width, height);
+            int tilesX = (maskW + 15) / 16, tilesY = (maskH + 15) / 16;
+            Int2 screenSize = new Int2(maskW, maskH);
+            Int2 depthSize = new Int2(depthW, depthH);
             Int2 tilesSize = new Int2(tilesX, tilesY);
             Vector2 nearFar = new Vector2(renderView.NearClipPlane, renderView.FarClipPlane);
             float m22 = MathF.Abs(renderView.Projection.M22);
-            float pixelScale = m22 > 1e-6f ? 2f / (m22 * MathF.Max(height, 1f)) : 0f;
+            float pixelScale = m22 > 1e-6f ? 2f / (m22 * MathF.Max(depthH, 1f)) : 0f;
 
             using (context.PushRenderTargetsAndRestore())
             {
@@ -235,7 +242,8 @@ namespace KotH.Client.Rendering
 
                 var p = maskCS.Parameters;
                 p.Set(ScreenSize, screenSize);
-                p.Set(InvScreenSize, new Vector2(1f / width, 1f / height));
+                p.Set(DepthSize, depthSize);
+                p.Set(InvDepthSize, new Vector2(1f / depthW, 1f / depthH));
                 p.Set(TilesSize, tilesSize);
                 p.Set(ClipToRay, AtmosphereEffects.ClipToRayOf(renderView));
                 p.Set(NearFar, nearFar);
@@ -266,6 +274,7 @@ namespace KotH.Client.Rendering
 
                 var bp = blurCS.Parameters;
                 bp.Set(BlurScreenSize, screenSize);
+                bp.Set(BlurDepthSize, depthSize);
                 bp.Set(BlurTilesSize, tilesSize);
                 bp.Set(BlurNearFar, nearFar);
                 bp.Set(BlurDepthMap, depth);

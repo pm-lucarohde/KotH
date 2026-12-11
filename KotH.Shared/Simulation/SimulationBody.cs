@@ -268,7 +268,7 @@ namespace KotH.Shared.Simulation
         {
             // First: a landing strikes with the poses all bodies moved to.
             if (Simulation != null)
-                dash?.Tick(input, ScoreTicks, Simulation.Bodies, Simulation.CurrentTick, dt);
+                dash?.Tick(input, ScoreTicks, Simulation.BodyList, Simulation.CurrentTick, dt);
 
             if (blaster == null)
             {

@@ -45,6 +45,7 @@ namespace KotH.Client.Rendering
     public sealed class SunShadowMapRenderer : LightDirectionalShadowMapRenderer
     {
         static readonly ValueParameterKey<Vector2> FigureShadowSize = ParameterKeys.NewValue<Vector2>(default, "CascadeShadowReceiver.FigureShadowSize");
+        static readonly ValueParameterKey<Vector2> FigureShadowNearFar = ParameterKeys.NewValue<Vector2>(default, "CascadeShadowReceiver.FigureShadowNearFar");
         static readonly ObjectParameterKey<Texture> FigureShadow = ParameterKeys.NewObject<Texture>(null, "CascadeShadowReceiver.FigureShadow");
         static readonly ValueParameterKey<float> SunTangent = ParameterKeys.NewValue<float>(default, "CascadeShadowReceiver.SunTangent");
         static readonly ValueParameterKey<float> MaxPenumbraKey = ParameterKeys.NewValue<float>(default, "CascadeShadowReceiver.MaxPenumbra");
@@ -519,7 +520,7 @@ namespace KotH.Client.Rendering
         /// <summary>Stride's group data, with the receiver shader swapped and its parameters added.</summary>
         sealed class Receiver(SunShadowMapRenderer owner, LightShadowMapShaderGroupDataBase inner) : ILightShadowMapShaderGroupData
         {
-            ValueParameterKey<Vector2> maskSizeKey;
+            ValueParameterKey<Vector2> maskSizeKey, maskNearFarKey;
             ObjectParameterKey<Texture> maskKey;
             ValueParameterKey<float> tangentKey;
             ValueParameterKey<float> penumbraKey;
@@ -541,6 +542,7 @@ namespace KotH.Client.Rendering
             {
                 inner.UpdateLayout(compositionName);
                 maskSizeKey = FigureShadowSize.ComposeWith(compositionName);
+                maskNearFarKey = FigureShadowNearFar.ComposeWith(compositionName);
                 maskKey = FigureShadow.ComposeWith(compositionName);
                 tangentKey = SunTangent.ComposeWith(compositionName);
                 penumbraKey = MaxPenumbraKey.ComposeWith(compositionName);
@@ -585,12 +587,17 @@ namespace KotH.Client.Rendering
                 parameters.Set(staticMinMaxKey, hasMinMax ? still.MinMax : stand);
                 parameters.Set(staticMinMaxSizeKey, hasMinMax ? new Vector2(still.MinMax.Width, still.MinMax.Height) : Vector2.Zero);
 
-                // The moving casters' shadow of the first light, drawn per pixel for this view.
+                // The moving casters' shadow of the first light, drawn at half resolution and bilaterally upsampled.
                 Texture mask = null;
+                RenderView maskView = null;
                 if (owner.Masks != null && sheet != null && owner.ViewOf(currentLights[0].ShadowMapTexture) is { } view)
+                {
+                    maskView = view;
                     mask = owner.Masks.Bind(view, sheet, tangent);
+                }
                 parameters.Set(maskKey, mask ?? stand);
                 parameters.Set(maskSizeKey, mask != null ? new Vector2(mask.Width, mask.Height) : Vector2.Zero);
+                parameters.Set(maskNearFarKey, maskView != null ? new Vector2(maskView.NearClipPlane, maskView.FarClipPlane) : new Vector2(0.05f, 20000f));
                 var sunmap = context.RenderContext.Tags.Get(Stride.Rendering.Voxels.ForwardRendererVoxels.SunLightmapKey) ?? stand;
                 parameters.Set(sunLightmapKey, sunmap);
                 parameters.Set(sunLightmapTexelKey, sunmap != null ? new Vector2(1f / sunmap.Width, 1f / sunmap.Height) : Vector2.Zero);

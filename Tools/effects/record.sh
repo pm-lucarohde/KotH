@@ -7,9 +7,10 @@ set -e
 cd "$(dirname "$0")/../.."
 root=$PWD; bin=${1:-Bin/Linux/aot}; out=$root/.work/effects; mkdir -p $out
 log=$out/record.bin; rm -f $log
+# Without the pipeline warmup: it replays an older build's requests (pipelines.warm) into the recording.
 run() {  # run "ENV=.. ENV=.." ARGS..
   local envs=$1; shift
-  (cd $bin && env KOTH_HEADLESS=1 KOTH_MUSIC_VOLUME=0 KOTH_EFFECTLOG=$log KOTH_SHOT=$out/shot.png $envs \
+  (cd $bin && env KOTH_HEADLESS=1 KOTH_MUSIC_VOLUME=0 KOTH_PIPELINEWARM=0 KOTH_EFFECTLOG=$log KOTH_SHOT=$out/shot.png $envs \
      timeout 150 ./KotH "$@" > $out/run.log 2>&1) || echo "run $envs $*: error $?" >&2
   echo "$(grep -c '^\[effects\] [0-9]' $out/run.log) new: $envs $*"
 }

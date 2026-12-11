@@ -111,7 +111,8 @@ namespace KotH.Shared.Net
         static bool Valid(in BodyState s, SimulationBody body, int ladders)
         {
             float h = s.Motor.CurrentHeight, stand = body.Motor?.StandHeight ?? float.MaxValue;
-            return Finite(s) && (!s.Motor.Climbing || (uint)s.Motor.Ladder < (uint)ladders) && h > 0f && h <= 2f * stand;
+            float minH = body.Motor != null ? 2f * body.Motor.Radius : 0f;
+            return Finite(s) && (!s.Motor.Climbing || (uint)s.Motor.Ladder < (uint)ladders) && h >= minH && h > 0f && h <= 2f * stand;
         }
 
         static bool Finite(in BodyState s)

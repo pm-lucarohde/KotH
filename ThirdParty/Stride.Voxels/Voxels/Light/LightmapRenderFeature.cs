@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Stride.Graphics;
 using Stride.Rendering.Materials;
 using Stride.Shaders;
@@ -61,14 +62,27 @@ namespace Stride.Rendering.Voxels.VoxelGI
         static int Slot(RootEffectRenderFeature root, RenderStage stage)
             => stage == null ? -1 : root.GetEffectPermutationSlot(stage).Index;
 
+        static readonly ConditionalWeakTable<MeshDraw, object> SecondUvCache = new();
+        static readonly object SecondUvYes = new(), SecondUvNo = new();
+
         /// <summary>The mesh has a second UV set: it is part of the map, lightmapped and never moves.</summary>
         public static bool HasSecondUV(RenderMesh mesh)
         {
-            foreach (var buffer in (mesh.ActiveMeshDraw ?? mesh.Mesh?.Draw)?.VertexBuffers ?? [])
+            var draw = mesh.ActiveMeshDraw ?? mesh.Mesh?.Draw;
+            if (draw == null)
+                return false;
+            if (SecondUvCache.TryGetValue(draw, out object cached))
+                return ReferenceEquals(cached, SecondUvYes);
+            bool found = false;
+            foreach (var buffer in draw.VertexBuffers ?? [])
                 foreach (var element in buffer.Declaration.VertexElements)
                     if (element.SemanticName == "TEXCOORD" && element.SemanticIndex == 1)
-                        return true;
-            return false;
+                    {
+                        found = true;
+                        break;
+                    }
+            SecondUvCache.AddOrUpdate(draw, found ? SecondUvYes : SecondUvNo);
+            return found;
         }
     }
 

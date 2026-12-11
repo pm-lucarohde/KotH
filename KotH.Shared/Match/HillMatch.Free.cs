@@ -78,7 +78,7 @@ namespace KotH.Shared.Match
 
         /// <summary>The head start's barrier, after the bodies moved: a catcher closer than KeepAway to a runner
         /// is pushed back out (swept), flat. Called by SimulationSystem.</summary>
-        public void Hold(IReadOnlyList<SimulationBody> bodies)
+        public void Hold(List<SimulationBody> bodies)
         {
             if (!FreeRunning || state.RoundTicks >= DrawTicks + HeadStartTicks)
                 return;
@@ -103,8 +103,7 @@ namespace KotH.Shared.Match
             }
         }
 
-        /// <summary>Whether the body won the round just over: free, or a catcher with one of its catches still caught.</summary>
-        public static bool Won(SimulationBody body, IReadOnlyList<SimulationBody> bodies)
+        internal static bool Won(SimulationBody body, List<SimulationBody> bodies)
         {
             if (body.Role is FreeRole.Free or FreeRole.Rescuing)
                 return true;
@@ -116,6 +115,9 @@ namespace KotH.Shared.Match
             return false;
         }
 
+        /// <summary>Whether the body won the round just over: free, or a catcher with one of its catches still caught.</summary>
+        public static bool Won(SimulationBody body, IReadOnlyList<SimulationBody> bodies) => Won(body, (List<SimulationBody>)bodies);
+
         /// <summary>Whether a catcher stands in the zone (for the HUD and the zone's colour).</summary>
         public bool CatcherIn(IReadOnlyList<SimulationBody> bodies)
         {
@@ -125,8 +127,7 @@ namespace KotH.Shared.Match
             return false;
         }
 
-        /// <summary>Runners still to get free or be caught (the last one rescuing among them).</summary>
-        public static int RunnersLeft(IReadOnlyList<SimulationBody> bodies)
+        internal static int RunnersLeft(List<SimulationBody> bodies)
         {
             int n = 0;
             for (int i = 0; i < bodies.Count; i++)
@@ -134,6 +135,9 @@ namespace KotH.Shared.Match
                     n++;
             return n;
         }
+
+        /// <summary>Runners still to get free or be caught (the last one rescuing among them).</summary>
+        public static int RunnersLeft(IReadOnlyList<SimulationBody> bodies) => RunnersLeft((List<SimulationBody>)bodies);
 
         // Joined a running round late (any mode): watches until the next, out of it (SimulationBody.IsOut).
         void Await()
@@ -151,7 +155,7 @@ namespace KotH.Shared.Match
                     body.Role = FreeRole.Runner;
         }
 
-        void TickFree(IReadOnlyList<SimulationBody> bodies)
+        void TickFree(List<SimulationBody> bodies)
         {
             Sorted(bodies);
             // Nobody to draw yet: a host's round from the lobby waits at its start for a person, as its bots are in
@@ -221,9 +225,9 @@ namespace KotH.Shared.Match
 
         // The catchers' hits this tick, by target then catcher (the list's order stays out): a runner is
         // caught, or with few runners left marked; each hit on a runner brings the catcher a shot back.
-        void Catches(IReadOnlyList<SimulationBody> bodies)
+        void Catches(List<SimulationBody> bodies)
         {
-            IReadOnlyList<SimulationSystem.HitReport> hits = bodies.Count > 0 ? bodies[0].Simulation?.Hits : null;
+            List<SimulationSystem.HitReport> hits = bodies.Count > 0 ? bodies[0].Simulation?.HitList : null;
             if (hits == null || hits.Count == 0)
                 return;
             hitOrder.Clear();
@@ -302,7 +306,7 @@ namespace KotH.Shared.Match
         /// <summary>The draw: at the round's start everyone a runner, then the catchers by the Odds (certain ones
         /// first, else weighted, all 0 alike), away from the others; later, when one left, alike among the runners.
         /// Dice from the game's seed and the tick, bodies by NetId: every peer draws the same.</summary>
-        void Draw(IReadOnlyList<SimulationBody> bodies, bool start)
+        void Draw(List<SimulationBody> bodies, bool start)
         {
             if (start)
             {
@@ -395,7 +399,7 @@ namespace KotH.Shared.Match
         /// <summary>The round's end: the pause as after a win (no winner, Won tells each), and the next draw's
         /// weights (Luca): a catcher who caught nobody is certain; then whoever was neither caught nor free;
         /// else the first caught for half, the other caught ones sharing the other half.</summary>
-        void EndFree(IReadOnlyList<SimulationBody> bodies)
+        void EndFree(List<SimulationBody> bodies)
         {
             End(bodies, null);
             int standing = 0, caught = 0;
@@ -432,7 +436,7 @@ namespace KotH.Shared.Match
         }
 
         // The bodies by NetId into order: the list's own order stays out of every result.
-        void Sorted(IReadOnlyList<SimulationBody> bodies)
+        void Sorted(List<SimulationBody> bodies)
         {
             order.Clear();
             for (int i = 0; i < bodies.Count; i++)
