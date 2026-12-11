@@ -35,21 +35,7 @@ shader FigureShadowMaskCS : ComputeShaderBase, Texturing, SunShadowCommon
     static const float Narrow = 3.5;
     static const float Wide = 7.5;
 
-    // Precomputed Vogel disk pairs (r*cos(a), r*sin(a), 1 - 0.75*r^2) for 8, 12 and 16 taps.
-    static const float3 Disk4[4] = {
-        float3(0.35355339, 0.00000000, 0.90625000),
-        float3(-0.45154305, 0.41365310, 0.71875000),
-        float3(0.06911103, -0.78754281, 0.53125000),
-        float3(0.56914963, 0.74233997, 0.34375000),
-    };
-    static const float3 Disk6[6] = {
-        float3(0.28867513, 0.00000000, 0.93750000),
-        float3(-0.36868339, 0.33774636, 0.81250000),
-        float3(0.05642892, -0.64302598, 0.68750000),
-        float3(0.46470873, 0.60611805, 0.56250000),
-        float3(-0.85278900, -0.15083502, 0.43750000),
-        float3(0.80782587, -0.51389105, 0.31250000),
-    };
+    // Precomputed Vogel disk pairs (r*cos(a), r*sin(a), 1 - 0.75*r^2) for 16, 20 and 24 taps.
     static const float3 Disk8[8] = {
         float3(0.25000000, 0.00000000, 0.95312500),
         float3(-0.31928915, 0.29249691, 0.85937500),
@@ -59,6 +45,32 @@ shader FigureShadowMaskCS : ComputeShaderBase, Texturing, SunShadowCommon
         float3(0.69959775, -0.44504269, 0.48437500),
         float3(-0.23398729, 0.87048834, 0.39062500),
         float3(-0.44629073, -0.85925816, 0.29687500),
+    };
+    static const float3 Disk10[10] = {
+        float3(0.22360680, 0.00000000, 0.96250000),
+        float3(-0.28558089, 0.26161719, 0.88750000),
+        float3(0.04370964, -0.49808580, 0.81250000),
+        float3(0.35996183, 0.46949705, 0.73750000),
+        float3(-0.66056740, -0.11683627, 0.66250000),
+        float3(0.62573925, -0.39805828, 0.58750000),
+        float3(-0.20928459, 0.77858844, 0.51250000),
+        float3(-0.39917457, -0.76854386, 0.43750000),
+        float3(0.86601962, 0.31624361, 0.36250000),
+        float3(-0.90092979, 0.37192137, 0.28750000),
+    };
+    static const float3 Disk12[12] = {
+        float3(0.20412415, 0.00000000, 0.96875000),
+        float3(-0.26069850, 0.23882273, 0.90625000),
+        float3(0.03990126, -0.45468805, 0.84375000),
+        float3(0.32859869, 0.42859021, 0.78125000),
+        float3(-0.60301277, -0.10665643, 0.71875000),
+        float3(0.57121917, -0.36337583, 0.65625000),
+        float3(-0.19104982, 0.71075075, 0.59375000),
+        float3(-0.36439486, -0.70158135, 0.53125000),
+        float3(0.79056413, 0.28868960, 0.46875000),
+        float3(-0.82243262, 0.33951621, 0.40625000),
+        float3(0.39644426, -0.84724964, 0.34375000),
+        float3(0.29301563, 0.93406380, 0.28125000),
     };
 
     groupshared float sViewDepth[16][16];
@@ -147,8 +159,30 @@ shader FigureShadowMaskCS : ComputeShaderBase, Texturing, SunShadowCommon
         return ahead <= 0.0 ? 1.0 : spread / (spread + ahead * ahead);
     }
 
-    // Fast 2-tap bilinear pyramid lookup for blocker search (4x fewer fetches than bicubic).
-    float3 MomentsLinear(float2 uv, float radius, float4 rect, float top)
+    void CubicTaps(float2 centre, float level, float4 box, out float2 ua, out float2 ub, out float2 wa, out float2 wb)
+    {
+        float size = exp2(level + 1.0);
+        float2 p = (centre - SheetAt) / size - 0.5;
+        float2 f = frac(p);
+        p -= f;
+        float2 g = 1.0 - f;
+        float2 w0 = g * g * g / 6.0, w3 = f * f * f / 6.0;
+        float2 w1 = (4.0 - 6.0 * f * f + 3.0 * f * f * f) / 6.0, w2 = 1.0 - w0 - w1 - w3;
+        float2 s0 = w0 + w1, s1 = w2 + w3;
+        float2 a = p - 0.5 + w1 / s0;
+        float2 b = p + 1.5 + w3 / s1;
+        float2 lo = (box.xy - SheetAt) / size + 0.5;
+        float2 hi = (box.zw - SheetAt) / size - 0.5;
+        float2 ha = clamp(a, lo, hi);
+        float2 hb = clamp(b, lo, hi);
+        wa = s0 * saturate(1.0 - abs(a - ha));
+        wb = s1 * saturate(1.0 - abs(b - hb));
+        float4 place = PyramidLevels[int(level)];
+        ua = (ha + place.xy) * place.zw;
+        ub = (hb + place.xy) * place.zw;
+    }
+
+    float3 Moments(float2 uv, float radius, float4 rect, float top)
     {
         float lod = clamp(log2(radius) - 1.5, 0.0, top - 0.001);
         float low = floor(lod);
@@ -156,25 +190,17 @@ shader FigureShadowMaskCS : ComputeShaderBase, Texturing, SunShadowCommon
         float evenLevel = low + odd, oddLevel = low + 1.0 - odd;
         float2 centre = uv * ShadowMapSize;
         float4 box = rect * float4(ShadowMapSize, ShadowMapSize);
-
-        float sizeE = exp2(evenLevel + 1.0);
-        float2 pE = (centre - SheetAt) / sizeE;
-        float2 loE = (box.xy - SheetAt) / sizeE + 0.5;
-        float2 hiE = (box.zw - SheetAt) / sizeE - 0.5;
-        float2 cE = clamp(pE, loE, hiE);
-        float2 wE = saturate(1.0 - abs(pE - cE));
-        float4 plE = PyramidLevels[int(evenLevel)];
-        float3 even = (wE.x * wE.y) * PyramidEven.SampleLevel(LinearSampler, (cE + plE.xy) * plE.zw, 0.0).rgb;
-
-        float sizeO = exp2(oddLevel + 1.0);
-        float2 pO = (centre - SheetAt) / sizeO;
-        float2 loO = (box.xy - SheetAt) / sizeO + 0.5;
-        float2 hiO = (box.zw - SheetAt) / sizeO - 0.5;
-        float2 cO = clamp(pO, loO, hiO);
-        float2 wO = saturate(1.0 - abs(pO - cO));
-        float4 plO = PyramidLevels[int(oddLevel)];
-        float3 odds = (wO.x * wO.y) * PyramidOdd.SampleLevel(LinearSampler, (cO + plO.xy) * plO.zw, 0.0).rgb;
-
+        float2 ua, ub, wa, wb;
+        CubicTaps(centre, evenLevel, box, ua, ub, wa, wb);
+        float3 even = wa.y * (wa.x * PyramidEven.SampleLevel(LinearSampler, ua, 0.0).rgb
+                            + wb.x * PyramidEven.SampleLevel(LinearSampler, float2(ub.x, ua.y), 0.0).rgb)
+                    + wb.y * (wa.x * PyramidEven.SampleLevel(LinearSampler, float2(ua.x, ub.y), 0.0).rgb
+                            + wb.x * PyramidEven.SampleLevel(LinearSampler, ub, 0.0).rgb);
+        CubicTaps(centre, oddLevel, box, ua, ub, wa, wb);
+        float3 odds = wa.y * (wa.x * PyramidOdd.SampleLevel(LinearSampler, ua, 0.0).rgb
+                            + wb.x * PyramidOdd.SampleLevel(LinearSampler, float2(ub.x, ua.y), 0.0).rgb)
+                    + wb.y * (wa.x * PyramidOdd.SampleLevel(LinearSampler, float2(ua.x, ub.y), 0.0).rgb
+                            + wb.x * PyramidOdd.SampleLevel(LinearSampler, ub, 0.0).rgb);
         float coarse = odd > 0.5 ? 1.0 - (lod - low) : lod - low;
         return lerp(even, odds, coarse);
     }
@@ -210,20 +236,20 @@ shader FigureShadowMaskCS : ComputeShaderBase, Texturing, SunShadowCommon
         if (radius < 2.5)
         {
             [unroll]
-            for (int m = 0; m < 4; m++)
-                sums += DiskPair(Disk4[m], twist0, twist1, position, gradient, scale, inner);
+            for (int m = 0; m < 8; m++)
+                sums += DiskPair(Disk8[m], twist0, twist1, position, gradient, scale, inner);
         }
         else if (radius < 5.0)
         {
             [unroll]
-            for (int m = 0; m < 6; m++)
-                sums += DiskPair(Disk6[m], twist0, twist1, position, gradient, scale, inner);
+            for (int m = 0; m < 10; m++)
+                sums += DiskPair(Disk10[m], twist0, twist1, position, gradient, scale, inner);
         }
         else
         {
             [unroll]
-            for (int m = 0; m < 8; m++)
-                sums += DiskPair(Disk8[m], twist0, twist1, position, gradient, scale, inner);
+            for (int m = 0; m < 12; m++)
+                sums += DiskPair(Disk12[m], twist0, twist1, position, gradient, scale, inner);
         }
         return sums.x / sums.y;
     }
@@ -250,7 +276,7 @@ shader FigureShadowMaskCS : ComputeShaderBase, Texturing, SunShadowCommon
         float z = q.z;
         float texelPx = texel / worldPerPixel;
         float search = max(min(z * metres, Throw + metres) * SunTangent / texel, 2.0);
-        float3 found = MomentsLinear(q.xy, search, rect, top);
+        float3 found = Moments(q.xy, search, rect, top);
         if (found.x <= 0.0)
         {
             blurPx = search < 4.0 ? clamp(0.75 * texelPx, 0.0, 1.5) : 0.0;
@@ -275,7 +301,7 @@ shader FigureShadowMaskCS : ComputeShaderBase, Texturing, SunShadowCommon
             shadow = FilterDisk(q.xyz, gradient, radius, rect, pixelCenter);
         if (radius > Narrow)
         {
-            float3 cover = MomentsLinear(q.xy, radius, rect, top);
+            float3 cover = Moments(q.xy, radius, rect, top);
             float behind = cover.x > 0.0 ? Passing(cover, z) * saturate((1.0 - z) * 4.0) : 0.0;
             shadow = lerp(shadow, 1.0 - cover.x * (1.0 - behind), saturate((radius - Narrow) / (Wide - Narrow)));
         }
