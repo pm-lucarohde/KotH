@@ -5,6 +5,7 @@ using Stride.Core.Mathematics;
 using Stride.Graphics;
 using Stride.Rendering;
 using Stride.Rendering.Compositing;
+using Stride.Rendering.Images;
 
 namespace KotH.Client.Rendering
 {
@@ -34,9 +35,14 @@ namespace KotH.Client.Rendering
             Backdrop = backdrop;
         }
 
+        /// <summary>Blurs the scene's picture and the overlay over it (the first start's tutorial question; needs
+        /// Interval &gt; 0): halved twice, Gaussian at a quarter of the size, stretched back.</summary>
+        public bool Blurred { get; set; }
+
         bool Hidden => BackdropBlack >= 0.999f && Interval > 0.0;
 
-        Texture color, depth;
+        Texture color, depth, half, quarter, soft;
+        GaussianBlur blur;
         long next;
         bool due;
 
@@ -117,6 +123,15 @@ namespace KotH.Client.Rendering
             color?.Dispose();
             depth?.Dispose();
             color = depth = null;
+            ReleaseBlur();
+        }
+
+        void ReleaseBlur()
+        {
+            half?.Dispose();
+            quarter?.Dispose();
+            soft?.Dispose();
+            half = quarter = soft = null;
         }
 
         protected override void CollectCore(RenderContext context)
@@ -200,21 +215,69 @@ namespace KotH.Client.Rendering
                     Child.Draw(drawContext);
                 }
             drawContext.CommandList.SetRenderTargetAndViewport(backDepth, back);
+            if (!Blurred && quarter != null)
+                ReleaseBlur();
+            float shown = 1f - Math.Clamp(BackdropBlack, 0f, 1f);
             if (Hidden)
                 drawContext.CommandList.Clear(back, Backdrop);
-            else
+            else if (Blurred)
             {
-                float shown = 1f - Math.Clamp(BackdropBlack, 0f, 1f);
-                drawContext.GraphicsContext.DrawTexture(color, new Color4(shown, shown, shown, 1f), BlendStates.Opaque);
+                // Blurred again only when the scene or the figure over it changed.
+                DrawBlurred(drawContext, back, backDepth, shown);
+                return;
             }
+            else
+                drawContext.GraphicsContext.DrawTexture(color, new Color4(shown, shown, shown, 1f), BlendStates.Opaque);
             DrawOverlay(drawContext);
+        }
+
+        // The scene and the overlay into half the size, a quarter, blurred there and stretched over the back buffer.
+        void DrawBlurred(RenderDrawContext drawContext, Texture back, Texture backDepth, float shown)
+        {
+            int w = Math.Max(1, back.Width / 4), h = Math.Max(1, back.Height / 4);
+            if (quarter != null && (quarter.Width != w || quarter.Height != h))
+                ReleaseBlur();
+            bool fresh = due || overlay != null;
+            if (quarter == null)
+            {
+                const TextureFlags Flags = TextureFlags.RenderTarget | TextureFlags.ShaderResource;
+                half = Texture.New2D(drawContext.GraphicsDevice, w * 2, h * 2, back.ViewFormat, Flags);
+                quarter = Texture.New2D(drawContext.GraphicsDevice, w, h, back.ViewFormat, Flags);
+                soft = Texture.New2D(drawContext.GraphicsDevice, w, h, back.ViewFormat, Flags);
+                fresh = true;
+            }
+            blur ??= ToLoadAndUnload(new GaussianBlur { Radius = 12 });
+
+            CommandList list = drawContext.CommandList;
+            if (fresh)
+            {
+                bool figure = RenderOverlay(drawContext);
+                list.SetRenderTargetAndViewport(null, half);
+                drawContext.GraphicsContext.DrawTexture(color, BlendStates.Opaque);
+                if (figure)
+                    drawContext.GraphicsContext.DrawTexture(overlayColor, BlendStates.AlphaBlend);
+                list.SetRenderTargetAndViewport(null, quarter);
+                drawContext.GraphicsContext.DrawTexture(half, BlendStates.Opaque);
+                blur.SetInput(quarter);
+                blur.SetOutput(soft);
+                blur.Draw(drawContext);
+            }
+            list.SetRenderTargetAndViewport(backDepth, back);
+            drawContext.GraphicsContext.DrawTexture(soft, new Color4(shown, shown, shown, 1f), BlendStates.Opaque);
         }
 
         // Cleared transparent and resolved, so the picture is premultiplied: edges blend soft.
         void DrawOverlay(RenderDrawContext drawContext)
         {
+            if (RenderOverlay(drawContext))
+                drawContext.GraphicsContext.DrawTexture(overlayColor, BlendStates.AlphaBlend);
+        }
+
+        // The overlay's pass into its own picture; the back buffer is the target again after. False without one.
+        bool RenderOverlay(RenderDrawContext drawContext)
+        {
             if (overlay == null)
-                return;
+                return false;
             GraphicsPresenter presenter = drawContext.GraphicsDevice.Presenter;
             Texture back = drawContext.CommandList.RenderTarget ?? presenter.BackBuffer;
             Texture backDepth = drawContext.CommandList.RenderTarget != null ? drawContext.CommandList.DepthStencilBuffer : presenter.DepthStencilBuffer;
@@ -237,7 +300,7 @@ namespace KotH.Client.Rendering
                 overlay.Draw(drawContext);
             }
             drawContext.CommandList.SetRenderTargetAndViewport(backDepth, back);
-            drawContext.GraphicsContext.DrawTexture(overlayColor, BlendStates.AlphaBlend);
+            return true;
         }
 
         protected override void Destroy()

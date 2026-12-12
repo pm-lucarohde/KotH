@@ -37,6 +37,12 @@ UsedParameters:
 !EffectCompileRequest
 EffectName: ComputeEffectShader
 UsedParameters:
+    ComputeEffectShader.ThreadNumbers: {X: 8, Y: 8, Z: 1}
+    ComputeEffectShader.ComputeShaderName: StaticShadowMinMaxCS
+---
+!EffectCompileRequest
+EffectName: ComputeEffectShader
+UsedParameters:
     ComputeEffectShader.ThreadNumbers: {X: 256, Y: 1, Z: 1}
     ComputeEffectShader.ComputeShaderName: ClearBuffer
 ---
@@ -152,6 +158,18 @@ UsedParameters: {}
 !EffectCompileRequest
 EffectName: FxaaResolveEffect
 UsedParameters: {}
+---
+!EffectCompileRequest
+EffectName: GaussianBlurEffect
+UsedParameters:
+    GaussianBlur.VerticalBlur: true
+    GaussianBlur.Count: 7
+---
+!EffectCompileRequest
+EffectName: GaussianBlurEffect
+UsedParameters:
+    GaussianBlur.VerticalBlur: false
+    GaussianBlur.Count: 7
 ---
 !EffectCompileRequest
 EffectName: HeatShimmer

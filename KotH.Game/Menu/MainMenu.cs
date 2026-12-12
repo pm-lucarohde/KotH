@@ -84,7 +84,7 @@ namespace KotH.Client.Menu
         HudRenderer hud;
         SceneThrottle throttle;
         MenuOverlay column, page, customize, logo, corner, prompt;
-        MenuOverlay[] overlays, pointed, promptOnly;
+        MenuOverlay[] overlays, pointed, promptOnly, behindPrompt;
         TutorialPromptView question;
         readonly OverlayPointer pointer = new OverlayPointer();
         readonly PadMenuNav nav = new PadMenuNav();
@@ -99,7 +99,7 @@ namespace KotH.Client.Menu
 
         LobbyFlags hostFlags;
         string hostPassword;
-        bool loaded, dark, shown, hostWanted, quitWanted, customizing, unsaved, entering, searching, tutorialWanted;
+        bool loaded, dark, shown, blurred, hostWanted, quitWanted, customizing, unsaved, entering, searching, tutorialWanted;
         float searched;
         int searches;
         SteamLobby entered;
@@ -166,6 +166,7 @@ namespace KotH.Client.Menu
             overlays = new[] { column, page, customize, logo, corner, prompt };
             pointed = new[] { column, page, customize, corner };
             promptOnly = new[] { prompt };
+            behindPrompt = new[] { column, page, customize, logo, corner };
             stepTab = view.StepTab;
             describe = view.DescribeControl;
             foreach (MenuOverlay overlay in overlays)
@@ -225,6 +226,8 @@ namespace KotH.Client.Menu
 
             if (progressShown != SteamStats.Version)
                 ShowProgress();
+            if (blurred != prompt.Visible)
+                BlurBehindPrompt(prompt.Visible);
             MenuOverlay.Tick(Game.UpdateTime.FrameCount);
             page.Visible = view.PageOpen;
             customize.Visible = view.CustomizeOpen;
@@ -408,6 +411,20 @@ namespace KotH.Client.Menu
             calmFilled = Math.Min(calmFilled + 1, CalmFrames);
         }
 
+        // The first start's question: map and menu behind it blurred, the buttons out of reach (pointer and pad
+        // go to the question alone anyway).
+        void BlurBehindPrompt(bool on)
+        {
+            blurred = on;
+            if (throttle != null)
+                throttle.Blurred = on;
+            foreach (MenuOverlay behind in behindPrompt)
+            {
+                behind.Content.Effect = on ? new Avalonia.Media.BlurEffect { Radius = 16 } : null;
+                behind.Content.IsHitTestVisible = !on;
+            }
+        }
+
         /// <summary>The load screen lifted: the boards slide in.</summary>
         void Reveal()
         {
@@ -518,6 +535,7 @@ namespace KotH.Client.Menu
             if (throttle != null)
             {
                 throttle.Interval = 0.0;
+                throttle.Blurred = false;
                 throttle.Release();
             }
 

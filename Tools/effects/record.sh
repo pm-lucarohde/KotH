@@ -7,10 +7,9 @@ set -e
 cd "$(dirname "$0")/../.."
 root=$PWD; bin=${1:-Bin/Linux/aot}; out=$root/.work/effects; mkdir -p $out
 log=$out/record.bin; rm -f $log
-# Without the pipeline warmup: it replays an older build's requests (pipelines.warm) into the recording.
 run() {  # run "ENV=.. ENV=.." ARGS..
   local envs=$1; shift
-  (cd $bin && env KOTH_HEADLESS=1 KOTH_MUSIC_VOLUME=0 KOTH_PIPELINEWARM=0 KOTH_EFFECTLOG=$log KOTH_SHOT=$out/shot.png $envs \
+  (cd $bin && env KOTH_HEADLESS=1 KOTH_MUSIC_VOLUME=0 KOTH_EFFECTLOG=$log KOTH_SHOT=$out/shot.png $envs \
      timeout 150 ./KotH "$@" > $out/run.log 2>&1) || echo "run $envs $*: error $?" >&2
   echo "$(grep -c '^\[effects\] [0-9]' $out/run.log) new: $envs $*"
 }
@@ -18,6 +17,8 @@ run "KOTH_SHOT_MENU=1 KOTH_SHOT_SECONDS=4"
 run "KOTH_SHOT_MENU=1 KOTH_SHOT_MENU_PAGE=3 KOTH_XP=3000 KOTH_SHOT_LOOK=2E5BD8,8A5A3C,D8B020,E0E0E0,FF3080 KOTH_SHOT_SECONDS=4"
 run "KOTH_SHOT_MENU=1 KOTH_SHOT_MENU_PAGE=0 KOTH_SHOT_SECONDS=10"
 run "KOTH_SHOT_LOAD=1 KOTH_SHOT_SECONDS=2" --offline
+# The first start's tutorial question over the blurred menu (Gaussian blur).
+run "KOTH_SHOT_MENU=1 KOTH_SHOT_TUTORIAL=prompt KOTH_SHOT_SECONDS=4"
 # Stride's splash and the studio intro (Stride.Video's sprite effects).
 run "KOTH_SHOT_INTRO=1 KOTH_SHOT_LOAD=1 KOTH_SHOT_MENU=1 KOTH_SHOT_SECONDS=9"
 # Level 100 looks: glow and each sparkle trail shape.
