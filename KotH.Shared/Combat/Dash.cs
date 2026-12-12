@@ -19,8 +19,11 @@ namespace KotH.Shared.Combat
     [ComponentCategory("KotH")]
     public sealed class Dash : EntityComponent
     {
-        /// <userdoc>How fast the dash falls, in metres per second.</userdoc>
-        [Display("Speed", "Dash")] public float SlamSpeed = 15f;
+        /// <userdoc>The fastest the dash falls, in metres per second.</userdoc>
+        [Display("Top speed", "Dash")] public float SlamSpeed = 30f;
+
+        /// <userdoc>How fast the dash speeds up, in metres per second each second (32: 16 m/s more after 0.5 s).</userdoc>
+        [Display("Acceleration", "Dash")] public float SlamAcceleration = 32f;
 
         /// <userdoc>The ground must be at least this far below the feet, in metres; lower, crouch does what it always does.</userdoc>
         [Display("Min height (m)", "Dash")] public float MinHeight = 1.5f;
@@ -79,14 +82,16 @@ namespace KotH.Shared.Combat
         }
 
         /// <summary>One combat step, before the blaster's: earn, strike if the motor landed
-        /// a dash in this tick, start one on a crouch press high enough in the air. The
-        /// motor falls from the next tick on.</summary>
+        /// a dash in this tick, speed a falling one up, start one on a crouch press high
+        /// enough in the air. The motor falls from the next tick on.</summary>
         public void Tick(in MoveInput input, int scoreTicks, List<SimulationBody> bodies, int tick, float dt)
         {
             Earn(scoreTicks);
 
             if (motor.SlamLanded)
                 Strike(bodies, tick, dt);
+            if (motor.IsSlamming)
+                motor.SpeedUpSlam(SlamAcceleration * dt, SlamSpeed);
 
             if (!input.CrouchPressed || motor.IsGrounded || motor.IsTouchingGround || motor.IsSlamming || motor.IsClimbing ||
                 state.Charges <= 0 || !HighEnough())
@@ -94,7 +99,10 @@ namespace KotH.Shared.Combat
 
             state.Charges--;
             SlamCount++;
-            motor.StartSlam(SlamSpeed);
+            // On from the fall so far, one tick's speed-up included, at most the top speed; a fall
+            // already faster keeps its speed (Luca: a dash never brakes it).
+            float fall = UMath.Max(0f, -motor.Velocity.Y);
+            motor.StartSlam(UMath.Max(fall, UMath.Min(SlamSpeed, fall + SlamAcceleration * dt)));
         }
 
         // Grows only while not full, as the blaster's shots.

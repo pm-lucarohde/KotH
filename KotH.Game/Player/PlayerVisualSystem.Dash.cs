@@ -37,6 +37,15 @@ namespace KotH.Client.Player
             public bool Landed;
         }
 
+        // Seconds a dash takes for drop metres from speed v, speeding up by a up to top.
+        static float FallSeconds(float v, float a, float top, float drop)
+        {
+            if (a <= 0f || v >= top)
+                return drop / MathF.Max(v, 1e-3f);
+            float toTop = (top - v) / a, way = (v + top) * 0.5f * toTop;
+            return drop <= way ? (MathF.Sqrt(v * v + 2f * a * drop) - v) / a : toTop + (drop - way) / top;
+        }
+
         /// <summary>Wind-up, eased out, over the fall's first moment; then the blow, eased in like a
         /// hammer, by the share of the way down so it strikes as the feet do. Landed, the blow is held
         /// and let go; a dash ended in the air (a knock) lets go at once.</summary>
@@ -45,9 +54,9 @@ namespace KotH.Client.Player
             bool now = motor.IsSlamming;
             if (now && !was)
             {
-                float speed = dash != null && dash.SlamSpeed > 0f ? dash.SlamSpeed : 15f;
+                float top = dash != null && dash.SlamSpeed > 0f ? dash.SlamSpeed : 30f, speedUp = dash?.SlamAcceleration ?? 32f;
                 (s.Age, s.Since, s.BlowDrop) = (0f, float.MaxValue, -1f);
-                s.Fall = MathF.Min(Drop(motor) / speed, 2f);
+                s.Fall = MathF.Min(FallSeconds(MathF.Max(0f, -motor.Velocity.Y), speedUp, top, Drop(motor)), 2f);
                 s.Rise = MathF.Min(SlamRiseSeconds, 0.4f * s.Fall);
             }
             else if (!now && was)

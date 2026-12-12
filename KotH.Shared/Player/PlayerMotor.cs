@@ -309,6 +309,14 @@ namespace KotH.Shared.Player
                 knock = Vector3.Zero;
         }
 
+        /// <summary>A dash in the fall gets faster by add, up to top (Dash, after the motor's step); one
+        /// already faster stays as it is.</summary>
+        public void SpeedUpSlam(float add, float top)
+        {
+            if (slamSpeed > 0f && slamSpeed < top)
+                slamSpeed = UMath.Min(top, slamSpeed + add);
+        }
+
         /// <summary>The simulated pose, which the entity only learns in Publish.</summary>
         public Vector3 Position => position;
         public Quaternion Rotation => rotation;

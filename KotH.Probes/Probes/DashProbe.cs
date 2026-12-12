@@ -61,7 +61,7 @@ namespace KotH.Probes.Probes
                 LogError("[dash] Dash missing on the player");
                 return 3;
             }
-            Log($"[dash] {dash.SlamSpeed} m/s from {dash.MinHeight} m, radius {dash.Radius} m, {dash.MaxDashes} dash, " +
+            Log($"[dash] +{dash.SlamAcceleration} m/s² up to {dash.SlamSpeed} m/s from {dash.MinHeight} m, radius {dash.Radius} m, {dash.MaxDashes} dash, " +
                 $"one per {dash.PointsPerDash} points, {dash.KnockbackDistance} m / {dash.KnockbackHeight} m at 100 %");
 
             FromSingleJump();
@@ -77,6 +77,7 @@ namespace KotH.Probes.Probes
             KnockEnds();
             KnockedFirst();
             Rollback();
+            SpeedsUp();
 
             Log(failures == 0 ? "[dash] ALL CASES PASSED" : $"[dash] ERROR: {failures} cases failed");
             return failures == 0 ? 0 : 1;
@@ -114,7 +115,7 @@ namespace KotH.Probes.Probes
         }
 
         /// <summary>A sprint jump and a double jump (a jump alone peaks at 1.5 m), the press
-        /// once the feet are 1.55 m up: from the next tick straight down at the dash's speed,
+        /// once the feet are 1.55 m up: from the next tick straight down at its start speed,
         /// landing exactly below where the press tick left it.</summary>
         void FromJump()
         {
@@ -125,7 +126,7 @@ namespace KotH.Probes.Probes
                 world.Simulation.Tick();
             Tap(new MoveInput { Yaw = Ref.Angle(90f), Move = new Vector2(0f, 1f), Sprint = true, JumpPresses = 1, JumpHeld = true });
 
-            float pressedAt = -1f, highest = 0f;
+            float pressedAt = -1f, highest = 0f, fall = 0f;
             Vector3 below = default;
             for (int t = 0; t < 40 && pressedAt < 0f; t++)
             {
@@ -137,6 +138,7 @@ namespace KotH.Probes.Probes
                     pressedAt = dasher.Position.Y - floorY;
                     Tap(new MoveInput { Yaw = Ref.Angle(90f), Move = new Vector2(0f, 1f), CrouchPressed = true, JumpHeld = true });
                     below = dasher.Position;
+                    fall = MathF.Max(0f, -dasher.Velocity.Y);   // what the press tick's dash started from
                 }
                 else
                     Tap(new MoveInput { Yaw = Ref.Angle(90f), Move = new Vector2(0f, 1f), Sprint = true, JumpHeld = true });
@@ -144,7 +146,8 @@ namespace KotH.Probes.Probes
 
             world.Simulation.Tick();
             Vector3 v = dasher.Velocity;
-            bool falling = dasher.IsSlamming && v.X == 0f && v.Z == 0f && MathF.Abs(v.Y + dash.SlamSpeed) < 1e-4f;
+            bool falling = dasher.IsSlamming && v.X == 0f && v.Z == 0f &&
+                           MathF.Abs(-v.Y - MathF.Max(fall, MathF.Min(dash.SlamSpeed, fall + dash.SlamAcceleration * FixedDeltaTime))) < 1e-4f;
             int ticks = 1;
             for (; ticks < 40 && !dasher.SlamLanded; ticks++)
                 world.Simulation.Tick();
@@ -417,6 +420,31 @@ namespace KotH.Probes.Probes
             dasherInput.Input = input;
             world.Simulation.Tick();
             dasherInput.Input = new MoveInput { Yaw = input.Yaw, JumpHeld = input.JumpHeld };
+        }
+
+        /// <summary>Pressed 25 m up: each tick a tick's speed-up, 16 m/s more after 0.5 s (Luca), then
+        /// the top speed until the landing.</summary>
+        void SpeedsUp()
+        {
+            Place(DasherSpot, charged: true);
+            dash.ResetCounters();
+            Press(25f);
+            world.Simulation.Tick();
+            float first = -dasher.Velocity.Y;
+            for (int t = 0; t < 20; t++)
+                world.Simulation.Tick();
+            float later = -dasher.Velocity.Y, fastest = later;
+            int ticks = 21;
+            for (; ticks < 100 && !dasher.SlamLanded; ticks++)
+            {
+                fastest = MathF.Max(fastest, -dasher.Velocity.Y);
+                world.Simulation.Tick();
+            }
+            Check("speeds up", dash.SlamCount == 1 && dasher.SlamLanded && MathF.Abs(later - first - dash.SlamAcceleration * 0.5f) < 1e-3f &&
+                  MathF.Abs(fastest - dash.SlamSpeed) < 1e-4f,
+                  $"{first:F2} m/s, after 0.5 s {later:F2} m/s, at most {fastest:F2} m/s, landed after {ticks} ticks");
+            for (int t = 0; t < 40; t++)
+                world.Simulation.Tick();
         }
 
         // The dasher lifted by height (0: where it is), a tick to notice it is off the
