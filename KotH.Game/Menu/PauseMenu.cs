@@ -94,7 +94,7 @@ namespace KotH.Client.Menu
                 else
                     confirming = false;
             };
-            var parts = view.TakeParts();
+            (Avalonia.Controls.Control Board, Avalonia.Controls.Control Page, Avalonia.Controls.Control Confirm) parts = view.TakeParts();
             // In the middle of a screen 1080 high.
             board = new MenuOverlay(parts.Board, MenuOverlay.Corner.TopCenter, 0f, (1080f - 730f) / 2f) { Visible = false };
             page = new MenuOverlay(parts.Page, MenuOverlay.Corner.TopCenter, 0f, (1080f - 770f) / 2f) { Visible = false };

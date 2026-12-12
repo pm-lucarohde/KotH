@@ -219,7 +219,7 @@ sealed class KotHGame : Game
         {
             gpuEvents = new();
             Profiler.EnableAll();
-            var channel = Profiler.Subscribe();
+            System.Threading.Channels.ChannelReader<ProfilingEvent> channel = Profiler.Subscribe();
             _ = System.Threading.Tasks.Task.Run(async () =>
             {
                 await foreach (ProfilingEvent e in channel.ReadAllAsync())

@@ -1,7 +1,6 @@
 using Stride.Core;
 using Stride.Core.Mathematics;
 using Stride.Engine;
-using Stride.Engine.Design;
 
 namespace KotH.Shared.Match
 {

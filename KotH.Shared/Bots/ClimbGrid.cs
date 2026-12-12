@@ -548,7 +548,7 @@ namespace KotH.Shared.Bots
             var costs = new List<float>();
             var rungs = new List<int>();
             FindLadders(ladders);
-            var climbs = LadderClimbs();
+            Dictionary<int, List<(int Top, int Ladder, LinkKind Kind, float Cost)>> climbs = LadderClimbs();
             linkStart = new int[floorY.Length + 1];
             float reach = UMath.Max(JumpReach, gapMax);
             int steps = (int)(reach / 0.25f);

@@ -3,7 +3,6 @@ using Stride.BepuPhysics;
 using Stride.Core;
 using Stride.Core.Diagnostics;
 using Stride.Engine;
-using Stride.Engine.Design;
 
 namespace KotH.Shared.Combat
 {

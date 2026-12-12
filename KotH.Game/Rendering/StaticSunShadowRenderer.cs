@@ -8,7 +8,6 @@ using Stride.Rendering;
 using Stride.Rendering.Compositing;
 using Stride.Rendering.ComputeEffect;
 using Stride.Rendering.Lights;
-using Stride.Rendering.Voxels.VoxelGI;
 
 namespace KotH.Client.Rendering
 {

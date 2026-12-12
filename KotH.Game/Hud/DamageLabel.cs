@@ -76,9 +76,10 @@ namespace KotH.Client.Hud
 
         static readonly FontFamily LabelFont = new FontFamily(
             "avares://KotH.Game/Menu/Fonts#Accuratist, avares://KotH.Game/Menu/Fonts#Noto Sans Arabic, avares://KotH.Game/Menu/Fonts#Noto Sans Devanagari, avares://KotH.Game/Menu/Fonts#Noto Sans Thai, fonts:KotHCjk#Noto Sans CJK JP");
+        // Avalonia 12 moved the text mode from RenderOptions to TextOptions; same setting as before.
+        static readonly TextOptions SmoothGlyphs = new TextOptions { TextRenderingMode = TextRenderingMode.Antialias };
         static readonly RenderOptions SmoothText = new RenderOptions
         {
-            TextRenderingMode = TextRenderingMode.Antialias,
             EdgeMode = EdgeMode.Antialias,
             BitmapInterpolationMode = BitmapInterpolationMode.HighQuality,
         };
@@ -265,6 +266,7 @@ namespace KotH.Client.Hud
             using var rtb = new RenderTargetBitmap(new PixelSize(texW, texH), new Vector(96, 96));
             using (DrawingContext dc = rtb.CreateDrawingContext())
             using (dc.PushRenderOptions(SmoothText))
+            using (dc.PushTextOptions(SmoothGlyphs))
             {
                 double x = (texW - contentW) * 0.5;
                 if (nameLayout != null)

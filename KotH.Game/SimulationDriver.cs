@@ -6,7 +6,6 @@ using KotH.Shared.Bots;
 using KotH.Shared.Simulation;
 using Stride.Core;
 using Stride.Engine;
-using Stride.Games;
 
 namespace KotH.Client
 {

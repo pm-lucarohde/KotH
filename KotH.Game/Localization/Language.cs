@@ -1,4 +1,3 @@
-using System;
 
 namespace KotH.Client.Localization
 {

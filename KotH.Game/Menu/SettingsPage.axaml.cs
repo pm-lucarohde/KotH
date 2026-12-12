@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using Avalonia;
 using Avalonia.Controls;
 using KotH.Client.Gamepad;
 using KotH.Client.Localization;

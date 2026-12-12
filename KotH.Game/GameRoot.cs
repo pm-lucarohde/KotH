@@ -204,7 +204,7 @@ namespace KotH.Client
                 {
                     options.Map = builder.Library.AddFolder(options.MapFile).Id;
                 }
-                catch (Exception e) when (e is IOException || e is InvalidDataException || e is FormatException || e is UnauthorizedAccessException)
+                catch (Exception e) when (e is IOException or InvalidDataException or FormatException or UnauthorizedAccessException)
                 {
                     Log.Error($"Map package {options.MapFile}: {e.Message}");
                 }
@@ -839,8 +839,8 @@ namespace KotH.Client
             {
                 look.Build(package, GraphicsDevice);
             }
-            catch (Exception e) when (e is IOException || e is InvalidDataException || e is FormatException || e is System.Text.Json.JsonException
-                                      || e is KeyNotFoundException || e is InvalidOperationException || e is IndexOutOfRangeException)
+            catch (Exception e) when (e is IOException or InvalidDataException or FormatException or System.Text.Json.JsonException
+                                      or KeyNotFoundException or InvalidOperationException or IndexOutOfRangeException)
             {
                 Log.Error($"Map {package.Id}: {MapPackage.ModelFile} unreadable: {e.Message}");
                 return null;

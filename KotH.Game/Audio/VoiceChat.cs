@@ -224,7 +224,7 @@ namespace KotH.Client.Audio
                 int length = data[at];
                 if (length == 0 || at + 1 + length > data.Length)
                     return;
-                var frame = data.Slice(at + 1, length);
+                ReadOnlySpan<byte> frame = data.Slice(at + 1, length);
                 at += 1 + length;
                 ushort seq = (ushort)(first + i);
                 int ahead = (ushort)(seq - s.Next);

@@ -1,7 +1,6 @@
 using System;
 using Stride.Core;
 using Stride.Engine;
-using Stride.Engine.Design;
 
 namespace KotH.Shared.Bots
 {

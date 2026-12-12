@@ -7,7 +7,6 @@ using KotH.Shared.Simulation;
 using Stride.Core;
 using Stride.Core.Mathematics;
 using Stride.Engine;
-using Stride.Engine.Design;
 
 namespace KotH.Shared.Combat
 {

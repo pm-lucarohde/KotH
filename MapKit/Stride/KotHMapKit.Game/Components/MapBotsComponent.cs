@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using Stride.Core;
 using Stride.Engine;
-using Stride.Engine.Design;
 
 namespace KotH.MapKit
 {

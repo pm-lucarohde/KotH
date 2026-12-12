@@ -9,7 +9,6 @@ using Stride.Core.Mathematics;
 using Stride.Engine;
 using Stride.Graphics;
 using Stride.Rendering;
-using Stride.Rendering.Materials;
 
 namespace KotH.Client.Rendering
 {

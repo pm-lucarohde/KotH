@@ -2,7 +2,6 @@ using KotH.Probes.Harness;
 using KotH.Shared.Dummy;
 using KotH.Shared.Mathematics;
 using KotH.Shared.Player;
-using KotH.Shared.Simulation;
 using Stride.Core.Mathematics;
 
 namespace KotH.Probes.Probes

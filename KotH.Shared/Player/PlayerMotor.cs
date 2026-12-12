@@ -4,10 +4,8 @@ using KotH.Shared.Physics;
 using Stride.BepuPhysics;
 using Stride.BepuPhysics.Definitions.Colliders;
 using Stride.Core;
-using Stride.Core.Annotations;
 using Stride.Core.Mathematics;
 using Stride.Engine;
-using Stride.Engine.Design;
 
 namespace KotH.Shared.Player
 {

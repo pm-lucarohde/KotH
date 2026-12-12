@@ -70,7 +70,7 @@ namespace KotH.Client.CustomMaps
             {
                 shown = PanoramaSky.Build(device, File.ReadAllBytes(package.SkyPath));
             }
-            catch (Exception e) when (e is IOException || e is InvalidDataException || e is UnauthorizedAccessException)
+            catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException)
             {
                 Log.Error($"Map {package.Id}: sky {look.Texture} unreadable: {e.Message}");
                 return false;

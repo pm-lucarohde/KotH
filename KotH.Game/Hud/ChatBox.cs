@@ -7,7 +7,6 @@ using KotH.Client.Player;
 using KotH.Client.Settings;
 using Stride.Core;
 using Stride.Engine;
-using Stride.Input;
 using Stride.Core.Mathematics;
 
 namespace KotH.Client.Hud

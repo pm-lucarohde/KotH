@@ -1,4 +1,3 @@
-using System;
 using KotH.Shared.Mathematics;
 
 namespace KotH.Shared.Bots

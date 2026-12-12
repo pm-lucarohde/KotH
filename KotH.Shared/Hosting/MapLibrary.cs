@@ -82,7 +82,7 @@ namespace KotH.Shared.Hosting
                     cache[folder] = known = (stamp, MapPackage.Open(folder, item));
                 list.Add(known.package);
             }
-            catch (Exception e) when (e is IOException || e is InvalidDataException || e is FormatException || e is UnauthorizedAccessException)
+            catch (Exception e) when (e is IOException or InvalidDataException or FormatException or UnauthorizedAccessException)
             {
                 cache.Remove(folder);
                 Problems.Add($"{folder}: {e.Message}");

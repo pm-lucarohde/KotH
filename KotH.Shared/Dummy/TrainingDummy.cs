@@ -4,7 +4,6 @@ using KotH.Shared.Player;
 using KotH.Shared.Simulation;
 using Stride.Core;
 using Stride.Engine;
-using Stride.Engine.Design;
 
 namespace KotH.Shared.Dummy
 {

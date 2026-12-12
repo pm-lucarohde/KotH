@@ -156,7 +156,8 @@ namespace KotH.Client.Menu
                 view.Light(true);
             }
 
-            var parts = view.TakeParts();
+            (Avalonia.Controls.Control Column, Avalonia.Controls.Control Page, Avalonia.Controls.Control Customize,
+             Avalonia.Controls.Control Logo, Avalonia.Controls.Control Corner) parts = view.TakeParts();
             column = new MenuOverlay(parts.Column, MenuOverlay.Corner.TopLeft, 0f, 0f);
             page = new MenuOverlay(parts.Page, MenuOverlay.Corner.TopLeft, 586f, 146f) { Visible = false };
             customize = new MenuOverlay(parts.Customize, MenuOverlay.Corner.TopLeft, 586f, 146f) { Visible = false };

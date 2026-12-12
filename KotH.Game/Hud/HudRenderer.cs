@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.Globalization;
 using KotH.Client.Rendering;
-using Stride.Core;
 using Stride.Core.Mathematics;
 using Stride.Engine;
 using Stride.Graphics;

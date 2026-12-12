@@ -3,7 +3,6 @@ using Stride.Core;
 using Stride.Core.Mathematics;
 using Stride.Core.Serialization.Contents;
 using Stride.Engine;
-using Stride.Games;
 using Stride.Graphics;
 using Stride.Media;
 using Stride.Video;

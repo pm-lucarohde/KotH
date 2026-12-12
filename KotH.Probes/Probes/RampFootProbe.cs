@@ -3,7 +3,6 @@ using KotH.Probes.Harness;
 using KotH.Shared.Hosting;
 using KotH.Shared.Player;
 using Stride.Core.Mathematics;
-using Stride.Engine;
 
 namespace KotH.Probes.Probes
 {

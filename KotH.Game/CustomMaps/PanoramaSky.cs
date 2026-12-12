@@ -3,7 +3,6 @@ using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using Stride.Core.Mathematics;
 using Stride.Graphics;
-using Stride.Rendering;
 using Stride.Rendering.Skyboxes;
 using Stride.Shaders;
 using Half = System.Half;

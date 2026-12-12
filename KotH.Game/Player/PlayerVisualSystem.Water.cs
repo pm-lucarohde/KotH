@@ -1,5 +1,4 @@
 using System;
-using KotH.Client.Rendering;
 using KotH.Shared.Player;
 using Stride.Core;
 using Stride.Core.Mathematics;
