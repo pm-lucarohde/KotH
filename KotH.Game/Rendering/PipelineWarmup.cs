@@ -22,12 +22,24 @@ namespace KotH.Client.Rendering
     /// again from this build's bytecode, so the round's own ones hit the driver's cache. KOTH_PIPELINEWARM=0 leaves it out.</summary>
     public static class PipelineWarmup
     {
-        static readonly byte[] Magic = "KOTHPW1\n"u8.ToArray();
+        static readonly byte[] Magic = "KOTHPW2\n"u8.ToArray(), MagicBefore = "KOTHPW1\n"u8.ToArray();
         const int Most = 4096;
+        // A record no run used in this many starts goes (a pipeline of an earlier build, else replayed forever);
+        // 10, not fewer, so a map played now and then keeps its pipelines.
+        const int MostIdle = 10;
+
+        sealed class Entry
+        {
+            public byte[] Record;
+            public string Key;
+            public int Idle;   // starts in a row without a use, as read from the file
+        }
 
         static readonly Dictionary<EffectBytecode, EffectCompileRequest> requests = new(ReferenceEqualityComparer.Instance);
-        static readonly List<byte[]> records = new();
-        static readonly HashSet<string> known = new();
+        static readonly List<Entry> records = new();
+        static readonly Dictionary<string, Entry> known = new();
+        static readonly HashSet<string> used = new();   // this run's pipelines (the warmup's own are not cached)
+        static bool written;
         static GraphicsDevice device;
         static string path;
 
@@ -85,22 +97,22 @@ namespace KotH.Client.Rendering
             Load();
             if (records.Count == 0)
                 return;
-            byte[][] todo = records.ToArray();
+            Entry[] todo = records.ToArray();
             worker = new Thread(() => Warm(effects, todo)) { IsBackground = true, Name = "Pipeline warmup", Priority = ThreadPriority.BelowNormal };
             worker.Start();
         }
 
-        static void Warm(EffectSystem effects, byte[][] todo)
+        static void Warm(EffectSystem effects, Entry[] todo)
         {
             long at = StartLog.Now;
             int made = 0, gone = 0;
-            foreach (byte[] record in todo)
+            foreach (Entry entry in todo)
             {
                 if (stopping)
                     break;
                 try
                 {
-                    if (Replay(effects, record))
+                    if (Replay(effects, entry.Record))
                         made++;
                 }
                 catch (Exception)
@@ -108,8 +120,8 @@ namespace KotH.Client.Rendering
                     // An effect or state this build no longer has: dropped at the next save.
                     gone++;
                     lock (records)
-                        if (records.Remove(record))
-                            known.Remove(Key(record));
+                        if (records.Remove(entry))
+                            known.Remove(entry.Key);
                 }
             }
             StartLog.Took($"pipelines warmed, {made} of {todo.Length}{(gone > 0 ? $", {gone} gone" : "")}", at);
@@ -175,9 +187,8 @@ namespace KotH.Client.Rendering
                 lock (cached)
                     foreach (PipelineState state in ((IDictionary)cached).Values)
                         states.Add(state);
-                bool added = false;
+                bool changed = !written;
                 var live = new List<(byte[] Record, string Key)>();
-                var liveKeys = new HashSet<string>();
                 foreach (PipelineState state in states)
                 {
                     PipelineStateDescription d = Description(state);
@@ -188,17 +199,20 @@ namespace KotH.Client.Rendering
                     byte[] record = Record(request, d);
                     string key = Key(record);
                     live.Add((record, key));
-                    liveKeys.Add(key);
                 }
                 lock (records)
+                {
                     foreach ((byte[] record, string key) in live)
-                        if (!known.Contains(key) && MakeRoom(liveKeys))
+                        changed |= used.Add(key);
+                    foreach ((byte[] record, string key) in live)
+                        if (!known.ContainsKey(key) && MakeRoom())
                         {
-                            known.Add(key);
-                            records.Add(record);
-                            added = true;
+                            var entry = new Entry { Record = record, Key = key };
+                            known.Add(key, entry);
+                            records.Add(entry);
                         }
-                if (added)
+                }
+                if (changed)
                     Write();
             }
             catch (Exception e)
@@ -266,20 +280,17 @@ namespace KotH.Client.Rendering
                                Unsafe.SizeOf<DepthStencilStateDescription>(), Unsafe.SizeOf<RenderOutputDescription>()];
 
         // Full: the oldest record no pipeline of this run uses goes, so a new build's pipelines are still kept.
-        static bool MakeRoom(HashSet<string> live)
+        static bool MakeRoom()
         {
             if (records.Count < Most)
                 return true;
             for (int i = 0; i < records.Count; i++)
-            {
-                string key = Key(records[i]);
-                if (!live.Contains(key))
+                if (!used.Contains(records[i].Key))
                 {
-                    known.Remove(key);
+                    known.Remove(records[i].Key);
                     records.RemoveAt(i);
                     return true;
                 }
-            }
             return false;
         }
 
@@ -292,16 +303,21 @@ namespace KotH.Client.Rendering
                 var reader = new BinaryReader(File.OpenRead(path));
                 using (reader)
                 {
-                    if (!reader.ReadBytes(Magic.Length).AsSpan().SequenceEqual(Magic))
+                    // The file before idle counts reads as all used just now.
+                    ReadOnlySpan<byte> magic = reader.ReadBytes(Magic.Length);
+                    bool before = magic.SequenceEqual(MagicBefore);
+                    if (!before && !magic.SequenceEqual(Magic))
                         return;
                     foreach (int size in Sizes)
                         if (reader.ReadInt32() != size)
                             return;
                     for (int n = reader.ReadInt32(); n > 0; n--)
                     {
-                        byte[] record = reader.ReadBytes(reader.ReadInt32());
-                        if (known.Add(Key(record)))
-                            records.Add(record);
+                        int idle = before ? 0 : reader.ReadInt32();
+                        var entry = new Entry { Record = reader.ReadBytes(reader.ReadInt32()), Idle = idle };
+                        entry.Key = Key(entry.Record);
+                        if (known.TryAdd(entry.Key, entry))
+                            records.Add(entry);
                     }
                 }
             }
@@ -324,15 +340,24 @@ namespace KotH.Client.Rendering
                     writer.Write(size);
                 lock (records)
                 {
-                    writer.Write(records.Count);
-                    foreach (byte[] record in records)
-                    {
-                        writer.Write(record.Length);
-                        writer.Write(record);
-                    }
+                    // Idle counts from the file's, so saving twice in one run does not count twice.
+                    int kept = 0;
+                    foreach (Entry entry in records)
+                        kept += Idle(entry) <= MostIdle ? 1 : 0;
+                    writer.Write(kept);
+                    foreach (Entry entry in records)
+                        if (Idle(entry) <= MostIdle)
+                        {
+                            writer.Write(Idle(entry));
+                            writer.Write(entry.Record.Length);
+                            writer.Write(entry.Record);
+                        }
                 }
             }
             File.Move(temporary, path, overwrite: true);
+            written = true;
         }
+
+        static int Idle(Entry entry) => used.Contains(entry.Key) ? 0 : entry.Idle + 1;
     }
 }
