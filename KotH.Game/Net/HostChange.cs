@@ -39,6 +39,7 @@ namespace KotH.Client.Net
             var host = new HostSession(transport, now)
             {
                 Invited = peer => Steam?.Invited(peer) ?? false,
+                Identity = peer => Steam?.SteamIdOf(peer) ?? (transport as LiteNetTransport)?.IdentityOf(peer) ?? 0,
                 Claims = Claims,
             };
             host.Began += Founded;

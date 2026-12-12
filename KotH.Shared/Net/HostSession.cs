@@ -155,11 +155,17 @@ namespace KotH.Shared.Net
         /// returning players (Claims) and friends this host invites get in.</summary>
         public bool Closed { get; set; }
 
-        // Wrong proofs per peer (a Steam id stays one peer) and their times in the last minute: past
-        // either limit no new challenge goes out, so nobody can guess the password online for long.
-        readonly Dictionary<int, int> wrongProofs = new Dictionary<int, int>();
+        /// <summary>Who is behind a peer (Steam id, IP address), 0 if unknown; wrong passwords count per identity,
+        /// so reconnecting does not reset them. Unset or 0: per peer.</summary>
+        public Func<int, ulong> Identity { get; set; }
+
+        // Wrong proofs per identity (forgotten 10 minutes after the last) and everyone's in the last minute: past
+        // either limit no new challenge goes out. The minute limit also bounds the entries (≤ 200 live ones).
+        readonly Dictionary<ulong, (int Count, double Last)> wrongProofs = new Dictionary<ulong, (int Count, double Last)>();
         readonly Queue<double> recentWrong = new Queue<double>();
+        readonly List<ulong> forgotten = new List<ulong>();
         const int WrongPerPeer = 5, WrongPerMinute = 20;
+        const double ForgetWrongMs = 10 * 60000.0;
 
         // The nonce each asking peer got with the map, for its Hello's proof.
         readonly Dictionary<int, byte[]> nonces = new Dictionary<int, byte[]>();
@@ -520,7 +526,6 @@ namespace KotH.Shared.Net
                     if (clients.TryGetValue(e.Peer, out Client gone))
                         Leave(gone);
                     nonces.Remove(e.Peer);
-                    wrongProofs.Remove(e.Peer);
                     asked.Remove(e.Peer);
                     ForgetHashes(e.Peer);
                     break;
@@ -647,7 +652,9 @@ namespace KotH.Shared.Net
                 return false;
             if (Password.Check(nonce, proof))
                 return proven = true;
-            wrongProofs[peer] = wrongProofs.GetValueOrDefault(peer) + 1;
+            ulong who = Who(peer);
+            int count = wrongProofs.TryGetValue(who, out (int Count, double Last) was) && now - was.Last < ForgetWrongMs ? was.Count : 0;
+            wrongProofs[who] = (count + 1, now);
             recentWrong.Enqueue(now);
             return false;
         }
@@ -680,12 +687,25 @@ namespace KotH.Shared.Net
         /// <summary>The least recent round trip to a peer in milliseconds, NaN when unknown.</summary>
         public double RttOf(int peer) => clients.TryGetValue(peer, out Client c) && c.RttSamples.Count > 0 ? c.Rtt : double.NaN;
 
-        // Too many wrong proofs from this peer, or from everyone in the last minute.
+        // Too many wrong proofs from this identity in the last 10 minutes, or from everyone in the last minute.
         bool Guessing(int peer)
         {
             while (recentWrong.Count > 0 && now - recentWrong.Peek() > 60000.0)
                 recentWrong.Dequeue();
-            return recentWrong.Count >= WrongPerMinute || wrongProofs.GetValueOrDefault(peer) >= WrongPerPeer;
+            forgotten.Clear();
+            foreach (KeyValuePair<ulong, (int Count, double Last)> w in wrongProofs)
+                if (now - w.Value.Last >= ForgetWrongMs)
+                    forgotten.Add(w.Key);
+            foreach (ulong key in forgotten)
+                wrongProofs.Remove(key);
+            return recentWrong.Count >= WrongPerMinute || wrongProofs.TryGetValue(Who(peer), out (int Count, double Last) w2) && w2.Count >= WrongPerPeer;
+        }
+
+        // The peer's identity, or the peer itself (top bit set, apart from any Steam id or address) when unknown.
+        ulong Who(int peer)
+        {
+            ulong id = Identity?.Invoke(peer) ?? 0;
+            return id != 0 ? id : 1UL << 63 | (uint)peer;
         }
 
         void Hello(int peer, ref Reader r)

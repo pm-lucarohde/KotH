@@ -128,6 +128,20 @@ namespace KotH.Shared.Net
 
         int IdOf(LiteNetPeer peer) => hosting ? peer.Id + 1 : 0;
 
+        /// <summary>Who is behind a peer for the host's password limits, 0 if unknown: its IPv4 address, or the /64
+        /// prefix of an IPv6 one (one line holds a whole /64), so a reconnect does not reset its wrong guesses.</summary>
+        public ulong IdentityOf(int peer)
+        {
+            if (!peers.TryGetValue(peer, out LiteNetPeer p))
+                return 0;
+            System.Net.IPAddress address = p.Address.IsIPv4MappedToIPv6 ? p.Address.MapToIPv4() : p.Address;
+            Span<byte> bytes = stackalloc byte[16];
+            if (!address.TryWriteBytes(bytes, out int length))
+                return 0;
+            return length == 4 ? 1UL << 32 | System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(bytes)
+                               : System.Buffers.Binary.BinaryPrimitives.ReadUInt64BigEndian(bytes) | 1;
+        }
+
         int FromAddress(System.Net.IPAddress address)
         {
             int n = 0;

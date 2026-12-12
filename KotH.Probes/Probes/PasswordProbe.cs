@@ -6,10 +6,10 @@ using KotH.Shared.Net;
 
 namespace KotH.Probes.Probes
 {
-    /// <summary>A private round's door: peers ask for the map, get salt and nonce, and say hello with the
-    /// HMAC of the nonce under the password's key. The right password is welcomed, a wrong one and none
-    /// are rejected (Password), an invited friend gets in without one, a proof replayed on another
-    /// connection fails, and an open round still takes a hello without any proof.</summary>
+    /// <summary>A private round's door: peers ask for the map, get salt and nonce, and hello with the nonce's
+    /// HMAC under the password's key. Right password welcomed, wrong or none rejected, an invited friend needs
+    /// none, a replayed proof fails, five wrong guesses shut out their address on new connections too (not
+    /// others), and an open round takes a hello without any proof.</summary>
     public sealed class PasswordProbe : Probe
     {
         protected override string Tag => "password";
@@ -30,6 +30,12 @@ namespace KotH.Probes.Probes
             Check(Knock(null, invited: false, out _) == MsgType.Reject, "no password is rejected");
             Check(Knock(null, invited: true, out _) == MsgType.Welcome, "an invited friend needs none");
             Check(Replay() == MsgType.Reject, "a proof recorded on one connection fails on another");
+            host.Identity = peer => 77;   // every new connection from one address
+            for (int i = 0; i < 5; i++)
+                Knock("summit mushroom", invited: false, out _);
+            Check(Knock(Secret, invited: false, out bool asked) == MsgType.Reject && !asked, "five wrong guesses shut out the address on a new connection");
+            host.Identity = peer => 78;
+            Check(Knock(Secret, invited: false, out _) == MsgType.Welcome, "another address still gets in");
             Stop();
 
             Start(null);
