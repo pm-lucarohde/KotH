@@ -6,5 +6,7 @@
     <Nullable>disable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
     <NuGetAuditMode>direct</NuGetAuditMode>
+    <!-- Not KotH's central package versions (Directory.Packages.props above it in the repo): versions in its csproj. -->
+    <ImportDirectoryPackagesProps>false</ImportDirectoryPackagesProps>
   </PropertyGroup>
 </Project>

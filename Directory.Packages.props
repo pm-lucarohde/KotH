@@ -1,0 +1,31 @@
+<Project>
+  <!-- Every package version of the KotH projects in one place (central package management); the projects name
+       packages only. Stride reads Stride's version from here too. The map kit stands alone and keeps its own. -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Stride 4.4.3, and the versions of its own dependencies KotH uses directly (DLSS, Wayland, gamepads). -->
+    <PackageVersion Include="Stride.Engine" Version="4.4.3" />
+    <PackageVersion Include="Stride.BepuPhysics" Version="4.4.3" />
+    <PackageVersion Include="Stride.UI" Version="4.4.3" />
+    <PackageVersion Include="Stride.Particles" Version="4.4.3" />
+    <PackageVersion Include="Stride.Video" Version="4.4.3" />
+    <PackageVersion Include="Stride.AssetCompiler" Version="4.4.3" />
+    <PackageVersion Include="Stride.Assets" Version="4.4.3" />
+    <PackageVersion Include="Vortice.Vulkan" Version="3.0.3" />
+    <PackageVersion Include="Silk.NET.Core" Version="2.23.0" />
+    <PackageVersion Include="Silk.NET.SDL" Version="2.23.0" />
+    <!-- Menu and HUD. -->
+    <PackageVersion Include="Avalonia" Version="12.1.1" />
+    <PackageVersion Include="Avalonia.Skia" Version="12.1.1" />
+    <PackageVersion Include="Avalonia.Headless" Version="12.1.1" />
+    <PackageVersion Include="Avalonia.Themes.Fluent" Version="12.1.1" />
+    <PackageVersion Include="Avalonia.BuildServices" Version="11.3.2" />
+    <!-- Network, voice, analyzers, map tools (also Tools/*.cs scripts: #:package without a version). -->
+    <PackageVersion Include="LiteNetLib" Version="2.1.4" />
+    <PackageVersion Include="Concentus" Version="2.2.2" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="3.3.4" />
+    <PackageVersion Include="Prowl.Unwrapper" Version="3.7.2" />
+  </ItemGroup>
+</Project>

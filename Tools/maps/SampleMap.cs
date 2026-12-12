@@ -1,5 +1,5 @@
 #:project ../../KotH.MapFormat/KotH.MapFormat.csproj
-#:package Prowl.Unwrapper@3.7.2
+#:package Prowl.Unwrapper
 #:include ../../KotH.MapFormat/Unwrap/LightmapUnwrap.cs
 #:include ../Common/Png.cs
 // The sample custom map, as a kit would export it: a 48 m meadow with a stepped tower (zone on

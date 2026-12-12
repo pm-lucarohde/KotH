@@ -1,10 +1,10 @@
-#:package Stride.Assets@4.4.3
+#:package Stride.Assets
 #:property TargetFramework=net11.0
 #:property ImplicitUsings=enable
 #:property PublishAot=false
 // Directly: the patched Stride.Graphics (Directory.Build.targets) is the Vulkan one, but Stride drops
 // Vortice.Vulkan here, and serializer setup needs it before the resolver below runs.
-#:package Vortice.Vulkan@3.0.3
+#:package Vortice.Vulkan
 // Turns EffectRecorder's recordings (KOTH_EFFECTLOG) into Stride's effect log asset, built
 // into the bundle; loads the game's assemblies from Bin/Linux/Release/linux-x64 so shader keys
 // resolve, writes sorted.

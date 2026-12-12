@@ -10,27 +10,27 @@
     <NoWarn>$(NoWarn);AVA3001</NoWarn>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Concentus" Version="2.2.2" />
-    <PackageReference Include="Stride.Engine" Version="4.4.3" />
-    <PackageReference Include="Stride.BepuPhysics" Version="4.4.3" />
-    <PackageReference Include="Stride.UI" Version="4.4.3" />
-    <PackageReference Include="Stride.Particles" Version="4.4.3" />
+    <PackageReference Include="Concentus" />
+    <PackageReference Include="Stride.Engine" />
+    <PackageReference Include="Stride.BepuPhysics" />
+    <PackageReference Include="Stride.UI" />
+    <PackageReference Include="Stride.Particles" />
     <!-- The studio intro (Rendering/StudioIntro.cs): FFmpeg decoder with its own LGPL libraries (ThirdParty/FFmpeg). -->
-    <PackageReference Include="Stride.Video" Version="4.4.3" />
-    <PackageReference Include="Stride.AssetCompiler" Version="4.4.3" IncludeAssets="build;buildTransitive" />
+    <PackageReference Include="Stride.Video" />
+    <PackageReference Include="Stride.AssetCompiler" IncludeAssets="build;buildTransitive" />
     <!-- Stride's own Vulkan binding, for DLSS (Rendering/Dlss); the version Stride 4.4.3 uses. -->
-    <PackageReference Include="Vortice.Vulkan" Version="3.0.3" />
+    <PackageReference Include="Vortice.Vulkan" />
     <!-- Stride's SDL loader, pointed at the system SDL on Wayland (Rendering/Wayland.cs); Stride 4.4.3's version. -->
-    <PackageReference Include="Silk.NET.Core" Version="2.23.0" />
+    <PackageReference Include="Silk.NET.Core" />
     <!-- SDL's GameController API for gamepads (Gamepad/Pad.cs); Stride 4.4.3's version, already in the build. -->
-    <PackageReference Include="Silk.NET.SDL" Version="2.23.0" />
+    <PackageReference Include="Silk.NET.SDL" />
     <!-- The main menu: Avalonia rendered headless by Skia (Menu/MenuOverlay.cs). -->
-    <PackageReference Include="Avalonia" Version="12.1.1" />
-    <PackageReference Include="Avalonia.Skia" Version="12.1.1" />
-    <PackageReference Include="Avalonia.Headless" Version="12.1.1" />
-    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.1" />
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Skia" />
+    <PackageReference Include="Avalonia.Headless" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
     <!-- Avalonia's build sends usage statistics home; not from this build. -->
-    <PackageReference Include="Avalonia.BuildServices" Version="11.3.2" ExcludeAssets="all" PrivateAssets="all" />
+    <PackageReference Include="Avalonia.BuildServices" ExcludeAssets="all" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
     <!-- The main menu's painted pictures (Tools/menu/MenuArt.cs) and fonts (Accuratist + Noto Sans fallbacks). -->

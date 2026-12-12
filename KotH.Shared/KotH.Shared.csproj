@@ -5,13 +5,13 @@
     <WarningsAsErrors>$(WarningsAsErrors);RS0030</WarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Stride.Engine" Version="4.4.3" />
-    <PackageReference Include="Stride.BepuPhysics" Version="4.4.3" />
-    <PackageReference Include="LiteNetLib" Version="2.1.4" />
-    <PackageReference Include="Stride.AssetCompiler" Version="4.4.3" IncludeAssets="build;buildTransitive" />
+    <PackageReference Include="Stride.Engine" />
+    <PackageReference Include="Stride.BepuPhysics" />
+    <PackageReference Include="LiteNetLib" />
+    <PackageReference Include="Stride.AssetCompiler" IncludeAssets="build;buildTransitive" />
     <!-- Math.Sin & co. call the C runtime, which differs between Linux and
          Windows: the simulation uses DetMath, BannedSymbols.txt keeps it so. -->
-    <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="3.3.4" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" PrivateAssets="all" />
     <AdditionalFiles Include="BannedSymbols.txt" />
   </ItemGroup>
   <ItemGroup>

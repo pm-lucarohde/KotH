@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "dependencies": {
     "net11.0": {
       "LiteNetLib": {
@@ -504,15 +504,6 @@
           "Ultz.Native.Assimp": "6.0.2"
         }
       },
-      "Silk.NET.Core": {
-        "type": "Transitive",
-        "resolved": "2.23.0",
-        "contentHash": "D7AT/nnwlB+4RZ84XY8QNGBZMJI5z9l4CSSETIJ1wCfRJzRt/341y3MRZ4HbnFz4r/IGaWOEZr86iE+0/65yyQ==",
-        "dependencies": {
-          "Microsoft.DotNet.PlatformAbstractions": "3.1.6",
-          "Microsoft.Extensions.DependencyModel": "9.0.9"
-        }
-      },
       "Silk.NET.Direct3D.Compilers": {
         "type": "Transitive",
         "resolved": "2.23.0",
@@ -571,16 +562,6 @@
           "Silk.NET.OpenXR": "2.23.0"
         }
       },
-      "Silk.NET.SDL": {
-        "type": "Transitive",
-        "resolved": "2.23.0",
-        "contentHash": "M9HAplL9/BUAP1IWlxPq+5xWDgXcMqQNXiqFi9elbUBQPaS8TW35lMsB95/lPT5uIi+Y83OpEozJlgkp2goKjg==",
-        "dependencies": {
-          "Silk.NET.Core": "2.23.0",
-          "Silk.NET.Maths": "2.23.0",
-          "Ultz.Native.SDL": "2.32.10"
-        }
-      },
       "Silk.NET.SPIRV": {
         "type": "Transitive",
         "resolved": "2.23.0",
@@ -615,31 +596,6 @@
         "contentHash": "Yu9dirPq8l3oaat0+OQ7K0nUf5MmYltpia5UGqsApTG4zTPvBC1cxbNnC3NERij26dUST0A3Ef1QdHSn5ArbWQ==",
         "dependencies": {
           "BouncyCastle.Cryptography": "2.7.0"
-        }
-      },
-      "Stride.Assets": {
-        "type": "Transitive",
-        "resolved": "4.4.3",
-        "contentHash": "s0h8saHze8We4JL4nvNzrZRcY8N9gGIk1foqVWfSJSqRIuv/Yyim+O6kqADRc9XnxnlP3U0dhrxJ8Lm8rW1bMQ==",
-        "dependencies": {
-          "FFmpeg.AutoGen": "7.1.1",
-          "Microsoft.CodeAnalysis.CSharp.Workspaces": "5.3.0",
-          "Microsoft.CodeAnalysis.Workspaces.MSBuild": "5.3.0",
-          "Microsoft.TemplateEngine.Abstractions": "10.0.100",
-          "Microsoft.TemplateEngine.Edge": "10.0.100",
-          "Microsoft.TemplateEngine.IDE": "10.0.100",
-          "SSH.NET": "2026.0.0",
-          "SixLabors.ImageSharp": "3.1.12",
-          "Stride.BepuPhysics": "4.4.3",
-          "Stride.Core.Assets": "4.4.3",
-          "Stride.Core.Assets.Quantum": "4.4.3",
-          "Stride.Engine": "4.4.3",
-          "Stride.Foundation": "4.4.3",
-          "Stride.Navigation": "4.4.3",
-          "Stride.Physics": "4.4.3",
-          "Stride.TextureConverter": "4.4.3",
-          "Stride.UI": "4.4.3",
-          "Stride.Video": "4.4.3"
         }
       },
       "Stride.Assets.Models": {
@@ -892,14 +848,6 @@
           "Stride.Physics": "4.4.3"
         }
       },
-      "Stride.Particles": {
-        "type": "Transitive",
-        "resolved": "4.4.3",
-        "contentHash": "v8WQZAQ3L6tIryhc3AKcvqFYXEl4J2Cho1w/bEjrcjZlIvyUXZ8SZEmc34X29HtlWNd2syaWG55ElxTc9yJa+g==",
-        "dependencies": {
-          "Stride.Engine": "4.4.3"
-        }
-      },
       "Stride.Physics": {
         "type": "Transitive",
         "resolved": "4.4.3",
@@ -993,25 +941,6 @@
         "dependencies": {
           "SixLabors.ImageSharp": "3.1.12",
           "Stride.Graphics": "4.4.3"
-        }
-      },
-      "Stride.UI": {
-        "type": "Transitive",
-        "resolved": "4.4.3",
-        "contentHash": "/S+Fm8KVJxVvrODF+vA6TuL8J9bJRqJA8lP/zbvHgsxsHq1yJ5HF2fd5Rf/WX1HkGXWWvntnrlXcho1rdEHboQ==",
-        "dependencies": {
-          "Stride.Engine": "4.4.3"
-        }
-      },
-      "Stride.Video": {
-        "type": "Transitive",
-        "resolved": "4.4.3",
-        "contentHash": "z3JPOoOl/x5Y7YKluLfPyB63dBMTOlky27gYVgBFoMsa67XwFkkVLgiT2krweNPn7Bbz331AshTHgShX/1FDSQ==",
-        "dependencies": {
-          "FFmpeg.AutoGen": "7.1.1",
-          "Silk.NET.Direct3D11": "2.23.0",
-          "Silk.NET.Direct3D12": "2.23.0",
-          "Stride.Engine": "4.4.3"
         }
       },
       "Stride.VirtualReality": {
@@ -1121,11 +1050,6 @@
         "resolved": "2.32.10",
         "contentHash": "XSm79DEYh48nrkof1QbBvC5XclBZnpcaTbjbSpMBUAT2qoZ8DwftI3+YEKkmLO3pYpSuPg9yhdPt2jbxyxQdHQ=="
       },
-      "Vortice.Vulkan": {
-        "type": "Transitive",
-        "resolved": "3.0.3",
-        "contentHash": "HbCuRRBSYLmgxTZTi+LMTANlXVHDJoooNAmbVkh9gfZl6sWO43RbBfDpL4lGzZYtDycBTUJQl5A5k1q78Cgddg=="
-      },
       "WinPixEventRuntime": {
         "type": "Transitive",
         "resolved": "1.0.240308001",
@@ -1133,6 +1057,89 @@
       },
       "koth.mapformat": {
         "type": "Project"
+      },
+      "Silk.NET.Core": {
+        "type": "CentralTransitive",
+        "requested": "[2.23.0, )",
+        "resolved": "2.23.0",
+        "contentHash": "D7AT/nnwlB+4RZ84XY8QNGBZMJI5z9l4CSSETIJ1wCfRJzRt/341y3MRZ4HbnFz4r/IGaWOEZr86iE+0/65yyQ==",
+        "dependencies": {
+          "Microsoft.DotNet.PlatformAbstractions": "3.1.6",
+          "Microsoft.Extensions.DependencyModel": "9.0.9"
+        }
+      },
+      "Silk.NET.SDL": {
+        "type": "CentralTransitive",
+        "requested": "[2.23.0, )",
+        "resolved": "2.23.0",
+        "contentHash": "M9HAplL9/BUAP1IWlxPq+5xWDgXcMqQNXiqFi9elbUBQPaS8TW35lMsB95/lPT5uIi+Y83OpEozJlgkp2goKjg==",
+        "dependencies": {
+          "Silk.NET.Core": "2.23.0",
+          "Silk.NET.Maths": "2.23.0",
+          "Ultz.Native.SDL": "2.32.10"
+        }
+      },
+      "Stride.Assets": {
+        "type": "CentralTransitive",
+        "requested": "[4.4.3, )",
+        "resolved": "4.4.3",
+        "contentHash": "s0h8saHze8We4JL4nvNzrZRcY8N9gGIk1foqVWfSJSqRIuv/Yyim+O6kqADRc9XnxnlP3U0dhrxJ8Lm8rW1bMQ==",
+        "dependencies": {
+          "FFmpeg.AutoGen": "7.1.1",
+          "Microsoft.CodeAnalysis.CSharp.Workspaces": "5.3.0",
+          "Microsoft.CodeAnalysis.Workspaces.MSBuild": "5.3.0",
+          "Microsoft.TemplateEngine.Abstractions": "10.0.100",
+          "Microsoft.TemplateEngine.Edge": "10.0.100",
+          "Microsoft.TemplateEngine.IDE": "10.0.100",
+          "SSH.NET": "2026.0.0",
+          "SixLabors.ImageSharp": "3.1.12",
+          "Stride.BepuPhysics": "4.4.3",
+          "Stride.Core.Assets": "4.4.3",
+          "Stride.Core.Assets.Quantum": "4.4.3",
+          "Stride.Engine": "4.4.3",
+          "Stride.Foundation": "4.4.3",
+          "Stride.Navigation": "4.4.3",
+          "Stride.Physics": "4.4.3",
+          "Stride.TextureConverter": "4.4.3",
+          "Stride.UI": "4.4.3",
+          "Stride.Video": "4.4.3"
+        }
+      },
+      "Stride.Particles": {
+        "type": "CentralTransitive",
+        "requested": "[4.4.3, )",
+        "resolved": "4.4.3",
+        "contentHash": "v8WQZAQ3L6tIryhc3AKcvqFYXEl4J2Cho1w/bEjrcjZlIvyUXZ8SZEmc34X29HtlWNd2syaWG55ElxTc9yJa+g==",
+        "dependencies": {
+          "Stride.Engine": "4.4.3"
+        }
+      },
+      "Stride.UI": {
+        "type": "CentralTransitive",
+        "requested": "[4.4.3, )",
+        "resolved": "4.4.3",
+        "contentHash": "/S+Fm8KVJxVvrODF+vA6TuL8J9bJRqJA8lP/zbvHgsxsHq1yJ5HF2fd5Rf/WX1HkGXWWvntnrlXcho1rdEHboQ==",
+        "dependencies": {
+          "Stride.Engine": "4.4.3"
+        }
+      },
+      "Stride.Video": {
+        "type": "CentralTransitive",
+        "requested": "[4.4.3, )",
+        "resolved": "4.4.3",
+        "contentHash": "z3JPOoOl/x5Y7YKluLfPyB63dBMTOlky27gYVgBFoMsa67XwFkkVLgiT2krweNPn7Bbz331AshTHgShX/1FDSQ==",
+        "dependencies": {
+          "FFmpeg.AutoGen": "7.1.1",
+          "Silk.NET.Direct3D11": "2.23.0",
+          "Silk.NET.Direct3D12": "2.23.0",
+          "Stride.Engine": "4.4.3"
+        }
+      },
+      "Vortice.Vulkan": {
+        "type": "CentralTransitive",
+        "requested": "[3.0.3, )",
+        "resolved": "3.0.3",
+        "contentHash": "HbCuRRBSYLmgxTZTi+LMTANlXVHDJoooNAmbVkh9gfZl6sWO43RbBfDpL4lGzZYtDycBTUJQl5A5k1q78Cgddg=="
       }
     },
     "net11.0/linux-x64": {
@@ -1155,31 +1162,6 @@
         "resolved": "2.23.0",
         "contentHash": "pY4LmIE8nYXkfCgExxksYlnYZZ4D3/AW13XNcpyp0jJDTkCpDsXL0nLOX7CM7tPS6xvkiERRd+Do2zegbl7Xtw=="
       },
-      "Stride.Assets": {
-        "type": "Transitive",
-        "resolved": "4.4.3",
-        "contentHash": "s0h8saHze8We4JL4nvNzrZRcY8N9gGIk1foqVWfSJSqRIuv/Yyim+O6kqADRc9XnxnlP3U0dhrxJ8Lm8rW1bMQ==",
-        "dependencies": {
-          "FFmpeg.AutoGen": "7.1.1",
-          "Microsoft.CodeAnalysis.CSharp.Workspaces": "5.3.0",
-          "Microsoft.CodeAnalysis.Workspaces.MSBuild": "5.3.0",
-          "Microsoft.TemplateEngine.Abstractions": "10.0.100",
-          "Microsoft.TemplateEngine.Edge": "10.0.100",
-          "Microsoft.TemplateEngine.IDE": "10.0.100",
-          "SSH.NET": "2026.0.0",
-          "SixLabors.ImageSharp": "3.1.12",
-          "Stride.BepuPhysics": "4.4.3",
-          "Stride.Core.Assets": "4.4.3",
-          "Stride.Core.Assets.Quantum": "4.4.3",
-          "Stride.Engine": "4.4.3",
-          "Stride.Foundation": "4.4.3",
-          "Stride.Navigation": "4.4.3",
-          "Stride.Physics": "4.4.3",
-          "Stride.TextureConverter": "4.4.3",
-          "Stride.UI": "4.4.3",
-          "Stride.Video": "4.4.3"
-        }
-      },
       "Stride.Audio": {
         "type": "Transitive",
         "resolved": "4.4.3",
@@ -1262,17 +1244,6 @@
           "Stride.Graphics": "4.4.3"
         }
       },
-      "Stride.Video": {
-        "type": "Transitive",
-        "resolved": "4.4.3",
-        "contentHash": "z3JPOoOl/x5Y7YKluLfPyB63dBMTOlky27gYVgBFoMsa67XwFkkVLgiT2krweNPn7Bbz331AshTHgShX/1FDSQ==",
-        "dependencies": {
-          "FFmpeg.AutoGen": "7.1.1",
-          "Silk.NET.Direct3D11": "2.23.0",
-          "Silk.NET.Direct3D12": "2.23.0",
-          "Stride.Engine": "4.4.3"
-        }
-      },
       "Stride.VirtualReality": {
         "type": "Transitive",
         "resolved": "4.4.3",
@@ -1308,6 +1279,44 @@
         "type": "Transitive",
         "resolved": "2.32.10",
         "contentHash": "XSm79DEYh48nrkof1QbBvC5XclBZnpcaTbjbSpMBUAT2qoZ8DwftI3+YEKkmLO3pYpSuPg9yhdPt2jbxyxQdHQ=="
+      },
+      "Stride.Assets": {
+        "type": "CentralTransitive",
+        "requested": "[4.4.3, )",
+        "resolved": "4.4.3",
+        "contentHash": "s0h8saHze8We4JL4nvNzrZRcY8N9gGIk1foqVWfSJSqRIuv/Yyim+O6kqADRc9XnxnlP3U0dhrxJ8Lm8rW1bMQ==",
+        "dependencies": {
+          "FFmpeg.AutoGen": "7.1.1",
+          "Microsoft.CodeAnalysis.CSharp.Workspaces": "5.3.0",
+          "Microsoft.CodeAnalysis.Workspaces.MSBuild": "5.3.0",
+          "Microsoft.TemplateEngine.Abstractions": "10.0.100",
+          "Microsoft.TemplateEngine.Edge": "10.0.100",
+          "Microsoft.TemplateEngine.IDE": "10.0.100",
+          "SSH.NET": "2026.0.0",
+          "SixLabors.ImageSharp": "3.1.12",
+          "Stride.BepuPhysics": "4.4.3",
+          "Stride.Core.Assets": "4.4.3",
+          "Stride.Core.Assets.Quantum": "4.4.3",
+          "Stride.Engine": "4.4.3",
+          "Stride.Foundation": "4.4.3",
+          "Stride.Navigation": "4.4.3",
+          "Stride.Physics": "4.4.3",
+          "Stride.TextureConverter": "4.4.3",
+          "Stride.UI": "4.4.3",
+          "Stride.Video": "4.4.3"
+        }
+      },
+      "Stride.Video": {
+        "type": "CentralTransitive",
+        "requested": "[4.4.3, )",
+        "resolved": "4.4.3",
+        "contentHash": "z3JPOoOl/x5Y7YKluLfPyB63dBMTOlky27gYVgBFoMsa67XwFkkVLgiT2krweNPn7Bbz331AshTHgShX/1FDSQ==",
+        "dependencies": {
+          "FFmpeg.AutoGen": "7.1.1",
+          "Silk.NET.Direct3D11": "2.23.0",
+          "Silk.NET.Direct3D12": "2.23.0",
+          "Stride.Engine": "4.4.3"
+        }
       }
     },
     "net11.0/win-x64": {
@@ -1330,31 +1339,6 @@
         "resolved": "2.23.0",
         "contentHash": "pY4LmIE8nYXkfCgExxksYlnYZZ4D3/AW13XNcpyp0jJDTkCpDsXL0nLOX7CM7tPS6xvkiERRd+Do2zegbl7Xtw=="
       },
-      "Stride.Assets": {
-        "type": "Transitive",
-        "resolved": "4.4.3",
-        "contentHash": "s0h8saHze8We4JL4nvNzrZRcY8N9gGIk1foqVWfSJSqRIuv/Yyim+O6kqADRc9XnxnlP3U0dhrxJ8Lm8rW1bMQ==",
-        "dependencies": {
-          "FFmpeg.AutoGen": "7.1.1",
-          "Microsoft.CodeAnalysis.CSharp.Workspaces": "5.3.0",
-          "Microsoft.CodeAnalysis.Workspaces.MSBuild": "5.3.0",
-          "Microsoft.TemplateEngine.Abstractions": "10.0.100",
-          "Microsoft.TemplateEngine.Edge": "10.0.100",
-          "Microsoft.TemplateEngine.IDE": "10.0.100",
-          "SSH.NET": "2026.0.0",
-          "SixLabors.ImageSharp": "3.1.12",
-          "Stride.BepuPhysics": "4.4.3",
-          "Stride.Core.Assets": "4.4.3",
-          "Stride.Core.Assets.Quantum": "4.4.3",
-          "Stride.Engine": "4.4.3",
-          "Stride.Foundation": "4.4.3",
-          "Stride.Navigation": "4.4.3",
-          "Stride.Physics": "4.4.3",
-          "Stride.TextureConverter": "4.4.3",
-          "Stride.UI": "4.4.3",
-          "Stride.Video": "4.4.3"
-        }
-      },
       "Stride.Audio": {
         "type": "Transitive",
         "resolved": "4.4.3",
@@ -1437,17 +1421,6 @@
           "Stride.Graphics": "4.4.3"
         }
       },
-      "Stride.Video": {
-        "type": "Transitive",
-        "resolved": "4.4.3",
-        "contentHash": "z3JPOoOl/x5Y7YKluLfPyB63dBMTOlky27gYVgBFoMsa67XwFkkVLgiT2krweNPn7Bbz331AshTHgShX/1FDSQ==",
-        "dependencies": {
-          "FFmpeg.AutoGen": "7.1.1",
-          "Silk.NET.Direct3D11": "2.23.0",
-          "Silk.NET.Direct3D12": "2.23.0",
-          "Stride.Engine": "4.4.3"
-        }
-      },
       "Stride.VirtualReality": {
         "type": "Transitive",
         "resolved": "4.4.3",
@@ -1483,6 +1456,44 @@
         "type": "Transitive",
         "resolved": "2.32.10",
         "contentHash": "XSm79DEYh48nrkof1QbBvC5XclBZnpcaTbjbSpMBUAT2qoZ8DwftI3+YEKkmLO3pYpSuPg9yhdPt2jbxyxQdHQ=="
+      },
+      "Stride.Assets": {
+        "type": "CentralTransitive",
+        "requested": "[4.4.3, )",
+        "resolved": "4.4.3",
+        "contentHash": "s0h8saHze8We4JL4nvNzrZRcY8N9gGIk1foqVWfSJSqRIuv/Yyim+O6kqADRc9XnxnlP3U0dhrxJ8Lm8rW1bMQ==",
+        "dependencies": {
+          "FFmpeg.AutoGen": "7.1.1",
+          "Microsoft.CodeAnalysis.CSharp.Workspaces": "5.3.0",
+          "Microsoft.CodeAnalysis.Workspaces.MSBuild": "5.3.0",
+          "Microsoft.TemplateEngine.Abstractions": "10.0.100",
+          "Microsoft.TemplateEngine.Edge": "10.0.100",
+          "Microsoft.TemplateEngine.IDE": "10.0.100",
+          "SSH.NET": "2026.0.0",
+          "SixLabors.ImageSharp": "3.1.12",
+          "Stride.BepuPhysics": "4.4.3",
+          "Stride.Core.Assets": "4.4.3",
+          "Stride.Core.Assets.Quantum": "4.4.3",
+          "Stride.Engine": "4.4.3",
+          "Stride.Foundation": "4.4.3",
+          "Stride.Navigation": "4.4.3",
+          "Stride.Physics": "4.4.3",
+          "Stride.TextureConverter": "4.4.3",
+          "Stride.UI": "4.4.3",
+          "Stride.Video": "4.4.3"
+        }
+      },
+      "Stride.Video": {
+        "type": "CentralTransitive",
+        "requested": "[4.4.3, )",
+        "resolved": "4.4.3",
+        "contentHash": "z3JPOoOl/x5Y7YKluLfPyB63dBMTOlky27gYVgBFoMsa67XwFkkVLgiT2krweNPn7Bbz331AshTHgShX/1FDSQ==",
+        "dependencies": {
+          "FFmpeg.AutoGen": "7.1.1",
+          "Silk.NET.Direct3D11": "2.23.0",
+          "Silk.NET.Direct3D12": "2.23.0",
+          "Stride.Engine": "4.4.3"
+        }
       }
     }
   }
