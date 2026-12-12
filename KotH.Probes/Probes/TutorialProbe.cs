@@ -3,7 +3,6 @@ using KotH.Probes.Harness;
 using KotH.Shared.Combat;
 using KotH.Shared.Hosting;
 using KotH.Shared.Match;
-using KotH.Shared.Mathematics;
 using KotH.Shared.Player;
 using KotH.Shared.Simulation;
 using Stride.Core.Mathematics;

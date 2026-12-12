@@ -107,6 +107,13 @@ namespace KotH.Client.Steam
                     return Fetched.Failed;
                 downloads[item] = d = new Download { Started = now };
             }
+            else if (!d.TooBig && now - d.Started > RetrySeconds && Stale(d, item, now))
+            {
+                // Failed, timed out, or done but outdated (the maker uploaded a new version): asked for again after a
+                // pause, else a hiccup kept the map out until a restart. The entry stays, so MaxItems counts items.
+                if (SteamAPI_ISteamUGC_DownloadItem(ugc, item, 1) != 0)
+                    (d.Started, d.Result) = (now, 0);
+            }
             if (d.Result == ResultOk && (SteamAPI_ISteamUGC_GetItemState(ugc, item) & (ItemInstalled | ItemNeedsUpdate)) == ItemInstalled)
                 return Fetched.Installed;
             if ((d.Result != 0 && d.Result != ResultOk) || d.TooBig || now - d.Started > 120.0)
@@ -120,6 +127,12 @@ namespace KotH.Client.Steam
             }
             return Fetched.Downloading;
         }
+
+        const double RetrySeconds = 30.0;
+
+        static bool Stale(Download d, ulong item, double now)
+            => d.Result == ResultOk ? (SteamAPI_ISteamUGC_GetItemState(ugc, item) & (ItemInstalled | ItemNeedsUpdate)) != ItemInstalled
+                                    : d.Result != 0 || now - d.Started > 120.0;
 
         static bool Running(double now)
         {

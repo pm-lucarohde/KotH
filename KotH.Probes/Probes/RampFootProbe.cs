@@ -2,7 +2,6 @@ using System;
 using KotH.Probes.Harness;
 using KotH.Shared.Hosting;
 using KotH.Shared.Player;
-using KotH.Shared.Simulation;
 using Stride.Core.Mathematics;
 using Stride.Engine;
 

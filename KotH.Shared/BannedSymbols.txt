@@ -78,3 +78,35 @@ M:System.Single.Log10(System.Single);C runtime, differs between Linux and Window
 M:System.Single.Cbrt(System.Single);C runtime, differs between Linux and Windows
 M:System.Single.Atan2(System.Single,System.Single);C runtime, differs between Linux and Windows
 M:System.Single.Pow(System.Single,System.Single);C runtime, differs between Linux and Windows
+M:Stride.Core.Mathematics.Quaternion.AngleBetween(Stride.Core.Mathematics.Quaternion@,Stride.Core.Mathematics.Quaternion@);uses MathF trig inside, differs between Linux and Windows: build from DetMath
+M:Stride.Core.Mathematics.Quaternion.Exponential(Stride.Core.Mathematics.Quaternion@,Stride.Core.Mathematics.Quaternion@);uses MathF trig inside, differs between Linux and Windows: build from DetMath
+M:Stride.Core.Mathematics.Quaternion.Exponential(Stride.Core.Mathematics.Quaternion);uses MathF trig inside, differs between Linux and Windows: build from DetMath
+M:Stride.Core.Mathematics.Quaternion.Logarithm(Stride.Core.Mathematics.Quaternion@,Stride.Core.Mathematics.Quaternion@);uses MathF trig inside, differs between Linux and Windows: build from DetMath
+M:Stride.Core.Mathematics.Quaternion.Logarithm(Stride.Core.Mathematics.Quaternion);uses MathF trig inside, differs between Linux and Windows: build from DetMath
+M:Stride.Core.Mathematics.Quaternion.RotationAxis(Stride.Core.Mathematics.Vector3@,System.Single,Stride.Core.Mathematics.Quaternion@);uses MathF trig inside, differs between Linux and Windows: build from DetMath
+M:Stride.Core.Mathematics.Quaternion.RotationAxis(Stride.Core.Mathematics.Vector3,System.Single);uses MathF trig inside, differs between Linux and Windows: build from DetMath
+M:Stride.Core.Mathematics.Quaternion.RotationX(System.Single,Stride.Core.Mathematics.Quaternion@);uses MathF trig inside, differs between Linux and Windows: build from DetMath
+M:Stride.Core.Mathematics.Quaternion.RotationX(System.Single);uses MathF trig inside, differs between Linux and Windows: build from DetMath
+M:Stride.Core.Mathematics.Quaternion.RotationY(System.Single,Stride.Core.Mathematics.Quaternion@);uses MathF trig inside, differs between Linux and Windows: build from DetMath
+M:Stride.Core.Mathematics.Quaternion.RotationY(System.Single);uses MathF trig inside, differs between Linux and Windows: build from DetMath
+M:Stride.Core.Mathematics.Quaternion.RotationZ(System.Single,Stride.Core.Mathematics.Quaternion@);uses MathF trig inside, differs between Linux and Windows: build from DetMath
+M:Stride.Core.Mathematics.Quaternion.RotationZ(System.Single);uses MathF trig inside, differs between Linux and Windows: build from DetMath
+M:Stride.Core.Mathematics.Quaternion.RotationYawPitchRoll(Stride.Core.Mathematics.Quaternion@,System.Single@,System.Single@,System.Single@);uses MathF trig inside, differs between Linux and Windows: build from DetMath
+M:Stride.Core.Mathematics.Quaternion.RotationYawPitchRoll(System.Single,System.Single,System.Single,Stride.Core.Mathematics.Quaternion@);uses MathF trig inside, differs between Linux and Windows: build from DetMath
+M:Stride.Core.Mathematics.Quaternion.RotationYawPitchRoll(System.Single,System.Single,System.Single);uses MathF trig inside, differs between Linux and Windows: build from DetMath
+M:Stride.Core.Mathematics.Quaternion.Slerp(Stride.Core.Mathematics.Quaternion@,Stride.Core.Mathematics.Quaternion@,System.Single,Stride.Core.Mathematics.Quaternion@);uses MathF trig inside, differs between Linux and Windows: build from DetMath
+M:Stride.Core.Mathematics.Quaternion.Slerp(Stride.Core.Mathematics.Quaternion@,Stride.Core.Mathematics.Quaternion@,System.Single);uses MathF trig inside, differs between Linux and Windows: build from DetMath
+M:Stride.Core.Mathematics.Quaternion.Squad(Stride.Core.Mathematics.Quaternion@,Stride.Core.Mathematics.Quaternion@,Stride.Core.Mathematics.Quaternion@,Stride.Core.Mathematics.Quaternion@,System.Single,Stride.Core.Mathematics.Quaternion@);uses MathF trig inside, differs between Linux and Windows: build from DetMath
+M:Stride.Core.Mathematics.Quaternion.Squad(Stride.Core.Mathematics.Quaternion,Stride.Core.Mathematics.Quaternion,Stride.Core.Mathematics.Quaternion,Stride.Core.Mathematics.Quaternion,System.Single);uses MathF trig inside, differs between Linux and Windows: build from DetMath
+M:Stride.Core.Mathematics.Matrix.RotationX(System.Single,Stride.Core.Mathematics.Matrix@);uses MathF trig inside, differs between Linux and Windows: build from DetMath
+M:Stride.Core.Mathematics.Matrix.RotationX(System.Single);uses MathF trig inside, differs between Linux and Windows: build from DetMath
+M:Stride.Core.Mathematics.Matrix.RotationY(System.Single,Stride.Core.Mathematics.Matrix@);uses MathF trig inside, differs between Linux and Windows: build from DetMath
+M:Stride.Core.Mathematics.Matrix.RotationY(System.Single);uses MathF trig inside, differs between Linux and Windows: build from DetMath
+M:Stride.Core.Mathematics.Matrix.RotationZ(System.Single,Stride.Core.Mathematics.Matrix@);uses MathF trig inside, differs between Linux and Windows: build from DetMath
+M:Stride.Core.Mathematics.Matrix.RotationZ(System.Single);uses MathF trig inside, differs between Linux and Windows: build from DetMath
+M:Stride.Core.Mathematics.Matrix.RotationAxis(Stride.Core.Mathematics.Vector3@,System.Single,Stride.Core.Mathematics.Matrix@);uses MathF trig inside, differs between Linux and Windows: build from DetMath
+M:Stride.Core.Mathematics.Matrix.RotationAxis(Stride.Core.Mathematics.Vector3,System.Single);uses MathF trig inside, differs between Linux and Windows: build from DetMath
+M:Stride.Core.Mathematics.Matrix.RotationYawPitchRoll(System.Single,System.Single,System.Single,Stride.Core.Mathematics.Matrix@);uses MathF trig inside, differs between Linux and Windows: build from DetMath
+M:Stride.Core.Mathematics.Matrix.RotationYawPitchRoll(System.Single,System.Single,System.Single);uses MathF trig inside, differs between Linux and Windows: build from DetMath
+M:Stride.Core.Mathematics.Vector3.RotationYawPitchRoll(Stride.Core.Mathematics.Quaternion);uses MathF trig inside, differs between Linux and Windows: build from DetMath
+M:Stride.Core.Mathematics.Vector3.RotationYawPitchRoll(Stride.Core.Mathematics.Quaternion@,Stride.Core.Mathematics.Vector3@);uses MathF trig inside, differs between Linux and Windows: build from DetMath

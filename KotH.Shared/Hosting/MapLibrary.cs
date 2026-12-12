@@ -13,7 +13,7 @@ namespace KotH.Shared.Hosting
         readonly List<string> roots = new List<string>();
         readonly List<string> folders = new List<string>();
         readonly Dictionary<string, (string stamp, MapPackage package)> cache = new Dictionary<string, (string, MapPackage)>();
-        readonly object gate = new object();
+        readonly System.Threading.Lock gate = new System.Threading.Lock();
 
         /// <summary>More package folders on each scan with their item (the game: Steam's installed ones).</summary>
         public Func<IEnumerable<(string Folder, ulong Item)>> Installed;

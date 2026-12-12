@@ -91,9 +91,9 @@ namespace KotH.Client.Rendering
             int width = (int)(target.Width * scale), height = (int)(target.Height * scale);
             Viewport before = list.Viewport;
             var fitted = new Viewport((back.Width - width) / 2, (back.Height - height) / 2, width, height);
-            list.SetViewport(ref fitted);
+            list.SetViewport(in fitted);
             game.GraphicsContext.DrawTexture(target, new Color4(shown, shown, shown, 1f), BlendStates.Opaque);
-            list.SetViewport(ref before);
+            list.SetViewport(in before);
         }
     }
 }

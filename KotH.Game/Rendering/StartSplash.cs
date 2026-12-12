@@ -159,9 +159,9 @@ namespace KotH.Client.Rendering
             int width = target.Width, height = target.Height, side = Math.Min(width, height);
             Viewport before = list.Viewport;
             var square = new Viewport((width - side) / 2, (height - side) / 2, side, side);
-            list.SetViewport(ref square);
+            list.SetViewport(in square);
             game.GraphicsContext.DrawTexture(logo, tint, blend);
-            list.SetViewport(ref before);
+            list.SetViewport(in before);
         }
     }
 }

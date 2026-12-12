@@ -19,7 +19,9 @@ namespace KotH.Client.Rendering
     public static unsafe class PipelineCache
     {
         static readonly byte[] Magic = "KOTHPC1\n"u8.ToArray();
-        const int Largest = 128 << 20; // earlier builds' pipelines pile up; past this it starts fresh
+        // Earlier builds' pipelines pile up; past this it starts fresh. One build's set is 60-80 MB, so 128 MB dropped
+        // the cache at every second start after an update (cold again): room for about three sets.
+        const int Largest = 256 << 20;
 
         static delegate* unmanaged<VkDevice, VkPipelineCache, uint, VkGraphicsPipelineCreateInfo*, VkAllocationCallbacks*, VkPipeline*, VkResult> graphics;
         static delegate* unmanaged<VkDevice, VkPipelineCache, uint, VkComputePipelineCreateInfo*, VkAllocationCallbacks*, VkPipeline*, VkResult> compute;
@@ -27,7 +29,7 @@ namespace KotH.Client.Rendering
         static VkDevice device;
         static VkDeviceApi api;
         static int made, saved;
-        static readonly object saving = new object();
+        static readonly System.Threading.Lock saving = new System.Threading.Lock();
 
         /// <summary>Where the cache lives (also PipelineWarmup's file).</summary>
         public static string Folder => OperatingSystem.IsWindows()
@@ -209,17 +211,18 @@ namespace KotH.Client.Rendering
             }
             try
             {
+                long size = new FileInfo(path).Length;
+                if (size > Largest)
+                {
+                    why = $"dropped, {size >> 20} MB (starts fresh)";
+                    return null;
+                }
                 byte[] all = File.ReadAllBytes(path);
                 int at = Magic.Length + 4;
                 int length = all.Length >= at ? BitConverter.ToInt32(all, Magic.Length) : -1;
                 if (!all.AsSpan(0, Math.Min(all.Length, Magic.Length)).SequenceEqual(Magic) || length < 0 || all.Length < at + length + 32)
                 {
                     why = "dropped, unreadable";
-                    return null;
-                }
-                if (all.Length > Largest)
-                {
-                    why = $"dropped, {all.Length >> 20} MB (starts fresh)";
                     return null;
                 }
                 // Another build's pipelines stay: the driver keys each by its shaders and state.

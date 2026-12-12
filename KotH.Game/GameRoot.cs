@@ -18,7 +18,6 @@ using KotH.Shared.Bots;
 using KotH.Shared.Combat;
 using KotH.Shared.Hosting;
 using KotH.Shared.Match;
-using KotH.Shared.Mathematics;
 using KotH.Shared.Net;
 using KotH.Shared.Physics;
 using KotH.Shared.Player;
@@ -772,7 +771,12 @@ namespace KotH.Client
             Services.AddService(net);
             if (options.Host && options.Bots > 0 && !options.BotsOff)
             {
-                BotDirector director = BotDirector.Create(builder, simulation, net.Session, options.BotSeed);
+                // Built here once (the lobby's first frame) and kept, so a restart on this map does not build it again.
+                BotNavigation nav = ReadyNavigation(options.BotSeed) ?? BotDirector.PrepareNavigation(builder, simulation, options.BotSeed)();
+                if (navTask == null && builder.Map != null)
+                    (navFor, navReady) = ((builder.Map, options.BotSeed), nav);
+                BotDirector director = BotDirector.Create(builder, simulation, net.Session, options.BotSeed, nav);
+                options.Bots = Math.Min(options.Bots, options.Room - 1);   // the host's own player keeps a seat
                 net.AddBots(director, options.Bots);
                 WorkAhead(director);
                 Log.Info($"Network: {options.Bots} bots, seed {options.BotSeed}");
@@ -929,19 +933,27 @@ namespace KotH.Client
 
         // The bot director goes (a restart, the main menu, a host change that ends this side's hosting).
         // The bots' map navigation, built on a worker while the host's lobby has none (NetClient.BotsReady):
-        // a pure function of the map and the seed, kept for that pair.
+        // a pure function of the map and the seed, kept for that pair; the one before is kept too (lobby and
+        // round map alternate, ~15 MB each).
         System.Threading.Tasks.Task<BotNavigation> navTask;
-        BotNavigation navReady;
-        (string Map, int Seed) navFor;
+        BotNavigation navReady, navKept;
+        (string Map, int Seed) navFor, keptFor;
 
         bool NavigationReady(int seed)
         {
             if (builder.Map == null || builder.Zone == null)
                 return true;
-            if (navFor != (builder.Map, seed))
+            (string, int) key = (builder.Map, seed);
+            if (navFor != key)
             {
-                (navFor, navReady) = ((builder.Map, seed), null);
-                navTask = System.Threading.Tasks.Task.Run(BotDirector.PrepareNavigation(builder, simulation, seed));
+                ((string, int) oldFor, BotNavigation old) = (navFor, navTask == null ? navReady : null);
+                if (keptFor == key && navKept != null)
+                    (navReady, navTask, navKept) = (navKept, null, null);
+                else
+                    (navReady, navTask) = (null, System.Threading.Tasks.Task.Run(BotDirector.PrepareNavigation(builder, simulation, seed)));
+                navFor = key;
+                if (old != null)
+                    (keptFor, navKept) = (oldFor, old);
             }
             if (navTask is { IsCompleted: true } done)
                 (navReady, navTask) = (done.IsCompletedSuccessfully ? done.Result : null, null);

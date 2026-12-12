@@ -11,7 +11,7 @@ namespace KotH.Client.Audio
         const int Buffers = 4, Frame = VoiceCapture.Frame, Ring = VoiceCapture.Rate;   // a second at most
         const int Prebuffer = 3 * Frame;
 
-        readonly object gate = new object();
+        readonly System.Threading.Lock gate = new System.Threading.Lock();
         readonly short[] ring = new short[Ring];
         readonly short[] chunk = new short[Frame];
         int read, count;
@@ -60,16 +60,6 @@ namespace KotH.Client.Audio
                     ring[(read + count) % Ring] = s;
                     count++;
                 }
-            }
-        }
-
-        /// <summary>Milliseconds of voice waiting to be heard.</summary>
-        public int QueuedMs
-        {
-            get
-            {
-                lock (gate)
-                    return count * 1000 / VoiceCapture.Rate;
             }
         }
 

@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.IO;
 using System.Text.RegularExpressions;
 using KotH.Probes.Harness;
 using KotH.Shared.Hosting;
@@ -156,7 +155,6 @@ namespace KotH.Probes.Probes
                 {
                     Vector3 p = Ref.Pos(V(c, 2));
                     float r = Bits(c[5]);
-                    int refCount = int.Parse(c[6]);
                     Vector3 bottom = UMath.Add(p, UMath.Mul(UMath.Up, 0.4f));
                     Vector3 top = UMath.Add(p, UMath.Mul(UMath.Up, 1.4f));
                     int n = q.OverlapCapsule(bottom, top, r, mask, cols);

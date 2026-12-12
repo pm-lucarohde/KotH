@@ -43,9 +43,6 @@ namespace KotH.Client.Menu
         /// <summary>The Social page (Party and Leaderboard).</summary>
         public SocialPage SocialView => SocialPage;
 
-        /// <summary>The Languages page.</summary>
-        public LanguagesPage LanguagesView => LanguagesPage;
-
         bool locked;
 
 

@@ -165,7 +165,7 @@ namespace KotH.Probes.Probes
             bool walking;
             int tick;
 
-            public PlayerMotor Motor;
+            public new PlayerMotor Motor;
 
             public Holder(HillMatch match, List<BotBody> bots, bool fight, uint seed)
             {

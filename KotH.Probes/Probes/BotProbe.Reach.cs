@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using KotH.Shared.Bots;
 using KotH.Shared.Hosting;
-using KotH.Shared.Match;
 using Stride.Core.Mathematics;
 
 namespace KotH.Probes.Probes

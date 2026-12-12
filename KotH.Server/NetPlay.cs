@@ -72,6 +72,7 @@ namespace KotH.Server
                 if (minPlayers <= 0)
                     minPlayers = host.Capacity;
                 round.MinPlayers = minPlayers;
+                bots = Math.Min(bots, host.Capacity - 1);   // the host's own player keeps a seat
                 Console.WriteLine($"[net] host on port {port}, map {map}, round from {minPlayers} players, build {NetProtocol.BuildText}");
                 if (bots > 0)
                 {

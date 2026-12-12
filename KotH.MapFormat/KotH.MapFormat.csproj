@@ -4,6 +4,8 @@
   <PropertyGroup>
     <RootNamespace>KotH.MapFormat</RootNamespace>
     <IsAotCompatible>true</IsAotCompatible>
+    <!-- Enforced here, not just stated: newer syntax would break the Unity kit's copy (Unity 2022.3 is C# 9). -->
+    <LangVersion>9.0</LangVersion>
   </PropertyGroup>
   <ItemGroup>
     <!-- Compiled in by the Stride kit and the tools only (Prowl.Unwrapper); Unity unwraps its own way. -->

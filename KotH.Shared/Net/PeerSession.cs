@@ -499,7 +499,7 @@ namespace KotH.Shared.Net
                     break;
                 case MsgType.Restart:
                     string to = r.Text();
-                    var stage = (Match.MatchStage)r.Byte();
+                    var stage = (Match.MatchStage)Math.Min(r.Byte(), (byte)Match.MatchStage.Round);
                     if (!r.Failed)
                         RestartTo = (to, stage);
                     break;
@@ -526,7 +526,7 @@ namespace KotH.Shared.Net
             double echo = r.Double();
             string map = r.Text();
             byte gen = r.Byte();
-            var stage = (Match.MatchStage)r.Byte();
+            var stage = (Match.MatchStage)Math.Min(r.Byte(), (byte)Match.MatchStage.Round);
             string next = r.Text();
             bool hasKey = r.Byte() == 1;
             byte[] kSalt = hasKey ? r.Bytes(PasswordKey.SaltSize).ToArray() : null;
@@ -713,7 +713,8 @@ namespace KotH.Shared.Net
                 for (int k = 0; k < inputs; k++)
                 {
                     int id = r.Int();
-                    rec.Inputs.Add(new Used { NetId = id, Input = NetProtocol.ReadInput(ref r) });
+                    // Cleaned as the host cleans (a no-op for its clean inputs): a hostile host's NaN goes no further.
+                    rec.Inputs.Add(new Used { NetId = id, Input = NetProtocol.Sanitize(NetProtocol.ReadInput(ref r)) });
                 }
                 int events = r.Byte();
                 for (int k = 0; k < events; k++)

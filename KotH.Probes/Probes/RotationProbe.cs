@@ -1,6 +1,5 @@
 using System;
 using System.Globalization;
-using System.IO;
 using KotH.Probes.Harness;
 using KotH.Shared.Mathematics;
 using Stride.Core.Mathematics;

@@ -76,7 +76,6 @@ namespace KotH.Client.Hud
         [DataMemberIgnore] public float FrameTimeMs => count > 0 ? (float)(sumMs / count) : 0f;
         [DataMemberIgnore] public float Fps => count > 0 ? 1000f / FrameTimeMs : 0f;
         [DataMemberIgnore] public float OnePercentLowFps => count > 0 ? 1000f / WorstPercentMs() : 0f;
-        [DataMemberIgnore] public int SampleCount => count;
 
         /// <summary>Networked: writes the details' second line, ping and rollbacks.</summary>
         [DataMemberIgnore] public Action<StringBuilder> Network { get; set; }

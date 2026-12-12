@@ -7,7 +7,6 @@ using KotH.Shared.Hosting;
 using KotH.Shared.Match;
 using KotH.Shared.Net;
 using KotH.Shared.Player;
-using KotH.Shared.Simulation;
 using Stride.Core.Mathematics;
 using Stride.Engine;
 

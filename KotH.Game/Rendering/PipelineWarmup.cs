@@ -176,6 +176,8 @@ namespace KotH.Client.Rendering
                     foreach (PipelineState state in ((IDictionary)cached).Values)
                         states.Add(state);
                 bool added = false;
+                var live = new List<(byte[] Record, string Key)>();
+                var liveKeys = new HashSet<string>();
                 foreach (PipelineState state in states)
                 {
                     PipelineStateDescription d = Description(state);
@@ -184,13 +186,18 @@ namespace KotH.Client.Rendering
                         if (d?.EffectBytecode == null || d.RootSignature == null || !requests.TryGetValue(d.EffectBytecode, out request))
                             continue;
                     byte[] record = Record(request, d);
-                    lock (records)
-                        if (records.Count < Most && known.Add(Key(record)))
+                    string key = Key(record);
+                    live.Add((record, key));
+                    liveKeys.Add(key);
+                }
+                lock (records)
+                    foreach ((byte[] record, string key) in live)
+                        if (!known.Contains(key) && MakeRoom(liveKeys))
                         {
+                            known.Add(key);
                             records.Add(record);
                             added = true;
                         }
-                }
                 if (added)
                     Write();
             }
@@ -257,6 +264,24 @@ namespace KotH.Client.Rendering
         // The struct sizes head the file: another Stride layout reads as no file.
         static int[] Sizes => [Unsafe.SizeOf<BlendStateDescription>(), Unsafe.SizeOf<RasterizerStateDescription>(),
                                Unsafe.SizeOf<DepthStencilStateDescription>(), Unsafe.SizeOf<RenderOutputDescription>()];
+
+        // Full: the oldest record no pipeline of this run uses goes, so a new build's pipelines are still kept.
+        static bool MakeRoom(HashSet<string> live)
+        {
+            if (records.Count < Most)
+                return true;
+            for (int i = 0; i < records.Count; i++)
+            {
+                string key = Key(records[i]);
+                if (!live.Contains(key))
+                {
+                    known.Remove(key);
+                    records.RemoveAt(i);
+                    return true;
+                }
+            }
+            return false;
+        }
 
         static void Load()
         {

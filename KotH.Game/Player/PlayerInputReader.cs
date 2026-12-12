@@ -10,8 +10,8 @@ using Stride.Input;
 namespace KotH.Client.Player
 {
     /// <summary>Turns keyboard, mouse and gamepad into a MoveInput, once per tick. The only class
-    /// that reads input the SIMULATION consumes, so switching to network packets later
-    /// means changing exactly one file. Collect runs every frame, ReadInput once per
+    /// that reads input the SIMULATION consumes (the own peer's, sent over the network).
+    /// Collect runs every frame, ReadInput once per
     /// tick; presses are counted in between. Keys and mouse sensitivity come from the settings.</summary>
     [DataContract("KotH.PlayerInputReader")]
     public sealed class PlayerInputReader : SimulationBody

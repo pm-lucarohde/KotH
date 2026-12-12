@@ -14,7 +14,7 @@ namespace KotH.Client
         const int Kept = 10;
 
         static readonly Stopwatch clock = new Stopwatch();
-        static readonly object gate = new object();
+        static readonly System.Threading.Lock gate = new System.Threading.Lock();
         static StreamWriter file;
 
         /// <summary>Milliseconds since Begin.</summary>

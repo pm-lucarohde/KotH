@@ -18,6 +18,11 @@ namespace KotH.Client.Menu
         List<SteamStats.Entry> rows;
         SteamStats.Entry? own;
 
+        // The last answer per board (global, friends), shown again for a minute unless the own values changed:
+        // Steam limits how often boards download.
+        const long KeepMs = 60000;
+        readonly (List<SteamStats.Entry> Rows, SteamStats.Entry? Own, long At, int Version)[] kept = new (List<SteamStats.Entry>, SteamStats.Entry?, long, int)[2];
+
         public LeaderboardPage()
         {
             InitializeComponent();
@@ -67,6 +72,14 @@ namespace KotH.Client.Menu
                 Empty.IsVisible = true;
                 return;
             }
+            int board = friends ? 1 : 0;
+            if (kept[board].Rows != null && Environment.TickCount64 - kept[board].At < KeepMs && kept[board].Version == SteamStats.Version)
+            {
+                ++asked;   // an answer still on its way is no longer wanted
+                (rows, own, built) = (kept[board].Rows, kept[board].Own, -1);
+                Refresh();
+                return;
+            }
             Empty.Text = Loc.T("common.loading");
             Empty.IsVisible = true;
             int call = ++asked;
@@ -82,6 +95,7 @@ namespace KotH.Client.Menu
                 rows = top;
                 own = mine;
                 built = -1;
+                kept[board] = (top, mine, Environment.TickCount64, SteamStats.Version);
                 Refresh();
             });
         }

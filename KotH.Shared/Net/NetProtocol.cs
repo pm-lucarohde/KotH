@@ -231,7 +231,7 @@ namespace KotH.Shared.Net
             byte kind = r.Byte();
             if (kind == 4)
             {
-                var lobby = new LobbyCommand { Mode = (MatchMode)Math.Min(r.Byte(), (byte)MatchMode.Free), MinPlayers = r.Byte() };
+                var lobby = new LobbyCommand { Mode = (MatchMode)Math.Min(r.Byte(), (byte)MatchMode.Free), MinPlayers = Math.Min(r.Byte(), (byte)NetWorld.MaxPlayers) };
                 byte flags = r.Byte();
                 (lobby.ManualStart, lobby.Start, lobby.Cancel) = ((flags & 1) != 0, (flags & 2) != 0, (flags & 4) != 0);
                 return new NetEvent { IsLobby = true, Lobby = lobby };

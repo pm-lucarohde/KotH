@@ -613,11 +613,11 @@ namespace KotH.Shared.Net
             Send(peer, reliable: true);
         }
 
-        // Rejects a peer of another build or into a full game; true then.
+        // Rejects a peer of another build or into a full game (never the host's own player); true then.
         bool Refused(int peer, ReadOnlySpan<byte> build)
         {
             RejectReason? why = !build.SequenceEqual(NetProtocol.BuildId) ? RejectReason.Version
-                              : Players >= Capacity ? RejectReason.Full
+                              : Players >= Capacity && peer != LocalPeer ? RejectReason.Full
                               : null;
             if (why == null)
                 return false;
@@ -731,7 +731,7 @@ namespace KotH.Shared.Net
         }
 
         // A bot's slot: the first free one in the given order.
-        int FreeSlot(int[] order)
+        int FreeSlot(ReadOnlySpan<int> order)
         {
             foreach (int slot in order)
             {
@@ -777,7 +777,8 @@ namespace KotH.Shared.Net
                 foreach (double sample in c.RttSamples)
                     c.Rtt = Math.Min(c.Rtt, sample);
             }
-            c.AckConfirmed = Math.Max(c.AckConfirmed, ack);
+            // No peer holds a tick not yet confirmed; a hostile ack past it would wrap AckConfirmed + 1 in Broadcast.
+            c.AckConfirmed = Math.Max(c.AckConfirmed, Math.Min(ack, nextConfirm - 1));
 
             // Inputs further ahead than any clock runs are no peer's: a hostile one would fill the host.
             if (first > nextConfirm + InputWindow)

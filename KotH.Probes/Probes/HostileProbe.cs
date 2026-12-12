@@ -10,7 +10,6 @@ using KotH.MapFormat;
 using KotH.Probes.Harness;
 using KotH.Shared.Hosting;
 using KotH.Shared.Net;
-using KotH.Shared.Player;
 using KotH.Shared.Simulation;
 
 namespace KotH.Probes.Probes

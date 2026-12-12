@@ -60,7 +60,7 @@ namespace KotH.Shared.Bots
         // Working ahead. One step at a time under the gate: the brains share
         // the grid's search. The views are the director's own copies, filled
         // by the game's thread only, never where a bot still needs one.
-        readonly object gate = new object();
+        readonly System.Threading.Lock gate = new System.Threading.Lock();
         Bot[] roster = Array.Empty<Bot>();
         readonly WorldSnapshot[] views = new WorldSnapshot[Views];
         readonly int[] viewTicks = new int[Views];

@@ -29,9 +29,6 @@ namespace KotH.Client.Menu
         int heldX, heldY;
         float heldTime;
 
-        /// <summary>Whether the player is steering a ColorWheel's pick with the left stick.</summary>
-        public bool EditingWheel => editingWheel != null;
-
         /// <summary>The currently selected control, or null when the mouse is in use.</summary>
         public Control Selected => current;
 

@@ -2,8 +2,8 @@ using Stride.Core.Mathematics;
 
 namespace KotH.Shared.Player
 {
-    /// <summary>Player input for a single tick. Value types only, so it can go over the
-    /// wire later unchanged. Yaw and Pitch are absolute angles, not deltas: lost or
+    /// <summary>Player input for a single tick. Value types only, as it goes over the
+    /// wire (NetProtocol.WriteInput). Yaw and Pitch are absolute angles, not deltas: lost or
     /// reordered packets then cannot skew the view.</summary>
     public struct MoveInput
     {

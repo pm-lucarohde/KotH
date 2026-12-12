@@ -3,7 +3,6 @@ using System.Buffers;
 using KotH.Probes.Harness;
 using KotH.Shared.Hosting;
 using KotH.Shared.Net;
-using KotH.Shared.Player;
 
 namespace KotH.Probes.Probes
 {

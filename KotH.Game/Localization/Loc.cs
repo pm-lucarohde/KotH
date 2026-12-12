@@ -111,11 +111,12 @@ namespace KotH.Client.Localization
             return English.TryGetValue(key, out string fallback) ? fallback : key;
         }
 
-        /// <summary>Formats a localized template using the active UI number format.</summary>
-        public static string F(string key, params object[] args)
+        /// <summary>Formats a localized template using the active UI number format (the arguments on the
+        /// stack, no array per call).</summary>
+        public static string F(string key, params ReadOnlySpan<object> args)
         {
             string template = T(key);
-            if (args == null || args.Length == 0)
+            if (args.IsEmpty)
                 return template;
             try
             {
@@ -131,7 +132,7 @@ namespace KotH.Client.Localization
         public static string Plural(string baseKey, int count) => PluralFormat(baseKey, count, Number(count));
 
         /// <summary>Selects a plural variant for count and formats with the supplied arguments.</summary>
-        public static string PluralFormat(string baseKey, int count, params object[] args)
+        public static string PluralFormat(string baseKey, int count, params ReadOnlySpan<object> args)
         {
             EnsureInitialized();
             int n = Math.Abs(count);
@@ -289,9 +290,6 @@ namespace KotH.Client.Localization
             (_, PadButton.DPadRight) => T("pad.dpad_right"),
             _ => b.ToString(),
         };
-
-        /// <summary>Loads any language table directly (used by automated completeness tests).</summary>
-        public static IReadOnlyDictionary<string, string> LoadTableForTest(string code) => LoadTable(code);
 
         static Dictionary<string, string> LoadTable(string code)
         {

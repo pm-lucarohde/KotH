@@ -2,7 +2,6 @@ using System;
 using KotH.Client.Rendering;
 using System.Collections.Generic;
 using KotH.Shared.Combat;
-using KotH.Shared.Match;
 using KotH.Shared.Simulation;
 using KotH.Shared.Mathematics;
 using KotH.Shared.Net;

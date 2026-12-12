@@ -152,6 +152,7 @@ namespace KotH.Shared.Net
             }
             catch (NetworkInformationException)
             {
+                // No interface list on this system: the loopback address below still serves a local game.
             }
             return "127.0.0.1";
         }

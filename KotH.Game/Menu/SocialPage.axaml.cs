@@ -32,9 +32,6 @@ namespace KotH.Client.Menu
         /// <summary>Gamepad LB/RB: switches between Party and Leaderboard.</summary>
         public void StepTab(int delta) => Choose(!BoardShown);
 
-        /// <summary>The Party tab's page.</summary>
-        public PartyPage Partier => Party;
-
         /// <summary>The Leaderboard tab's page.</summary>
         public LeaderboardPage Leaderboard => Board;
 

@@ -7,6 +7,7 @@ using KotH.Client.Net;
 using KotH.Client.Player;
 using KotH.Client.Settings;
 using KotH.Client.Steam;
+using KotH.Shared.Net;
 using KotH.Shared.Player;
 using KotH.Shared.Simulation;
 using Stride.Audio;
@@ -270,7 +271,7 @@ namespace KotH.Client.Audio
             if (instance == null)
                 return null;
             instance.Volume = 0f;
-            Console.WriteLine($"[voice] hearing {(from == Loopback ? "the own loopback" : from.ToString(CultureInfo.InvariantCulture))}");
+            Console.WriteLine($"[voice] hearing {(from == Loopback ? "the own loopback" : NetLog.Id(from))}");
             s = new Speaker { Decoder = OpusCodecFactory.CreateDecoder(VoiceCapture.Rate, 1), Instance = instance, Source = source };
             speakers[from] = s;
             return s;

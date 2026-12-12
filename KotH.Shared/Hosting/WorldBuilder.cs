@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.IO.Compression;
 using KotH.MapFormat;
 using KotH.Shared.Bots;
 using KotH.Shared.Mathematics;

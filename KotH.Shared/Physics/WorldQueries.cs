@@ -356,23 +356,5 @@ namespace KotH.Shared.Physics
                     return true;
             return false;
         }
-
-        void SortById(CollidableComponent[] items, int count)
-        {
-            for (int i = 1; i < count; i++)
-            {
-                CollidableComponent c = items[i];
-                int id = IdOf(c);
-                int j = i - 1;
-
-                while (j >= 0 && IdOf(items[j]) > id)
-                {
-                    items[j + 1] = items[j];
-                    j--;
-                }
-
-                items[j + 1] = c;
-            }
-        }
     }
 }

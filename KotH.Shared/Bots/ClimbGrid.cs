@@ -1321,8 +1321,6 @@ namespace KotH.Shared.Bots
                 m.Learn(f, ExtraOf(m, f) + seconds);
         }
 
-        public bool SameFloor(Vector3 feet, int floor) => floor >= 0 && FloorAt(feet) == floor;
-
         /// <summary>The seconds a route variant really takes from the feet to the zone,
         /// in plain costs, against the best there is; false when no way leads
         /// up.</summary>

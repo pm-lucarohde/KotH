@@ -102,6 +102,10 @@ namespace KotH.Client.Net
         public Action<string> MapUnavailable { get; set; }
         bool gaveUpMap;
 
+        // A missing map is looked for at most this often: each look scans the map folders and asks Steam.
+        const double MapCheckMs = 250.0;
+        double mapCheckAt;
+
         /// <summary>GameRoot: a map's title for the lobby list (a custom map's from its package).</summary>
         public Func<string, string> TitleOf { get; set; }
 
@@ -178,12 +182,14 @@ namespace KotH.Client.Net
             Lobby?.SetMode(o.Mode);
             Lobby?.SetMax(o.Room);
             List<int> bots = Host.BotIds;
-            int want = o.BotsOff ? 0 : o.Bots, players = HillMatch.CountPlayers(Session.Simulation.Bodies);
+            int want = o.BotsOff ? 0 : o.Bots;
             for (int k = bots.Count - 1; k >= want; k--)
             {
                 Host.RemoveBot(bots[k]);
                 (Host.Bots as BotDirector)?.Remove(bots[k]);
             }
+            // Seats, not bodies: a player still loading after a restart holds one without a body yet.
+            int players = Host.Players;
             if (bots.Count < want && MakeBots != null && Host.Bots == null)
             {
                 BotDirector director = MakeBots(Session, 0);
@@ -211,8 +217,9 @@ namespace KotH.Client.Net
                 ApplyLobby(waitingStart);
             Session.Exchange(now);
             FollowRestart(now);
-            if (Session.MissingMap is { } missing && !gaveUpMap)
+            if (Session.MissingMap is { } missing && !gaveUpMap && now >= mapCheckAt)
             {
+                mapCheckAt = now + MapCheckMs;
                 Session.MapInstalled();
                 if (Session.MissingMap != null && !(FetchMap?.Invoke(missing) ?? false))
                 {
@@ -240,7 +247,7 @@ namespace KotH.Client.Net
             FollowHost(now);
             if (Host != null && Lobby != null)
             {
-                int players = HillMatch.CountPlayers(Session.Simulation.Bodies);
+                int players = Host.Players;   // seats, as HostSession.Refused counts them
                 Lobby.SetPlayers(players);
                 if (world.Map != titled)
                 {
@@ -281,7 +288,9 @@ namespace KotH.Client.Net
                 joinWhen = null;
                 ChangeMap?.Invoke(to.Map, to.Stage);
             }
-            if (changing && (MapReady?.Invoke() ?? true))
+            // A host with bots also waits for the new map's navigation, built on a worker behind the load
+            // screen; Founded's director then takes it instead of building it in the frame (~0.9 s).
+            if (changing && (MapReady?.Invoke() ?? true) && (Host == null || Host.BotIds.Count == 0 || BotsReady()))
             {
                 changing = false;
                 if (Host != null)
@@ -302,7 +311,7 @@ namespace KotH.Client.Net
         // Teams (Luca): bots fill the last team for the round, so nobody plays it short.
         void FillTeams(in MatchState m)
         {
-            int count = HillMatch.CountPlayers(Session.Simulation.Bodies), size = HillMatch.Size(m.Mode);
+            int count = Host.Players, size = HillMatch.Size(m.Mode);
             if (MakeBots == null)
                 return;
             for (int k = (size - count % size) % size; k > 0 && count < Host.Capacity; k--, count++)

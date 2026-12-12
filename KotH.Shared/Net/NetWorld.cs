@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using KotH.Shared.Combat;
 using KotH.Shared.Hosting;
@@ -78,8 +79,8 @@ namespace KotH.Shared.Net
         }
 
         /// <summary>The slots bots take, in order: wide apart first, out to both ends of the front
-        /// row, then the middle behind, and so on.</summary>
-        public static readonly int[] BotSlots = { 0, 5, 8, 11, 2, 6, 3, 9, 1, 10, 4, 7, 12, 14, 13, 15 };
+        /// row, then the middle behind, and so on. Read-only by type: nobody can reorder the host's slots.</summary>
+        public static ReadOnlySpan<int> BotSlots => [0, 5, 8, 11, 2, 6, 3, 9, 1, 10, 4, 7, 12, 14, 13, 15];
 
         /// <summary>Where a player slot starts and faces: markers PlayerSpawn0 to PlayerSpawn11,
         /// two rows of six behind the offline spawn.</summary>
