@@ -1,4 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <Sdk Name="PublishWithSatoriGC" Version="11.0.0-satori.42242472725.2" />
   <!-- The Windows client: KotH.Linux's app for win-x64, Vulkan like on Linux.
        Built on demand with Tools/publish_aot.sh windows (NativeAOT from Linux:
        lld-link and the Windows libraries from xwin, Directory.Build.targets). -->
@@ -29,6 +30,12 @@
     <Compile Include="..\KotH.Linux\KotHApp.cs" Link="KotHApp.cs" AutoGen="true" />
     <ProjectReference Include="..\KotH.Game\KotH.Game.csproj" />
     <PackageReference Include="Avalonia.BuildServices" ExcludeAssets="all" PrivateAssets="all" />
+    <!-- Satori restores the compiler of the building machine only; the other one as well, so a build
+         on Linux and one on Windows write the same lock file. -->
+    <PackageReference Include="PublishWithSatoriGC.AotTools.win-x64" VersionOverride="[$(SatoriPackageVersion)]"
+                      Condition="'$(NETCoreSdkRuntimeIdentifier)' != 'win-x64'" ExcludeAssets="all" PrivateAssets="all" />
+    <PackageReference Include="PublishWithSatoriGC.AotTools.linux-x64" VersionOverride="[$(SatoriPackageVersion)]"
+                      Condition="'$(NETCoreSdkRuntimeIdentifier)' != 'linux-x64'" ExcludeAssets="all" PrivateAssets="all" />
     <!-- As in KotH.Linux: scripts and serializers are only reached through the asset database. -->
     <TrimmerRootAssembly Include="KotH.Game" />
     <TrimmerRootAssembly Include="KotH.Shared" />

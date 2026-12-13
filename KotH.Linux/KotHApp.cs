@@ -19,9 +19,6 @@ using Stride.Games;
 using Stride.Graphics;
 using Stride.Input;
 
-#if !WINDOWS
-Gen0Budget.Ensure(args);
-#endif
 DevSwitches.Apply();
 StartLog.Begin(args);
 #if !WINDOWS
@@ -38,8 +35,9 @@ CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 if (Environment.GetEnvironmentVariable("STRIDE_MAX_PARALLELISM") == null)
     Dispatcher.MaxDegreeOfParallelism = 6;
 
-// Satori GC (Linux build) in LowLatency: pauses under 1 ms for ~5 % FPS (A/B 11.11.2026, Luca's choice).
-// Builds without Satori keep the default. Measuring aid: KOTH_GCLATENCY=Interactive|LowLatency|… wins.
+// Satori GC (Linux and Windows builds) in LowLatency: pauses under 1 ms for ~5 % FPS (A/B on Linux
+// 11.11.2026, Luca's choice; Windows since 13.12.2026). Builds without Satori (server) keep the default.
+// Measuring aid: KOTH_GCLATENCY=Interactive|LowLatency|… wins.
 if (Enum.TryParse(Environment.GetEnvironmentVariable("KOTH_GCLATENCY"), out System.Runtime.GCLatencyMode latency))
     System.Runtime.GCSettings.LatencyMode = latency;
 else if (GC.GetConfigurationVariables().ContainsKey("SatoriGC"))
@@ -573,7 +571,7 @@ sealed class KotHGame : Game
         using var gcWriter = new StreamWriter(frameLogPath + ".gc");
         gcWriter.WriteLine($"# gc {(System.Runtime.GCSettings.IsServerGC ? "server" : "workstation")}" +
                            $"{(GC.GetConfigurationVariables().ContainsKey("SatoriGC") ? " satori" : "")}, " +
-                           $"latency {System.Runtime.GCSettings.LatencyMode}, gen0size {Environment.GetEnvironmentVariable("DOTNET_GCgen0size")}");
+                           $"latency {System.Runtime.GCSettings.LatencyMode}");
         gcWriter.WriteLine("# frame index generation collections pause(ms) pause(% of time) promoted(KiB) heap(KiB) unseen(1: CollectUnseen)");
         for (int i = 0; i < gcCount; i++)
         {
@@ -1216,9 +1214,9 @@ sealed class KotHGame : Game
         notedPitch = (loggedReader?.Pitch ?? 0f) + (spunCamera?.ViewTurn.Y ?? 0f);
     }
 
-    // A gen0 collection (a few ms) where no one sees the hitch: the view jumped (respawn, teleport, a new
-    // round or map) or the load screen came up. Each resets the gen0 budget, so the next one mid-round
-    // comes that much later; below 16 MB of new garbage it would not push it far enough to pay.
+    // A gen0 collection where no one sees the hitch: the view jumped (respawn, teleport, a new round or
+    // map) or the load screen came up. Each clears the garbage so far, so the next one mid-round comes
+    // that much later; below 16 MB of new garbage it would not push it far enough to pay.
     Vector3 quietEye;
     bool quietCovered, quietSeen;
     int quietGc0;
@@ -1368,34 +1366,6 @@ sealed class KotHGame : Game
 }
 
 #if !WINDOWS
-/// <summary>A round allocates a little every frame and each gen0 collection costs a few milliseconds; with
-/// a 96 MB budget one comes every ~15 s instead of ~3 s. NativeAOT reads the budget only from the
-/// environment, so a start without it sets it and runs itself again (execv, same arguments and environment).</summary>
-static class Gen0Budget
-{
-    const string Name = "DOTNET_GCgen0size";
-
-    [DllImport("libc", EntryPoint = "setenv")]
-    static extern int SetEnv(string name, string value, int overwrite);
-
-    [DllImport("libc", EntryPoint = "execv", SetLastError = true)]
-    static extern int Execv(IntPtr path, IntPtr[] argv);
-
-    public static void Ensure(string[] args)
-    {
-        if (Environment.GetEnvironmentVariable(Name) != null || Environment.ProcessPath is not { } self)
-            return;
-        SetEnv(Name, "0x6000000", 1);
-        var argv = new IntPtr[args.Length + 2];
-        argv[0] = Marshal.StringToCoTaskMemUTF8(self);
-        for (int i = 0; i < args.Length; i++)
-            argv[i + 1] = Marshal.StringToCoTaskMemUTF8(args[i]);
-        Execv(argv[0], argv);
-        // Only back here if execv failed: on with the default budget.
-        Console.Error.WriteLine($"execv failed ({Marshal.GetLastPInvokeError()}), default gen0 budget.");
-    }
-}
-
 /// <summary>The .NET 11 apphost and NativeAOT binaries no longer pull in libstdc++, but
 /// Stride's libstrideaudio.so expects its symbols in the global scope. Loading it
 /// RTLD_GLOBAL before the engine starts restores that.</summary>
