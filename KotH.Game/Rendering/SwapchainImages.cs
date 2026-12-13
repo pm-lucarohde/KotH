@@ -53,6 +53,20 @@ namespace KotH.Client.Rendering
         [UnmanagedCallersOnly]
         static VkResult Create(VkDevice device, VkSwapchainCreateInfoKHR* info, VkAllocationCallbacks* allocator, VkSwapchainKHR* made)
         {
+            // Reflex paces only a swapchain made for it; Stride's chain is put back after.
+            void* next = info->pNext;
+            VkSwapchainLatencyCreateInfoNV latency = Reflex.SwapchainInfo(next);
+            if (Reflex.Supported)
+                info->pNext = &latency;
+            VkResult result = CreateIn(device, info, allocator, made);
+            info->pNext = next;
+            if (result == VkResult.Success && Reflex.Supported)
+                Reflex.SwapchainMade(*made);
+            return result;
+        }
+
+        static VkResult CreateIn(VkDevice device, VkSwapchainCreateInfoKHR* info, VkAllocationCallbacks* allocator, VkSwapchainKHR* made)
+        {
             // Windows: Mailbox frames go through the desktop compositor as GDI copies (PresentMon: ~11 ms to the
             // screen); Immediate gets a hardware flip (~4.5 ms, +13 % FPS on the 3070). KOTH_MAILBOX=1 keeps Mailbox.
             if (System.OperatingSystem.IsWindows() && info->presentMode == VkPresentModeKHR.Mailbox && System.Environment.GetEnvironmentVariable("KOTH_MAILBOX") != "1")

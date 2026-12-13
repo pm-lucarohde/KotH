@@ -72,7 +72,7 @@ namespace KotH.Client.Settings
             t.Append("\n[graphics]\n");
             Text(t, "window", s.Window.ToString().ToLowerInvariant());
             Number(t, "width", s.Width); Number(t, "height", s.Height); Number(t, "fps_limit", s.FpsLimit);
-            Flag(t, "vsync", s.VSync); Number(t, "fov", s.Fov);
+            Flag(t, "vsync", s.VSync); Text(t, "low_latency", s.LowLatency.ToString().ToLowerInvariant()); Number(t, "fov", s.Fov);
             Flag(t, "show_fps", s.ShowFps); Flag(t, "fps_details", s.FpsDetails);
             Flag(t, "dlss", s.Dlss); Text(t, "dlss_mode", s.DlssMode.ToString().ToLowerInvariant()); Number(t, "dlss_sharpness", s.DlssSharpness);
             Flag(t, "fxaa", s.Fxaa);
@@ -167,6 +167,7 @@ namespace KotH.Client.Settings
                 case ("graphics", "height"): s.Height = Math.Max(0, Int(v, s.Height)); break;
                 case ("graphics", "fps_limit"): s.FpsLimit = FpsLimit(Int(v, s.FpsLimit)); break;
                 case ("graphics", "vsync"): s.VSync = Bool(v, s.VSync); break;
+                case ("graphics", "low_latency"): s.LowLatency = Enum.TryParse(v, true, out Rendering.LowLatencyMode l) && Enum.IsDefined(l) ? l : s.LowLatency; break;
                 case ("graphics", "show_fps"): s.ShowFps = Bool(v, s.ShowFps); break;
                 case ("graphics", "fps_details"): s.FpsDetails = Bool(v, s.FpsDetails); break;
                 case ("graphics", "fov"): s.Fov = Math.Clamp(Float(v, s.Fov), PlayerSettings.MinFov, PlayerSettings.MaxFov); break;

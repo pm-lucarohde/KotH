@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Avalonia.Controls;
 using KotH.Client.Gamepad;
 using KotH.Client.Localization;
+using KotH.Client.Rendering;
 using KotH.Client.Settings;
 using Stride.Core.Mathematics;
 using Stride.Input;
@@ -253,6 +254,8 @@ namespace KotH.Client.Menu
         static readonly string[] WindowKeys = { "settings.window.borderless", "settings.window.windowed", "settings.window.fullscreen" };
         static readonly DlssMode[] Modes = { DlssMode.Dlaa, DlssMode.Quality, DlssMode.Balanced, DlssMode.Performance, DlssMode.UltraPerformance };
         static readonly bool[] Both = { false, true };
+        static readonly LowLatencyMode[] ReflexModes = { LowLatencyMode.Off, LowLatencyMode.On, LowLatencyMode.Boost };
+        static readonly LowLatencyMode[] AntiLagModes = { LowLatencyMode.Off, LowLatencyMode.On };
 
         // DLSS draws the scene at its own size in place of FXAA.
         static bool Upscaled(PlayerSettings s) => s.Dlss && DlssApi.Possible;
@@ -302,6 +305,14 @@ namespace KotH.Client.Menu
                           (s, v) => s.FpsLimit = v > PlayerSettings.MaxFpsLimit ? 0 : (int)v,
                           v => v > PlayerSettings.MaxFpsLimit ? Loc.T("common.off") : Loc.F("common.fps_n", Loc.Number((int)v))) { PadStep = 5 },
             new ToggleRow(Loc.T("settings.gfx.vsync"), s => s.VSync, (s, v) => s.VSync = v),
+            // NVIDIA Reflex (with Boost) or AMD Anti-Lag 2, whichever the GPU has; Boost saved shows as On on AMD.
+            new ChoiceRow<LowLatencyMode>(Loc.T(LowLatency.NameKey), _ => Reflex.Supported ? ReflexModes : AntiLagModes,
+                                          s => Reflex.Supported || s.LowLatency != LowLatencyMode.Boost ? s.LowLatency : LowLatencyMode.On,
+                                          (s, v) => s.LowLatency = v,
+                                          m => Loc.T(m switch { LowLatencyMode.Off => "common.off", LowLatencyMode.On => "common.on", _ => "settings.gfx.reflex.boost" }))
+            {
+                Locked = _ => LowLatency.Supported ? null : Loc.T("settings.gfx.not_available"),
+            },
             new ToggleRow(Loc.T("settings.gfx.show_fps"), s => s.ShowFps, (s, v) => s.ShowFps = v),
             new ToggleRow(Loc.T("settings.gfx.fps_details"), s => s.FpsDetails, (s, v) => s.FpsDetails = v)
             {

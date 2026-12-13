@@ -40,6 +40,7 @@ namespace KotH.Client.Settings
         public int Width, Height;
         public int FpsLimit;
         public bool VSync;
+        public KotH.Client.Rendering.LowLatencyMode LowLatency = KotH.Client.Rendering.LowLatencyMode.On;   // Reflex or Anti-Lag 2, off without
         public bool ShowFps, FpsDetails;   // the readout top left; details: frame time, 1 % low
         public float Fov = DefaultFov;
         public bool Dlss;
@@ -160,7 +161,7 @@ namespace KotH.Client.Settings
         public void ResetGraphics()
         {
             var d = new PlayerSettings();
-            (Window, Width, Height, FpsLimit, VSync, Fov) = (d.Window, d.Width, d.Height, d.FpsLimit, d.VSync, d.Fov);
+            (Window, Width, Height, FpsLimit, VSync, LowLatency, Fov) = (d.Window, d.Width, d.Height, d.FpsLimit, d.VSync, d.LowLatency, d.Fov);
             (ShowFps, FpsDetails) = (d.ShowFps, d.FpsDetails);
             (Dlss, DlssMode, DlssSharpness, Fxaa) = (d.Dlss, d.DlssMode, d.DlssSharpness, d.Fxaa);
             (Shadows, Textures, Lighting, EffectsQuality, Volumetrics) = (d.Shadows, d.Textures, d.Lighting, d.EffectsQuality, d.Volumetrics);

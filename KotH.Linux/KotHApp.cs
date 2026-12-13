@@ -314,6 +314,8 @@ sealed class KotHGame : Game
         {
             StartLog.Mark("device created");
             KotH.Client.Rendering.PipelineCache.Install(GraphicsDeviceManager.GraphicsDevice);
+            KotH.Client.Rendering.Reflex.Install(GraphicsDeviceManager.GraphicsDevice);
+            KotH.Client.Rendering.AntiLag.Install(GraphicsDeviceManager.GraphicsDevice);
             KotH.Client.Rendering.SwapchainImages.Install(GraphicsDeviceManager.GraphicsDevice);
             KotH.Client.Rendering.MapCulling.Install(GraphicsDeviceManager.GraphicsDevice);
             // X and Alt+F4 ask first during a running online round (PauseMenu).
@@ -523,7 +525,12 @@ sealed class KotHGame : Game
 
     protected override void EndDraw(bool present)
     {
+        if (present)
+            KotH.Client.Rendering.LowLatency.BeforePresent();
         base.EndDraw(present);
+        // Reflex or Anti-Lag 2 holds the next frame here, before its events are pumped and its input read.
+        if (present)
+            KotH.Client.Rendering.LowLatency.NextFrame();
         // Stride 4.4.3 frees disposed Vulkan objects only in ExecuteCommandLists, which one list per frame never
         // calls: every disposed texture kept its memory, the third map change ran out of VRAM (device lost). An empty
         // submit now and then frees what the GPU is done with.
@@ -538,6 +545,7 @@ sealed class KotHGame : Game
     protected override void EndRun()
     {
         SimulationJob.Drop();
+        KotH.Client.Rendering.Reflex.WriteLog();
         SimulationJob.Join();
         StartLog.Mark($"exit, {GraphicsDevice?.Presenter?.BackBuffer?.Width}x{GraphicsDevice?.Presenter?.BackBuffer?.Height}");
         KotH.Client.Rendering.PipelineCache.Shutdown();
@@ -592,6 +600,7 @@ sealed class KotHGame : Game
 
     protected override void Update(GameTime gameTime)
     {
+        KotH.Client.Rendering.LowLatency.InputRead();
         updateStart = System.Diagnostics.Stopwatch.GetTimestamp();
         if (frameLog != null)
             (updateCpu, updateBytes) = (ThreadCpuNanos(), GC.GetAllocatedBytesForCurrentThread());
@@ -1019,6 +1028,7 @@ sealed class KotHGame : Game
 
     protected override void Draw(GameTime gameTime)
     {
+        KotH.Client.Rendering.LowLatency.RenderStart();
         long drawStart = System.Diagnostics.Stopwatch.GetTimestamp();
         if (frameLog != null)
             (drawCpu, drawBytes) = (ThreadCpuNanos(), GC.GetAllocatedBytesForCurrentThread());

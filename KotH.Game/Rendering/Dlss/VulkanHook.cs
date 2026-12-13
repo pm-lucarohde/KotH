@@ -6,12 +6,13 @@ using Vortice.Vulkan;
 namespace KotH.Client.Rendering.Dlss
 {
     /// <summary>Stride 4.4 makes its Vulkan device with the swapchain extension only. Before the game
-    /// creates it, its vkCreateDevice pointer is swapped for one that also asks for what DLSS needs; if
-    /// the device refuses, it is made as Stride wanted and DLSS stays off (Extended false).</summary>
+    /// creates it, its vkCreateDevice pointer is swapped for one that also asks for what DLSS and the
+    /// low-latency mode need; if the device refuses, it is made as Stride wanted and both stay off.</summary>
     internal static unsafe class VulkanHook
     {
         static delegate* unmanaged<VkPhysicalDevice, VkDeviceCreateInfo*, VkAllocationCallbacks*, VkDevice*, VkResult> original;
         static VkInstance instance;
+        static VkInstanceApi instanceApi;
 
         /// <summary>Whether the device got DLSS's extensions.</summary>
         public static bool Extended { get; private set; }
@@ -25,7 +26,7 @@ namespace KotH.Client.Rendering.Dlss
             {
                 object factory = StrideVulkan.FactoryOf(null, false);
                 instance = StrideVulkan.Instance(factory);
-                VkInstanceApi api = StrideVulkan.InstanceApi(factory);
+                VkInstanceApi api = instanceApi = StrideVulkan.InstanceApi(factory);
                 original = (delegate* unmanaged<VkPhysicalDevice, VkDeviceCreateInfo*, VkAllocationCallbacks*, VkDevice*, VkResult>)
                     api.vkCreateDevice_ptr.Value;
                 delegate* unmanaged<VkPhysicalDevice, VkDeviceCreateInfo*, VkAllocationCallbacks*, VkDevice*, VkResult> hook = &CreateDevice;
@@ -49,11 +50,27 @@ namespace KotH.Client.Rendering.Dlss
             catch (Exception e)
             {
                 Console.WriteLine($"[dlss] off: {e.GetType().Name}");
-                return original(physical, info, allocator, device);
+                wanted = new List<string>();
             }
-            if (wanted.Count == 0)
+            bool dlss = wanted.Count > 0;
+            // The low-latency mode: Reflex where the GPU has it, else AMD's Anti-Lag 2.
+            string[] reflex = [], antiLag = [];
+            try
+            {
+                reflex = Reflex.DeviceExtensions(instanceApi, physical);
+                if (reflex.Length == 0)
+                    antiLag = AntiLag.DeviceExtensions(instanceApi, physical);
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine($"[latency] off: {e.GetType().Name}");
+            }
+            if (!dlss && reflex.Length == 0 && antiLag.Length == 0)
                 return original(physical, info, allocator, device);
-            Console.WriteLine($"[dlss] device extensions wanted: {string.Join(", ", wanted)}");
+            if (dlss)
+                Console.WriteLine($"[dlss] device extensions wanted: {string.Join(", ", wanted)}");
+            wanted.AddRange(reflex);
+            wanted.AddRange(antiLag);
 
             // Stride's names, then the missing ones, as one array of C strings.
             var names = new List<nint>();
@@ -78,6 +95,12 @@ namespace KotH.Client.Rendering.Dlss
             VkDeviceCreateInfo extended = *info;
             extended.enabledExtensionCount = (uint)names.Count;
             extended.ppEnabledExtensionNames = (byte**)array;
+            VkPhysicalDevicePresentIdFeaturesKHR presentIds = Reflex.Feature(info->pNext);
+            VkPhysicalDeviceAntiLagFeaturesAMD antiLagFeature = AntiLag.Feature(info->pNext);
+            if (reflex.Length > 0)
+                extended.pNext = &presentIds;
+            else if (antiLag.Length > 0)
+                extended.pNext = &antiLagFeature;
             bool addresses = wanted.Contains("VK_KHR_buffer_device_address") || wanted.Contains("VK_EXT_buffer_device_address");
             VkPhysicalDeviceVulkan12Features* features12 = Find12(info->pNext);
             VkBool32 before = features12 != null ? features12->bufferDeviceAddress : VkBool32.False;
@@ -87,15 +110,19 @@ namespace KotH.Client.Rendering.Dlss
             VkResult result = original(physical, &extended, allocator, device);
             if (result != VkResult.Success)
             {
-                Console.WriteLine($"[dlss] device refused the extensions ({result}), DLSS off");
+                Console.WriteLine($"[dlss] device refused the extensions ({result}), DLSS and low latency off");
                 if (features12 != null)
                     features12->bufferDeviceAddress = before;
                 result = original(physical, info, allocator, device);
             }
             else
             {
-                Extended = true;
-                Console.WriteLine($"[dlss] device extensions: {string.Join(", ", wanted)}");
+                Extended = dlss;
+                if (reflex.Length > 0)
+                    Reflex.DeviceMade();
+                if (antiLag.Length > 0)
+                    AntiLag.DeviceMade();
+                Console.WriteLine($"[vulkan] extra device extensions: {string.Join(", ", wanted)}");
             }
             foreach (nint text in owned)
                 Marshal.FreeCoTaskMem(text);
