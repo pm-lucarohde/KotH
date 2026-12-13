@@ -107,6 +107,7 @@ Hierarchy:
                         Id: 5EB2334C-AF07-44CD-B9A5-F120B6DD10EA
                         SlamSpeed: 30.0
                         SlamAcceleration: 32.0
+                        StartSpeed: 8.0
                         MinHeight: 1.5
                         Radius: 3.5
                         DamagePercent: 1.2

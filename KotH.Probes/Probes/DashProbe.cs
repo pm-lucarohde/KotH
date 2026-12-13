@@ -61,7 +61,7 @@ namespace KotH.Probes.Probes
                 LogError("[dash] Dash missing on the player");
                 return 3;
             }
-            Log($"[dash] +{dash.SlamAcceleration} m/s² up to {dash.SlamSpeed} m/s from {dash.MinHeight} m, radius {dash.Radius} m, {dash.MaxDashes} dash, " +
+            Log($"[dash] {dash.StartSpeed} m/s, +{dash.SlamAcceleration} m/s² up to {dash.SlamSpeed} m/s from {dash.MinHeight} m, radius {dash.Radius} m, {dash.MaxDashes} dash, " +
                 $"one per {dash.PointsPerDash} points, {dash.KnockbackDistance} m / {dash.KnockbackHeight} m at 100 %");
 
             FromSingleJump();
@@ -147,7 +147,7 @@ namespace KotH.Probes.Probes
             world.Simulation.Tick();
             Vector3 v = dasher.Velocity;
             bool falling = dasher.IsSlamming && v.X == 0f && v.Z == 0f &&
-                           MathF.Abs(-v.Y - MathF.Max(fall, MathF.Min(dash.SlamSpeed, fall + dash.SlamAcceleration * FixedDeltaTime))) < 1e-4f;
+                           MathF.Abs(-v.Y - MathF.Max(fall, MathF.Min(dash.SlamSpeed, MathF.Max(dash.StartSpeed, fall + dash.SlamAcceleration * FixedDeltaTime)))) < 1e-4f;
             int ticks = 1;
             for (; ticks < 40 && !dasher.SlamLanded; ticks++)
                 world.Simulation.Tick();

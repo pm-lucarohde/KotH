@@ -24,6 +24,9 @@ namespace KotH.Shared.Combat
         /// <userdoc>How fast the dash speeds up, in metres per second each second (32: 16 m/s more after 0.5 s).</userdoc>
         [Display("Acceleration", "Dash")] public float SlamAcceleration = 32f;
 
+        /// <userdoc>The dash's speed in its first tick, in metres per second; a faster fall keeps its own.</userdoc>
+        [Display("Start speed", "Dash")] public float StartSpeed = 8f;
+
         /// <userdoc>The ground must be at least this far below the feet, in metres; lower, crouch does what it always does.</userdoc>
         [Display("Min height (m)", "Dash")] public float MinHeight = 1.5f;
 
@@ -98,10 +101,10 @@ namespace KotH.Shared.Combat
 
             state.Charges--;
             SlamCount++;
-            // On from the fall so far, one tick's speed-up included, at most the top speed; a fall
-            // already faster keeps its speed (Luca: a dash never brakes it).
+            // On from the fall so far, one tick's speed-up included, at least the start speed (Luca:
+            // 8 m/s) and at most the top speed; a fall already faster keeps it (a dash never brakes).
             float fall = UMath.Max(0f, -motor.Velocity.Y);
-            motor.StartSlam(UMath.Max(fall, UMath.Min(SlamSpeed, fall + SlamAcceleration * dt)));
+            motor.StartSlam(UMath.Max(fall, UMath.Min(SlamSpeed, UMath.Max(StartSpeed, fall + SlamAcceleration * dt))));
         }
 
         // Grows only while not full, as the blaster's shots.
