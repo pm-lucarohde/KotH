@@ -24,6 +24,7 @@ namespace KotH.Client.Rendering
         static readonly ValueParameterKey<Vector2> InvDepthSize = ParameterKeys.NewValue<Vector2>(default, "FigureShadowMaskCS.InvDepthSize");
         static readonly ValueParameterKey<Int2> TilesSize = ParameterKeys.NewValue<Int2>(default, "FigureShadowMaskCS.TilesSize");
         static readonly ValueParameterKey<Matrix> ClipToRay = ParameterKeys.NewValue<Matrix>(default, "FigureShadowMaskCS.ClipToRay");
+        static readonly ValueParameterKey<Matrix> WorldToClip = ParameterKeys.NewValue<Matrix>(default, "FigureShadowMaskCS.WorldToClip");
         static readonly ValueParameterKey<Vector2> NearFar = ParameterKeys.NewValue<Vector2>(default, "FigureShadowMaskCS.NearFar");
         static readonly ValueParameterKey<Vector3> Eye = ParameterKeys.NewValue<Vector3>(default, "FigureShadowMaskCS.Eye");
         static readonly ValueParameterKey<int> TileCount = ParameterKeys.NewValue<int>(0, "FigureShadowMaskCS.TileCount");
@@ -246,6 +247,7 @@ namespace KotH.Client.Rendering
                 p.Set(InvDepthSize, new Vector2(1f / depthW, 1f / depthH));
                 p.Set(TilesSize, tilesSize);
                 p.Set(ClipToRay, AtmosphereEffects.ClipToRayOf(renderView));
+                p.Set(WorldToClip, renderView.ViewProjection);
                 p.Set(NearFar, nearFar);
                 p.Set(Eye, Matrix.Invert(renderView.View).TranslationVector);
                 p.Set(TileCount, tiles.Count);

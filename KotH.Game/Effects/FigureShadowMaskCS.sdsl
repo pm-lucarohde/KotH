@@ -8,6 +8,7 @@ shader FigureShadowMaskCS : ComputeShaderBase, Texturing, SunShadowCommon
     stage float2 InvDepthSize;
     stage int2 TilesSize;
     stage float4x4 ClipToRay;
+    stage float4x4 WorldToClip;
     stage float2 NearFar;
     stage float3 Eye;
     stage int TileCount;
@@ -34,6 +35,12 @@ shader FigureShadowMaskCS : ComputeShaderBase, Texturing, SunShadowCommon
     static const float Least = 1.6;
     static const float Narrow = 3.5;
     static const float Wide = 7.5;
+    // Grazing stretch cap: below StretchCos (at most 4x stretch) the shadow compresses around the
+    // nearest crease along the sun's tangent, staying joined at creases and untouched elsewhere.
+    static const float StretchCos = 0.25;
+    static const float GrazeWalkMax = 2.6;
+    static const float GrazeFrom = 0.06;
+    static const float GrazeTo = 0.16;
 
     // Precomputed Vogel disk pairs (r*cos(a), r*sin(a), 1 - 0.75*r^2) for 16, 20 and 24 taps.
     static const float3 Disk8[8] = {
@@ -254,7 +261,130 @@ shader FigureShadowMaskCS : ComputeShaderBase, Texturing, SunShadowCommon
         return sums.x / sums.y;
     }
 
-    float FromTileProjected(float4 q, float3 n, int tile, float2 pixelCenter, float worldPerPixel, out float blurPx)
+    float3 PositionFromFull(int2 fullPx, float viewDepth)
+    {
+        float2 uv = (float2(fullPx) + 0.5) * InvDepthSize;
+        return Eye + RayAt(uv) * viewDepth;
+    }
+
+    // Geometric normal at a full-res depth pixel (outward toward Eye) for crease detection.
+    float3 NormalAtFull(int2 px, float3 q0, float d0)
+    {
+        int2 pxL = max(px - int2(2, 0), int2(0, 0));
+        int2 pxR = min(px + int2(2, 0), DepthSize - 1);
+        int2 pxU = max(px - int2(0, 2), int2(0, 0));
+        int2 pxD = min(px + int2(0, 2), DepthSize - 1);
+        float dL = Linearize(DepthMap.Load(int3(pxL, 0)).r);
+        float dR = Linearize(DepthMap.Load(int3(pxR, 0)).r);
+        float dU = Linearize(DepthMap.Load(int3(pxU, 0)).r);
+        float dD = Linearize(DepthMap.Load(int3(pxD, 0)).r);
+        float3 dx = abs(dR - d0) < abs(d0 - dL) ? PositionFromFull(pxR, dR) - q0 : q0 - PositionFromFull(pxL, dL);
+        float3 dy = abs(dD - d0) < abs(d0 - dU) ? PositionFromFull(pxD, dD) - q0 : q0 - PositionFromFull(pxU, dU);
+        float3 n = cross(dx, dy);
+        n *= rsqrt(max(dot(n, n), 1e-30));
+        return dot(n, Eye - q0) < 0.0 ? -n : n;
+    }
+
+    // Tests one step along +tang for a concave sunlit crease: 0 same face, 1 crease (with exact
+    // plane intersection sExact), 2 foreground occluder (skip), 3 convex bend/drop-off/edge (stop).
+    int ProbeConcave(float3 p, float3 N, float3 L, float3 tang, float s, float worldPerPixel,
+                     inout int normChecks, out float sExact, out bool offScreen)
+    {
+        sExact = s;
+        offScreen = false;
+        float3 pStep = p + tang * s;
+        float4 clip = mul(float4(pStep, 1.0), WorldToClip);
+        if (clip.w <= 1e-4)
+        {
+            offScreen = true;
+            return 3;
+        }
+        float2 uv = float2(clip.x / clip.w * 0.5 + 0.5, 0.5 - clip.y / clip.w * 0.5);
+        if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0)
+        {
+            offScreen = true;
+            return 3;
+        }
+        int2 px = clamp(int2(uv * float2(DepthSize)), int2(0, 0), DepthSize - 1);
+        float zRaw = DepthMap.Load(int3(px, 0)).r;
+        if (zRaw < ArmsSqueeze)
+            return 2;
+        if (zRaw >= 1.0)
+            return 3;
+        float dQ = Linearize(zRaw);
+        float3 Q = PositionFromFull(px, dQ);
+        float e = dot(Q - p, N);
+        float planeEps = max(0.015, 0.04 * s + 2.0 * worldPerPixel);
+        if (e < -planeEps)
+            return 3;
+        if (e <= planeEps)
+            return 0;
+        if (normChecks >= 2)
+            return 3;
+        normChecks++;
+        float3 nQ = NormalAtFull(px, Q, dQ);
+        float cQ = -dot(nQ, L);
+        float denom = dot(tang, nQ);
+        if (cQ >= StretchCos * 0.85 && denom < -0.15)
+        {
+            float tHit = dot(Q - p, nQ) / denom;
+            if (tHit >= -0.05 && tHit <= s + 0.08)
+            {
+                sExact = clamp(tHit, 0.0, s);
+                return 1;
+            }
+            return 2;
+        }
+        return (cQ < -0.15 || length(Q - pStep) > max(0.25, 0.75 * s)) ? 2 : 0;
+    }
+
+    // Walks along +tang to the nearest concave sunlit crease and returns the UV compression shift.
+    float2 GrazeShiftUV(float3 p, float3 n, float3 axisU, float3 axisV, float3 L, float worldPerPixel)
+    {
+        float3 N = n * rsqrt(max(dot(n, n), 1e-30));
+        if (dot(N, Eye - p) < 0.0)
+            N = -N;
+        float cosSigned = -dot(N, L);
+        float gain = max(StretchCos - cosSigned, 0.0) * smoothstep(-StretchCos, -0.10, cosSigned);
+        if (gain <= 0.0)
+            return 0.0;
+        float3 tang = L + cosSigned * N;
+        float sinTheta = length(tang);
+        tang /= max(sinTheta, 1e-5);
+        float sHit = 0.0;
+        bool valid = false;
+        int normChecks = 0;
+        for (int i = 1; i <= 8; i++)
+        {
+            float t = float(i) * 0.125;
+            float s = GrazeWalkMax * t * t;
+            float sExact;
+            bool edge;
+            int res = ProbeConcave(p, N, L, tang, s, worldPerPixel, normChecks, sExact, edge);
+            if (res == 1)
+            {
+                sHit = sExact;
+                valid = true;
+                break;
+            }
+            if (res == 3)
+            {
+                if (edge)
+                {
+                    sHit = s;
+                    valid = true;
+                }
+                break;
+            }
+        }
+        if (!valid || sHit <= 0.0)
+            return 0.0;
+        float2 mUV = float2(dot(N, axisU), dot(N, axisV)) / max(sinTheta, 1e-5);
+        return (-sHit * gain) * mUV;
+    }
+
+    float FromTileProjected(float4 q, float3 p, float3 n, bool isWorld,
+                            int tile, float2 pixelCenter, float worldPerPixel, out float blurPx)
     {
         float4x4 toUV = WorldToTile[tile];
         float4 rect = TileRects[tile];
@@ -268,10 +398,6 @@ shader FigureShadowMaskCS : ComputeShaderBase, Texturing, SunShadowCommon
         float3 axisU = float3(toUV._11, toUV._21, toUV._31);
         float3 axisV = float3(toUV._12, toUV._22, toUV._32);
         float3 axisZ = float3(toUV._13, toUV._23, toUV._33);
-        float nz = dot(axisZ, n) * (metres * metres);
-        float2 nuv = float2(dot(axisU, n), dot(axisV, n)) / (uvPerMetre * uvPerMetre);
-        float limit = 10.0 * depthPerMetre / uvPerMetre;
-        float2 gradient = clamp(-nuv / (abs(nz) > 1e-12 ? nz : 1e-12), -limit, limit);
 
         float z = q.z;
         float texelPx = texel / worldPerPixel;
@@ -282,6 +408,30 @@ shader FigureShadowMaskCS : ComputeShaderBase, Texturing, SunShadowCommon
             blurPx = search < 4.0 ? clamp(0.75 * texelPx, 0.0, 1.5) : 0.0;
             return 1.0;
         }
+
+        // Grazing stretch cap: only for world pixels actually hit by a shadow on faces below StretchCos.
+        float3 L = axisZ * metres;
+        float facing = abs(dot(L, n)) * rsqrt(max(dot(n, n), 1e-30));
+        if (isWorld && facing < StretchCos)
+        {
+            float2 shift = GrazeShiftUV(p, n, axisU, axisV, L, worldPerPixel);
+            if (any(shift != 0.0))
+            {
+                q.xy += shift;
+                found = Moments(q.xy, search, rect, top);
+                if (found.x <= 0.0)
+                {
+                    blurPx = search < 4.0 ? clamp(0.75 * texelPx, 0.0, 1.5) : 0.0;
+                    return 1.0;
+                }
+            }
+        }
+
+        float nz = dot(axisZ, n) * (metres * metres);
+        float2 nuv = float2(dot(axisU, n), dot(axisV, n)) / (uvPerMetre * uvPerMetre);
+        float maxSlope = facing < StretchCos ? (1.0 / StretchCos) : 10.0;
+        float limit = maxSlope * depthPerMetre / uvPerMetre;
+        float2 gradient = clamp(-nuv / (abs(nz) > 1e-12 ? nz : 1e-12), -limit, limit);
 
         float mean = found.y / found.x;
         float passing = Passing(found, z);
@@ -296,14 +446,15 @@ shader FigureShadowMaskCS : ComputeShaderBase, Texturing, SunShadowCommon
         float radius = max(gap * SunTangent / texel, Least);
         blurPx = clamp(max(0.75 * texelPx, 0.25 * radius * texelPx), 0.0, 3.0);
 
+        float wide = max(saturate((radius - Narrow) / (Wide - Narrow)), 1.0 - smoothstep(GrazeFrom, GrazeTo, facing));
         float shadow = 1.0;
-        if (radius < Wide)
+        if (wide < 1.0)
             shadow = FilterDisk(q.xyz, gradient, radius, rect, pixelCenter);
-        if (radius > Narrow)
+        if (wide > 0.0)
         {
             float3 cover = Moments(q.xy, radius, rect, top);
             float behind = cover.x > 0.0 ? Passing(cover, z) * saturate((1.0 - z) * 4.0) : 0.0;
-            shadow = lerp(shadow, 1.0 - cover.x * (1.0 - behind), saturate((radius - Narrow) / (Wide - Narrow)));
+            shadow = lerp(shadow, 1.0 - cover.x * (1.0 - behind), wide);
         }
         return lerp(1.0, shadow, fade);
     }
@@ -448,7 +599,8 @@ shader FigureShadowMaskCS : ComputeShaderBase, Texturing, SunShadowCommon
                         hasNormal = true;
                     }
                     float tileBlur;
-                    shadow = min(shadow, FromTileProjected(qProj, n, int(bit), pixelCenter, worldPerPixel, tileBlur));
+                    shadow = min(shadow, FromTileProjected(qProj, p, n, signedDepth > 0.0,
+                                                           int(bit), pixelCenter, worldPerPixel, tileBlur));
                     blurFull = max(blurFull, tileBlur);
                 }
                 blurHalf = blurFull * 0.5;
