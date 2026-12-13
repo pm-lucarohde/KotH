@@ -36,7 +36,7 @@ var painters = new (string Name, Func<PyRandom, (PilImage Image, double[] Relief
     ("Quartz", Flat(Quartz)), ("Planks", Flat(Planks)), ("Cobble", Flat(Cobble)), ("Sandstone", Flat(Sandstone)),
     // Volcano's rock (Luca: grey-black like a real volcano), after them for the same reason.
     ("Basalt", Flat(Basalt)),
-    // The Ladder's painted marble (Luca: "fewer squares, drawn by hand like Atrium", now Domus), last again.
+    // The Ladder's painted marble (Luca: "fewer squares, drawn by hand like Domus"), last again.
     ("Marble", Flat(Marble)), ("Paving", Flat(Paving)), ("TrimStone", Flat(TrimStone)),
     // Roman Domus (Luca: light stone and concrete columns), last again.
     ("Travertine", Flat(Travertine)), ("Concrete", Flat(Concrete)), ("Flagstone", Flat(Flagstone)), ("RoofTiles", Flat(RoofTiles)),
@@ -759,7 +759,7 @@ static PilImage Bark(PyRandom rng)
 }
 
 // Domus's blocks for PaintedTriplanar: 2 m per repeat, so a texture holds 2 x 2 blocks and its
-// joints fall on the block grid. Bricks as Minecraft lays them (rows, staggered), painted in the
+// joints fall on the block grid. Bricks in staggered rows, painted in the
 // figures' style; per brick a lit top-left edge, a dark lower one, strokes and the odd crack.
 static PilImage Masonry(PyRandom rng, int[] mortar, int[][] tones, int rows, int perRow, double stagger, double joint, double bevel)
 {

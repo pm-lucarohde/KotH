@@ -30,7 +30,7 @@ namespace KotH.Shared.Match
         }
     }
 
-    /// <summary>A bounce pad (The Ladder's slime): the entity stands in the middle of its top. A body
+    /// <summary>A bounce pad (The Ladder's trampolines): the entity stands in the middle of its top. A body
     /// landing on it faster than the motor's PadMinSpeed flies up again with Bounce of that speed,
     /// unless it crouches. Axis-aligned; no collider (the pad's block is the map's).</summary>
     [DataContract("KotH.BouncePad")]

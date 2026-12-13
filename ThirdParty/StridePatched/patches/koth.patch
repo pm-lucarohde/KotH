@@ -274,7 +274,7 @@ index b09d536..bbda204 100644
  
 -#warning Norbo: What would be a good heuristic to automatically swap to big, we can provide an override for users if they know what they are doing, but I would like to have it choose automatically by default, I'm guessing it's not just a case of (child > 5) ? big : small
 -    public bool IsBig => false;
-+    // KotH patch: build a BigCompound BVH for large terrain chunks (up to 3,396 triangles on Atrium)
++    // KotH patch: build a BigCompound BVH for large terrain chunks (up to 3,396 triangles on Domus)
 +    // instead of linear O(N) child scans per sweep/raycast/overlap.
 +    public bool IsBig => _colliders.Count > 16;
  

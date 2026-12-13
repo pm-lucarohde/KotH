@@ -103,8 +103,8 @@ public static class M
     public static readonly Rgb Wood = new(0.42, 0.31, 0.18);
     public static readonly Rgb Leaves = new(0.24, 0.42, 0.16);
     public static readonly Rgb Scorched = new(0.17, 0.15, 0.14);   // the crater's stone near the magma
-    public static double AoStep = 0.16;         // darker per solid block over half of a corner's eight (Minecraft's steps)
-    public static double Smooth = 0.7;          // Surface Nets strength: 0 cubes, 1 as round as NoCubes
+    public static double AoStep = 0.16;         // darker per solid block over half of a corner's eight (in steps)
+    public static double Smooth = 0.7;          // Surface Nets strength: 0 cubes, 1 fully round
     public static double SlopeLimit = 50.0;     // the player motor's, to report how much ground one stands on
     public static double TrunkRadius = 0.5;     // trunks are round (Luca), as thick as the block was
     public static double TrunkFoot = 0.55;      // and this thick at the ground, widening over TrunkFlare like roots
@@ -756,9 +756,9 @@ public static class Climb
     }
 }
 
-/// <summary>Surface Nets as in NoCubes: every block face between solid and air is a quad,
+/// <summary>Surface Nets: every block face between solid and air is a quad,
 /// but its corners move off the block corners towards the mean of the surface crossings
-/// round them, by Smooth (0: cubes, 1: NoCubes). Corners are shared per kind of block, so
+/// round them, by Smooth (0: cubes, 1: fully round). Corners are shared per kind of block, so
 /// ground and leaves never blend.</summary>
 public sealed class Mesh
 {

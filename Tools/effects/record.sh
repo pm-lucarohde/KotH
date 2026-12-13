@@ -40,7 +40,7 @@ run "KOTH_SHOT_SECONDS=10 KOTH_SHOT_STRIKE=2,4 KOTH_SHOT_HIT=0" --offline --bots
 run "KOTH_SHOT_SECONDS=8 KOTH_SHOT_THIRD=1" --offline --bots 3 --map Test
 run "KOTH_SHOT_SECONDS=8 KOTH_SHOT_THIRD=1" --offline --bots 3 --mode duo
 run "KOTH_SHOT_SECONDS=10 KOTH_SHOT_THIRD=1 KOTH_SHOT_STRIKE=2,4 KOTH_SHOT_AT=0,0.95,27.5 KOTH_SHOT_FACE=0 KOTH_SHOT_PITCH=-20" --offline --bots 3 --map Domus
-# The Ladder: its tower from the spawn ring (tinted marble, slime, glass).
+# The Ladder: its tower from the spawn ring (tinted marble, pad gel, glass).
 run "KOTH_SHOT_SECONDS=8 KOTH_SHOT_THIRD=1 KOTH_SHOT_AT=0,0.95,13 KOTH_SHOT_FACE=0 KOTH_SHOT_PITCH=30" --offline --bots 3 --map TheLadder
 run "KOTH_SHOT_SECONDS=3 KOTH_SHOT_AT=-33,0.95,-31 KOTH_SHOT_FACE=0 KOTH_SHOT_YAW=-135 KOTH_SHOT_THIRD=4 KOTH_SHOT_PITCH=-35 KOTH_SHOT_MOVE=0,1" --offline --bots 3 --map Pyramid
 run "KOTH_SHOT_SECONDS=6 KOTH_SHOT_AT=0,11.5,3 KOTH_SHOT_FACE=0 KOTH_SHOT_YAW=200 KOTH_SHOT_PITCH=-8" --offline --map Pyramid

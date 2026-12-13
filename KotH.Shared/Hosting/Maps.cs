@@ -11,7 +11,7 @@ namespace KotH.Shared.Hosting
         /// <summary>The test ground the probes measure on, as it came from Unity.</summary>
         public const string Test = "Test";
 
-        /// <summary>Shotbow's Smash map from Minecraft in Roman dress (Tools/maps/Domus.cs).</summary>
+        /// <summary>A round arena in Roman dress (Tools/maps/Domus.cs).</summary>
         public const string Domus = "Domus";
 
         /// <summary>A North German brick &amp; Speicherstadt tower climb (Tools/maps/Ladder.cs).</summary>

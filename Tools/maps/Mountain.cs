@@ -1,5 +1,5 @@
 #!/usr/bin/env -S dotnet run
-// The block mountain of Mount Destiny (Luca, after a Minecraft map): writes Mountain.glb, Sea.glb,
+// The block mountain of Mount Destiny: writes Mountain.glb, Sea.glb,
 // KotH.Shared/Resources/Maps/MountDestinyTerrain.bin and .work/maps/mountain.png; --map Volcano the
 // rounder first version of 22.10.2026 as Volcano*. 1 m blocks: one up is a jump, two a double jump.
 //   dotnet run Tools/maps/Mountain.cs [-- --map Volcano --seed N]   then Tools/maps/MapUV [--map Volcano]

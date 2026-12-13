@@ -1,6 +1,5 @@
 #!/usr/bin/env -S dotnet run
-// Map "Domus" (once "Atrium") after Shotbow's Smash map cp_atrium_2 (used with Shotbow's permission), built anew as a
-// round arena in a Roman dress (Luca: light stone and concrete): its plan and measures (heights x 0.8) as
+// Map "Domus": a round arena in a Roman dress (Luca: light stone and concrete): its plan and measures as
 // lathed rings, columns and arches (ArenaShapes.cs), MountDestiny's trees. Writes Domus.glb and DomusTerrain.bin.
 //   dotnet run Tools/maps/Domus.cs   then Tools/maps/MapUV --map Domus
 #:project ../../KotH.MapFormat/KotH.MapFormat.csproj

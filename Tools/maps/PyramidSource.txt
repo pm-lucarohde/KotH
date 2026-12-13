@@ -1,4 +1,4 @@
-# Pyramid source data, written by .work/pyramid/source_data.py from the schematic; do not edit.
+# Pyramid source data, written by .work/pyramid/source_data.py; do not edit.
 [ground] z -48..48, x -48..50
                                                                                                    
                                           cgggb=pgdggcc                                            

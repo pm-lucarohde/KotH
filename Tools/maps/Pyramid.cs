@@ -1,7 +1,7 @@
 #!/usr/bin/env -S dotnet run
-// Map "Pyramid" after the KotH map koth_map_minecraftinfinity (used with its author's permission): a Mexican Maya
-// step pyramid in a walled garden, keeping the source's layout (PyramidSource.txt, 1 m across, 0.8 m high) and
-// old collision hulls. Writes Pyramid.glb, PyramidTerrain.bin and the far trees' TreeImpostors(Normal).png.
+// Map "Pyramid": a Mexican Maya step pyramid in a walled garden, keeping the source's layout (PyramidSource.txt,
+// 1 m across, 0.8 m high) and old collision hulls. Writes Pyramid.glb, PyramidTerrain.bin and the far trees'
+// TreeImpostors(Normal).png.
 //   dotnet run Tools/maps/Pyramid.cs   then Tools/maps/MapUV --map Pyramid
 #:project ../../KotH.MapFormat/KotH.MapFormat.csproj
 #:include ArenaShapes.cs
@@ -29,7 +29,7 @@ var arena = new Arena();
 var chunky = Arena.Chamfered;
 
 // ---- the grid: block (x, y, z) of the source spans x +- 0.5, z +- 0.5 and heights y * 0.8 to (y + 1) * 0.8;
-// the ground layer is y -1, its top height 0. The beacon's column is x = z = 0 ----
+// the ground layer is y -1, its top height 0. The summit's column is x = z = 0 ----
 const double Rise = 0.8;
 double H(double y) => y * Rise;
 
@@ -580,7 +580,7 @@ Square(Carved, 1.5, H(21), H(22));
 foreach (var (e, y) in new[] { (5.5, 18), (4.5, 19), (3.5, 20), (2.5, 21) })
     MayaTier(e, H(y + 1), accent: y is 19 or 21);
 
-// Pierced Maya roof comb (cresteria) & golden solar flame crowning the summit (H(22)..H(24.8), replaces glass beacon).
+// Pierced Maya roof comb (cresteria) & golden solar flame crowning the summit (H(22)..H(24.8), replaces the old glass light).
 Box(Basalt, -1.45, 1.45, H(22), H(22) + 0.34, -1.45, 1.45, solid: true);
 foreach (int sx in new[] { -1, 1 })
     foreach (int sz in new[] { -1, 1 })
