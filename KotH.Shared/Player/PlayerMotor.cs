@@ -843,14 +843,16 @@ namespace KotH.Shared.Player
             if (!slam)
                 UpdateJumpCut(input.JumpHeld, dt);
 
+            Vector3 risePush = Vector3.Zero;
             if (slam)
                 velocity = new Vector3(0f, -slamSpeed, 0f);
             else if (climbing)
                 Climb(input, dt);
             // A body still rising against a face too steep to stand on flies on; it slides from the
             // top on (Luca: the slide's downhill floor threw a jump back down mid-rise, deliberate change).
-            else if (steepReading && knownGround && !jumped && velocity.Y > 0f)
-                RiseAgainstSteep(dt);
+            else if (steepReading && knownGround && !jumped && velocity.Y > 0f
+                     && !StairAhead(position, dt, groundNormal, out _))
+                risePush = RiseAgainstSteep(dt);
             else if (onSteepGround && !jumped && velocity.Y <= 0f)
                 SlideDownSteep(dt);
             else
@@ -881,18 +883,55 @@ namespace KotH.Shared.Player
             Vector3 delta = UMath.Mul(velocity, dt);
             if (touching && knownGround && !jumped && !slam && !isCrouching && !sliding && !settling && !climbing)
                 delta = UMath.Add(delta, EdgeSlip(dt));
+            // What the tick asked for before a face's push was taken out (RiseAgainstSteep, the redos
+            // below): ClipKnock measures the wall's share against it, else a knock there never bounced.
+            Vector3 asked = UMath.Add(velocity, risePush);
             CapsuleSweep.Result moved = MoveBody(delta, grounded);
 
             // The tick a rising body meets such a face (or touches it again) the sweep still laid the
             // push into it onto the face as height: once more from the start without that push.
             if (!grounded && !climbing && !slam && velocity.Y > 0f && moved.hasGround
                 && moved.groundNormal.Y < UMath.Cos(SlopeLimit * UMath.Deg2Rad)
-                && position.Y - beforeMove.Y > delta.Y + 1e-4f)
+                && position.Y - beforeMove.Y > delta.Y + 1e-4f && !StairAhead(beforeMove, dt, moved.groundNormal, out _))
             {
+                hasContactNormal = false;
                 position = beforeMove;
                 DropPushInto(moved.groundNormal);
                 delta = UMath.Mul(velocity, dt);
                 moved = MoveBody(delta, false);
+            }
+            // A falling body it must not lift either: at a face's foot the probe read the face every
+            // other tick, the fall pushed into it and rose 6 cm up it, the next tick fell back (Luca).
+            else if (!grounded && !steppedUp && !climbing && !slam && velocity.Y <= 0f && moved.hasContact
+                     && position.Y - beforeMove.Y > 1e-4f && SteepContact(moved, out Vector3 under)
+                     && !StairAhead(beforeMove, dt, under, out _))
+            {
+                // Only the horizontal push goes: counted in, the fall threw the body back off the face.
+                float fall = velocity.Y;
+                velocity.Y = 0f;
+                DropPushInto(under);
+                velocity.Y = fall;
+                hasContactNormal = false;
+                position = beforeMove;
+                delta = UMath.Mul(velocity, dt);
+                moved = MoveBody(delta, false);
+            }
+            // Walking into such a face it is a wall too (Luca): laid onto it, the body rose a few
+            // millimetres a tick, lost the floor and slid back, over and over. Steps are TryStepUp's;
+            // their edges also read steep to the capsule, but the ankle meets their upright riser.
+            else if (grounded && !jumped && !steppedUp && !climbing && !slam && moved.hasContact
+                     && moved.lastNormal.Y > 0f && moved.lastNormal.Y < UMath.Cos(SlopeLimit * UMath.Deg2Rad)
+                     && position.Y - beforeMove.Y > 1e-4f && !StairAhead(beforeMove, dt, moved.lastNormal, out Vector3 face))
+            {
+                // Only the walk counts: the downward pin would read as a push into the face and shove back.
+                float pin = velocity.Y;
+                velocity.Y = 0f;
+                DropPushInto(face);
+                velocity.Y = pin;
+                hasContactNormal = false;
+                position = beforeMove;
+                delta = UMath.Mul(velocity, dt);
+                moved = MoveBody(delta, grounded);
             }
             touchingGround = moved.hasGround;
             if (slam && touchingGround)
@@ -909,7 +948,6 @@ namespace KotH.Shared.Player
             // sprint that never ends, a body push with invented momentum
             // and a lastStepSpeed that disagreed with velocity. A riser low
             // enough to climb keeps it, see CapsuleSweep.IsRiser.
-            Vector3 asked = velocity;
             velocity = moved.velocity;
             ClipKnock(asked);
             if (world.Pads.Count > 0 && touchingGround && !climbing && !isCrouching && asked.Y < -PadMinSpeed)
@@ -1253,11 +1291,58 @@ namespace KotH.Shared.Player
 
         /// <summary>Rising against a face too steep to stand on: the vertical flies as in free air and only
         /// the horizontal push into the face goes. Kept, the sweep laid it onto the face as height (a
-        /// sprint jump rose 0.25 m higher than on flat ground; Luca: no higher than there).</summary>
-        void RiseAgainstSteep(float dt)
+        /// sprint jump rose 0.25 m higher than on flat ground; Luca: no higher than there). Returns the
+        /// speed taken, for ClipKnock.</summary>
+        Vector3 RiseAgainstSteep(float dt)
         {
             velocity.Y += Gravity * dt;
+            Vector3 before = velocity;
             DropPushInto(groundNormal);
+            return UMath.Sub(before, velocity);
+        }
+
+        /// <summary>Whether the ankle meets a stair's upright riser (or nothing at all). Else the face to
+        /// walk along: the steep face the ankle ray met, or the one the capsule touched.</summary>
+        bool StairAhead(Vector3 from, float dt, Vector3 touched, out Vector3 face)
+        {
+            face = touched;
+            Vector3 step = UMath.Mul(new Vector3(velocity.X, 0f, velocity.Z), dt);
+            float travel = UMath.Magnitude(step);
+            if (travel < 0.0001f)
+                return false;
+            Vector3 feet = UMath.Sub(UMath.Add(from, UMath.Mul(UMath.Up, CenterY)),
+                                     UMath.Mul(UMath.Up, currentHeight * 0.5f));
+            Vector3 ankle = UMath.Add(feet, UMath.Mul(UMath.Up, 0.01f));
+            // Along the ground (level in the air): uphill the ray met the slope before the face above it.
+            Vector3 floor = grounded ? groundNormal : UMath.Up;
+            Vector3 along = UMath.Sub(step, UMath.Mul(floor, UMath.Dot(step, floor)));
+            float alongLength = UMath.Magnitude(along);
+            if (alongLength < 1e-6f)
+                return false;
+            float reach = travel + SkinWidth + StepProbeAhead + BodyRadius;
+            if (!world.Raycast(ankle, UMath.Div(along, alongLength), reach, WorldMask, out QueryHit hit))
+            {
+                // Nothing ahead: look towards what the capsule touched. Nothing there either is a
+                // corner beside the ankle, as at a stair's end.
+                var toward = new Vector3(-touched.X, 0f, -touched.Z);
+                float towardLength = UMath.Magnitude(toward);
+                if (towardLength < 1e-4f
+                    || !world.Raycast(ankle, UMath.Div(toward, towardLength), reach, WorldMask, out hit))
+                    return true;
+            }
+            if (hit.Normal.Y <= UprightRiser)
+                return true;
+            if (hit.Normal.Y < UMath.Cos(SlopeLimit * UMath.Deg2Rad))
+                face = hit.Normal;
+            return false;
+        }
+
+        /// <summary>The face too steep to stand on a move touched: the last one, else the most upright.</summary>
+        bool SteepContact(in CapsuleSweep.Result moved, out Vector3 normal)
+        {
+            float walkable = UMath.Cos(SlopeLimit * UMath.Deg2Rad);
+            normal = moved.lastNormal.Y > 0f && moved.lastNormal.Y < walkable ? moved.lastNormal : moved.groundNormal;
+            return moved.hasGround && normal.Y > 0f && normal.Y < walkable;
         }
 
         /// <summary>Takes from the horizontal speed what pushes into a face, so the body runs along it
@@ -1526,6 +1611,12 @@ namespace KotH.Shared.Player
             return r;
         }
 
+        /// <summary>How far a ledge in the ground's own plane (normals within 2.5°) must stand above it
+        /// to count as a step. A step's edge tilts the ground normal, so other ledges always count.</summary>
+        const float MinStepRise = 0.02f, SamePlane = 0.999f;
+        /// <summary>Faces whose normal rises less than this are upright risers (stairs), not slopes.</summary>
+        const float UprightRiser = 0.05f;
+
         /// <summary>
         /// Climbs a step, but only onto a ledge it has actually measured:
         /// blocked ahead, room one step higher, and a walkable surface there.
@@ -1586,9 +1677,25 @@ namespace KotH.Shared.Player
             if (ledge.Normal.Y < walkable)
                 return;
 
+            // In a corner of steep faces the ray from above can land beside them, on the slope the
+            // body stands on: no step, the same plane further up (Luca: lifted 8 cm, fell, again).
+            if (grounded && groundNormal.Y >= walkable && UMath.Dot(ledge.Normal, groundNormal) > SamePlane
+                && UMath.Dot(UMath.Sub(ledge.Point, bottom), groundNormal) + radius + SkinWidth < MinStepRise)
+                return;
+
             float rise = maxStepHeight - ledge.Distance;
             if (rise <= 0.001f)
                 return;
+
+            // A lip before a sloped face too steep to stand on: lifted onto it the body met that face,
+            // fell back and was lifted again (Luca, at a face's foot). Upright risers are stairs.
+            Vector3 onLip = UMath.Mul(UMath.Up, rise + SkinWidth);
+            int faces = world.CapsuleCastForward(UMath.Add(bottom, onLip), UMath.Add(top, onLip), radius,
+                                                  forward, reach, WorldMask, groundHits);
+            for (int i = 0; i < faces; i++)
+                if (groundHits[i].Normal.Y > UprightRiser && groundHits[i].Normal.Y < walkable
+                    && UMath.Dot(groundHits[i].Normal, forward) < -1e-4f)
+                    return;
 
             MoveBody(UMath.Mul(UMath.Up, rise + SkinWidth));
 
