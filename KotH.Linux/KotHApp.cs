@@ -528,14 +528,14 @@ sealed class KotHGame : Game
         if (present)
             KotH.Client.Rendering.LowLatency.BeforePresent();
         base.EndDraw(present);
+        // Stride 4.4.3 frees disposed Vulkan objects only in ExecuteCommandLists, which one list per frame never
+        // calls: every disposed texture kept its memory, the third map change ran out of VRAM (device lost). An empty
+        // submit now and then frees what the GPU is done with; before the wait below, not after its go (late frame).
+        if (++frames % 30 == 0)
+            GraphicsDevice.ExecuteCommandLists(0, NoCommandLists);
         // Reflex or Anti-Lag 2 holds the next frame here, before its events are pumped and its input read.
         if (present)
             KotH.Client.Rendering.LowLatency.NextFrame();
-        // Stride 4.4.3 frees disposed Vulkan objects only in ExecuteCommandLists, which one list per frame never
-        // calls: every disposed texture kept its memory, the third map change ran out of VRAM (device lost). An empty
-        // submit now and then frees what the GPU is done with.
-        if (++frames % 30 == 0)
-            GraphicsDevice.ExecuteCommandLists(0, NoCommandLists);
         if (presented || !present)
             return;
         presented = true;

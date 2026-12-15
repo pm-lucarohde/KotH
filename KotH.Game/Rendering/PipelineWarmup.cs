@@ -23,10 +23,9 @@ namespace KotH.Client.Rendering
     public static class PipelineWarmup
     {
         static readonly byte[] Magic = "KOTHPW2\n"u8.ToArray(), MagicBefore = "KOTHPW1\n"u8.ToArray();
+        // Records stay until a replay fails (an effect this build lacks) or the file is full (Luca: test starts
+        // aged a map's pipelines out, the next build hitched mid-round again).
         const int Most = 4096;
-        // A record no run used in this many starts goes (a pipeline of an earlier build, else replayed forever);
-        // 10, not fewer, so a map played now and then keeps its pipelines.
-        const int MostIdle = 10;
 
         sealed class Entry
         {
@@ -279,19 +278,20 @@ namespace KotH.Client.Rendering
         static int[] Sizes => [Unsafe.SizeOf<BlendStateDescription>(), Unsafe.SizeOf<RasterizerStateDescription>(),
                                Unsafe.SizeOf<DepthStencilStateDescription>(), Unsafe.SizeOf<RenderOutputDescription>()];
 
-        // Full: the oldest record no pipeline of this run uses goes, so a new build's pipelines are still kept.
+        // Full: the record unused for the most starts goes, so a new build's pipelines are still kept.
         static bool MakeRoom()
         {
             if (records.Count < Most)
                 return true;
+            int drop = -1;
             for (int i = 0; i < records.Count; i++)
-                if (!used.Contains(records[i].Key))
-                {
-                    known.Remove(records[i].Key);
-                    records.RemoveAt(i);
-                    return true;
-                }
-            return false;
+                if (!used.Contains(records[i].Key) && (drop < 0 || records[i].Idle > records[drop].Idle))
+                    drop = i;
+            if (drop < 0)
+                return false;
+            known.Remove(records[drop].Key);
+            records.RemoveAt(drop);
+            return true;
         }
 
         static void Load()
@@ -341,23 +341,19 @@ namespace KotH.Client.Rendering
                 lock (records)
                 {
                     // Idle counts from the file's, so saving twice in one run does not count twice.
-                    int kept = 0;
+                    writer.Write(records.Count);
                     foreach (Entry entry in records)
-                        kept += Idle(entry) <= MostIdle ? 1 : 0;
-                    writer.Write(kept);
-                    foreach (Entry entry in records)
-                        if (Idle(entry) <= MostIdle)
-                        {
-                            writer.Write(Idle(entry));
-                            writer.Write(entry.Record.Length);
-                            writer.Write(entry.Record);
-                        }
+                    {
+                        writer.Write(Idle(entry));
+                        writer.Write(entry.Record.Length);
+                        writer.Write(entry.Record);
+                    }
                 }
             }
             File.Move(temporary, path, overwrite: true);
             written = true;
         }
 
-        static int Idle(Entry entry) => used.Contains(entry.Key) ? 0 : entry.Idle + 1;
+        static int Idle(Entry entry) => used.Contains(entry.Key) ? 0 : Math.Min(entry.Idle + 1, int.MaxValue - 1);
     }
 }
