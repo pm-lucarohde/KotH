@@ -847,7 +847,11 @@ namespace KotH.Shared.Player
                 velocity = new Vector3(0f, -slamSpeed, 0f);
             else if (climbing)
                 Climb(input, dt);
-            else if (onSteepGround && !jumped)
+            // A body still rising against a face too steep to stand on flies on; it slides from the
+            // top on (Luca: the slide's downhill floor threw a jump back down mid-rise, deliberate change).
+            else if (steepReading && knownGround && !jumped && velocity.Y > 0f)
+                RiseAgainstSteep(dt);
+            else if (onSteepGround && !jumped && velocity.Y <= 0f)
                 SlideDownSteep(dt);
             else
                 velocity.Y += Gravity * dt;
@@ -878,6 +882,18 @@ namespace KotH.Shared.Player
             if (touching && knownGround && !jumped && !slam && !isCrouching && !sliding && !settling && !climbing)
                 delta = UMath.Add(delta, EdgeSlip(dt));
             CapsuleSweep.Result moved = MoveBody(delta, grounded);
+
+            // The tick a rising body meets such a face (or touches it again) the sweep still laid the
+            // push into it onto the face as height: once more from the start without that push.
+            if (!grounded && !climbing && !slam && velocity.Y > 0f && moved.hasGround
+                && moved.groundNormal.Y < UMath.Cos(SlopeLimit * UMath.Deg2Rad)
+                && position.Y - beforeMove.Y > delta.Y + 1e-4f)
+            {
+                position = beforeMove;
+                DropPushInto(moved.groundNormal);
+                delta = UMath.Mul(velocity, dt);
+                moved = MoveBody(delta, false);
+            }
             touchingGround = moved.hasGround;
             if (slam && touchingGround)
             {
@@ -1233,6 +1249,29 @@ namespace KotH.Shared.Player
 
             velocity.X = next.X;
             velocity.Z = next.Z;
+        }
+
+        /// <summary>Rising against a face too steep to stand on: the vertical flies as in free air and only
+        /// the horizontal push into the face goes. Kept, the sweep laid it onto the face as height (a
+        /// sprint jump rose 0.25 m higher than on flat ground; Luca: no higher than there).</summary>
+        void RiseAgainstSteep(float dt)
+        {
+            velocity.Y += Gravity * dt;
+            DropPushInto(groundNormal);
+        }
+
+        /// <summary>Takes from the horizontal speed what pushes into a face, so the body runs along it
+        /// or away; the vertical stays.</summary>
+        void DropPushInto(Vector3 normal)
+        {
+            float into = UMath.Dot(velocity, normal);
+            float flat = normal.X * normal.X + normal.Z * normal.Z;
+            if (into < 0f && flat > 1e-6f)
+            {
+                float k = -into / flat;
+                velocity.X += k * normal.X;
+                velocity.Z += k * normal.Z;
+            }
         }
 
         /// <summary>Slides down a face that is too steep to stand on, against the
