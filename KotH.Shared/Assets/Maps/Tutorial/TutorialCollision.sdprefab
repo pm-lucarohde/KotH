@@ -25,8 +25,11 @@ Hierarchy:
         - ref!! 400B3F83-943D-52F9-A988-2D72490700FA
         - ref!! 2D6C89F6-0DFF-53AC-BCC9-FCA545F6D1C7
         - ref!! 29ECE977-BE1F-5C51-8088-8C4FBB6C7768
+        - ref!! 3CF0C4B1-12C8-5C38-B5EB-7DD59E28C0A2
         - ref!! 100A97D3-B97E-5CDD-ABC9-4A2105832D5B
+        - ref!! 9FF67913-9F20-5DF2-996D-EE0D5C2E3ADB
         - ref!! 887FFFE8-BE73-50DA-B91E-E24329D524A8
+        - ref!! CFB580B2-F427-5BE9-9E7A-C708126B66DF
         - ref!! 4C6DE6CE-B218-520F-BBE6-8910840816C4
         - ref!! C9661FBE-385E-5530-A8C3-2AD7DDB70F56
         - ref!! D6604443-F42C-5B05-9BC4-AD3D8BBA863C
@@ -53,7 +56,9 @@ Hierarchy:
         - ref!! EC4E01AB-3E4D-59CE-B226-3DC3E881782F
         - ref!! 4644F91D-CAAC-5825-AC56-557A54503410
         - ref!! 104A32A8-5F88-5CF4-A260-5AB3FAA831A1
+        - ref!! 46B37754-72AF-56EA-9348-41749BBF4D20
         - ref!! B2B23784-2897-5C0E-BB1E-76D7395C32C8
+        - ref!! C724FFD3-23AE-58FC-9CED-B45B6361AFD9
         - ref!! 5115E3FD-E424-5936-9CC0-D0847BF2CA69
         - ref!! EA90CC21-5724-5351-A4E1-2719AE11624C
         - ref!! 89FB62FE-DFAE-5252-9710-6F8DE6629687
@@ -523,6 +528,27 @@ Hierarchy:
                     cc30eea56377b736a8d00d05c779c5f2: !KotH.DamagePercent
                         Id: C58B1C0F-D53E-536E-AFC8-F26E33E8D642
         -   Entity:
+                Id: 3CF0C4B1-12C8-5C38-B5EB-7DD59E28C0A2
+                Name: Target7_0Post
+                Components:
+                    df600726e52750135b3f719b306e20af: !TransformComponent
+                        Id: A7E60913-B24B-57C3-982E-57BC367BC890
+                        Position: {X: -4.0, Y: -2.825, Z: -126.25}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    f3a15454e0ad0a46c300bfe28e9eac8d: !Stride.BepuPhysics.StaticComponent,Stride.BepuPhysics
+                        Id: D9162322-C336-56AA-AB5A-9C7B6E4740E2
+                        Collider: !Stride.BepuPhysics.Definitions.Colliders.CompoundCollider,Stride.BepuPhysics
+                            Colliders:
+                                cf131f6401cf3d243c0c81f3fd9c9089: !Stride.BepuPhysics.Definitions.Colliders.BoxCollider,Stride.BepuPhysics
+                                    Mass: 1.0
+                                    PositionLocal: {X: 0.0, Y: 0.0, Z: 0.0}
+                                    RotationLocal: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                    Size: {X: 0.25, Y: 10.35, Z: 0.25}
+                        CollisionGroup: {}
+                        ContactEventHandler: null
+        -   Entity:
                 Id: 100A97D3-B97E-5CDD-ABC9-4A2105832D5B
                 Name: Target7_1
                 Components:
@@ -546,6 +572,27 @@ Hierarchy:
                     32f4c706ba87b7a3fbe5bc2cd76271fb: !KotH.DamagePercent
                         Id: BBD1B7D7-DE98-5A19-BCE7-E27F6EA89904
         -   Entity:
+                Id: 9FF67913-9F20-5DF2-996D-EE0D5C2E3ADB
+                Name: Target7_1Post
+                Components:
+                    871c6a5187d9b60804d9fcf8937928e9: !TransformComponent
+                        Id: 1038D5AE-79B4-5C80-A52B-DDC660A63443
+                        Position: {X: 5.0, Y: -2.075, Z: -132.25}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    69123a959e4a8ce10c85551acd577f0e: !Stride.BepuPhysics.StaticComponent,Stride.BepuPhysics
+                        Id: EDCBA8D7-C8B1-5A38-9D59-416846AB2E62
+                        Collider: !Stride.BepuPhysics.Definitions.Colliders.CompoundCollider,Stride.BepuPhysics
+                            Colliders:
+                                4267a07cc62d2d1ff5f0fa40577340ce: !Stride.BepuPhysics.Definitions.Colliders.BoxCollider,Stride.BepuPhysics
+                                    Mass: 1.0
+                                    PositionLocal: {X: 0.0, Y: 0.0, Z: 0.0}
+                                    RotationLocal: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                    Size: {X: 0.25, Y: 11.85, Z: 0.25}
+                        CollisionGroup: {}
+                        ContactEventHandler: null
+        -   Entity:
                 Id: 887FFFE8-BE73-50DA-B91E-E24329D524A8
                 Name: Target7_2
                 Components:
@@ -568,6 +615,27 @@ Hierarchy:
                         ContactEventHandler: null
                     d83810eb06e3db65dec1aee461d4c6d6: !KotH.DamagePercent
                         Id: 51A7A9A3-ECDA-5647-9514-D3575034BE68
+        -   Entity:
+                Id: CFB580B2-F427-5BE9-9E7A-C708126B66DF
+                Name: Target7_2Post
+                Components:
+                    1c671577bb70ba713a8809bca1b5a0c1: !TransformComponent
+                        Id: 33361105-E028-5415-8E29-D21707E89382
+                        Position: {X: -3.5, Y: -1.325, Z: -138.25}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    73215b8cc6b7c3e36e43c0cbe2cbe275: !Stride.BepuPhysics.StaticComponent,Stride.BepuPhysics
+                        Id: A9DB947B-5D62-5B5D-8A60-C2BEDEC86B46
+                        Collider: !Stride.BepuPhysics.Definitions.Colliders.CompoundCollider,Stride.BepuPhysics
+                            Colliders:
+                                8d7fed7a2f51c86653f2708af3e50b04: !Stride.BepuPhysics.Definitions.Colliders.BoxCollider,Stride.BepuPhysics
+                                    Mass: 1.0
+                                    PositionLocal: {X: 0.0, Y: 0.0, Z: 0.0}
+                                    RotationLocal: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                    Size: {X: 0.25, Y: 13.35, Z: 0.25}
+                        CollisionGroup: {}
+                        ContactEventHandler: null
         -   Entity:
                 Id: 4C6DE6CE-B218-520F-BBE6-8910840816C4
                 Name: Gate7
@@ -1117,6 +1185,27 @@ Hierarchy:
                     331bafee7d242f2f29602eee2f7fd87f: !KotH.DamagePercent
                         Id: FDD0D27E-1B8F-560F-8D36-916DAB482F23
         -   Entity:
+                Id: 46B37754-72AF-56EA-9348-41749BBF4D20
+                Name: Target9_0Post
+                Components:
+                    2f578b57c877ba4d3e776a7e3e2cf4cb: !TransformComponent
+                        Id: B7C12DBF-A415-5DA9-AE63-7A69BC98CE9E
+                        Position: {X: -4.0, Y: -2.825, Z: -218.25}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    125cc68132babc0da7b9b83fce2838bd: !Stride.BepuPhysics.StaticComponent,Stride.BepuPhysics
+                        Id: 1528736D-AA8D-52D5-A6A0-469E06183B55
+                        Collider: !Stride.BepuPhysics.Definitions.Colliders.CompoundCollider,Stride.BepuPhysics
+                            Colliders:
+                                67d32fe2727c52a88223d892d4192eb2: !Stride.BepuPhysics.Definitions.Colliders.BoxCollider,Stride.BepuPhysics
+                                    Mass: 1.0
+                                    PositionLocal: {X: 0.0, Y: 0.0, Z: 0.0}
+                                    RotationLocal: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                    Size: {X: 0.25, Y: 10.35, Z: 0.25}
+                        CollisionGroup: {}
+                        ContactEventHandler: null
+        -   Entity:
                 Id: B2B23784-2897-5C0E-BB1E-76D7395C32C8
                 Name: Target9_1
                 Components:
@@ -1139,6 +1228,27 @@ Hierarchy:
                         ContactEventHandler: null
                     ff4790db7c53998e5a5b07b7de49d7e9: !KotH.DamagePercent
                         Id: A1A86881-9DF6-5C81-AFA9-0481EFACBA7D
+        -   Entity:
+                Id: C724FFD3-23AE-58FC-9CED-B45B6361AFD9
+                Name: Target9_1Post
+                Components:
+                    7f229f44151980a87f5dab96628ef9dc: !TransformComponent
+                        Id: 32C834D4-1797-5F61-98BC-20A87F87027C
+                        Position: {X: 4.0, Y: -2.575, Z: -220.25}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    92552141efe944fc99effc37477c0375: !Stride.BepuPhysics.StaticComponent,Stride.BepuPhysics
+                        Id: 97BE61EC-0184-5AF1-8389-19ED4AEA0464
+                        Collider: !Stride.BepuPhysics.Definitions.Colliders.CompoundCollider,Stride.BepuPhysics
+                            Colliders:
+                                f225b9ae1773eb0d3140d37b5aba810b: !Stride.BepuPhysics.Definitions.Colliders.BoxCollider,Stride.BepuPhysics
+                                    Mass: 1.0
+                                    PositionLocal: {X: 0.0, Y: 0.0, Z: 0.0}
+                                    RotationLocal: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                                    Size: {X: 0.25, Y: 10.85, Z: 0.25}
+                        CollisionGroup: {}
+                        ContactEventHandler: null
         -   Entity:
                 Id: 5115E3FD-E424-5936-9CC0-D0847BF2CA69
                 Name: Gate9

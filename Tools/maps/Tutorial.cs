@@ -33,7 +33,7 @@ void Checkpoint(int i, double z) => Mark("Checkpoint" + i, 0, 0.9, z);
 void Target(string name, double x, double y, double z)
 {
     boxes.Add(new Box(name, x, y, z + Z0, 1.3, 1.3, 0.2, "Target", true, Hittable: true));
-    boxes.Add(new Box(name + "Post", x, (y - 0.65 - 8) / 2, z + Z0 - 0.25, 0.25, y - 0.65 + 8, 0.25, "Rock", false));
+    boxes.Add(new Box(name + "Post", x, (y - 0.65 - 8) / 2, z + Z0 - 0.25, 0.25, y - 0.65 + 8, 0.25, "Rock", true));
     discs.Add((name, x, y, z + Z0 + 0.11));
 }
 // A gate across the catwalk, opened by its station (TutorialCourse takes the collider out).

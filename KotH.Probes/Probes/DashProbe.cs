@@ -333,7 +333,7 @@ namespace KotH.Probes.Probes
             dasher.Teleport(Ref.Pos(DasherSpot));
         }
 
-        /// <summary>A hit in the fall ends it: the knock flies, the dash is spent.</summary>
+        /// <summary>A hit in the fall pushes sideways without ending the dash; it still lands and strikes.</summary>
         void KnockEnds()
         {
             Place(DasherSpot, charged: true);
@@ -343,8 +343,12 @@ namespace KotH.Probes.Probes
             bool was = dasher.IsSlamming;
             dasher.Knock(Ref.Pos(1f, 0f, 0f), 6f, 1f, 0f, 0f, FixedDeltaTime);
             world.Simulation.Tick();
-            Check("a knock ends it", was && !dasher.IsSlamming && dasher.Velocity.Y > -dash.SlamSpeed * 0.5f && dash.State.Charges == 0,
-                  $"falling {was}, after the knock {(dasher.IsSlamming ? "still" : "no longer")}, {dasher.Velocity.Y:F2} m/s, {dash.State.Charges} left");
+            bool still = dasher.IsSlamming;
+            float side = dasher.Velocity.X, fall = dasher.Velocity.Y;
+            for (int t = 0; t < 40 && !dasher.SlamLanded; t++)
+                world.Simulation.Tick();
+            Check("a knock carries through", was && still && side > 1f && fall <= -dash.StartSpeed && dasher.SlamLanded && dash.State.Charges == 0,
+                  $"falling {was}, after knock still {still}, vx {side:F2}, vy {fall:F2}, landed {dasher.SlamLanded}, {dash.State.Charges} left");
         }
 
         /// <summary>Knocked sideways, then the dash: it falls straight and, landed, stands; the old knock

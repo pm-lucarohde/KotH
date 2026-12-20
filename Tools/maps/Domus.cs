@@ -50,7 +50,7 @@ void Baluster(V3 at, double bottom, double top, double r)
                   (r * 1.0, bottom + h * 0.92), (r * 1.0, top)], at, 6);
 }
 // An arch in a wall facing normal: its opening 2 halfWidth wide, the intrados rising from spring by rise (a
-// half circle at rise = halfWidth); a ring of voussoirs (the keystone proud), spandrels up to top. Drawn only.
+// half circle at rise = halfWidth); a ring of voussoirs (the keystone proud), spandrels up to top.
 void Arch(V3 mid, V3 normal, double halfWidth, double spring, double rise, double ring, double thick, double top)
 {
     double R = (halfWidth * halfWidth + rise * rise) / (2 * rise), c = spring + rise - R, end = Math.Atan2(spring - c, halfWidth);
@@ -61,7 +61,7 @@ void Arch(V3 mid, V3 normal, double halfWidth, double spring, double rise, doubl
         double area = 0;
         for (int i = 0; i < section.Length; i++)
             area += section[i].U * section[(i + 1) % section.Length].V - section[(i + 1) % section.Length].U * section[i].V;
-        arena.Bar(material, At(mid, -depth / 2), At(mid, depth / 2), area < 0 ? [.. section.Reverse()] : section, false);
+        arena.Bar(material, At(mid, -depth / 2), At(mid, depth / 2), area < 0 ? [.. section.Reverse()] : section, true);
     }
     (double U, double V) On(double radius, double phi) => (radius * Math.Cos(phi), c + radius * Math.Sin(phi));
     int n = Math.Max(5, (int)Math.Ceiling((Math.PI - 2 * end) * R / 0.32)) | 1;
@@ -327,7 +327,7 @@ void Bars(double lo, double hi, double bottom, double top)
     arena.Lathe(Hull, [(0.06, bottom), (0.06, top)], true, mid.X, mid.Z, chord: 0.05, least: 8);
     arena.Lathe(Metal, [(0.05, bottom), (0.05, top - ArchRing)], false, mid.X, mid.Z, chord: 0.05, least: 8);
     for (double y = bottom + 0.3; y < Spring(lo, hi) - 0.05; y += 0.4)
-        arena.Bar(Metal, Polar(Facade, lo, y), Polar(Facade, hi, y), chunky(0.06, 0.06, 0.015), false, up: Polar(1, (lo + hi) / 2, 0));
+        arena.Bar(Metal, Polar(Facade, lo, y), Polar(Facade, hi, y), chunky(0.06, 0.06, 0.015), true, up: Polar(1, (lo + hi) / 2, 0));
 }
 // A pilaster on a pier's face (out 1 outward, -1 inward): base, a fluted-looking shaft of three strips, capital.
 void Pilaster(double a, int out_, double half)
@@ -437,13 +437,13 @@ foreach (double m in arms)
 {
     (double U, double V)[] gable = [(-3.2, 0), (3.2, 0), (0.2, 1.35), (-0.2, 1.35)];
     arena.Bar(Roof, Polar(21.6, m, 5.1), Polar(26.3, m, 5.1), gable, true);
-    arena.Bar(Trim, Polar(26.28, m, 5.1), Polar(26.34, m, 5.1), gable, false);
-    arena.Bar(Cast, Polar(Eave, m, 5.105), Polar(26.28, m, 5.105), chunky(6.36, 0.04, 0.0), false);
+    arena.Bar(Trim, Polar(26.28, m, 5.1), Polar(26.34, m, 5.1), gable, true);
+    arena.Bar(Cast, Polar(Eave, m, 5.105), Polar(26.28, m, 5.105), chunky(6.36, 0.04, 0.0), true);
     V3 tangent = Polar(1, m + 90, 0);
     V3 End(double u, double v) => new(Polar(26.36, m, 0).X + tangent.X * u, 5.1 + v, Polar(26.36, m, 0).Z + tangent.Z * u);
     foreach (int s in new[] { -1, 1 })
-        arena.Bar(Trim, End(s * 3.32, -0.02), End(s * 0.12, 1.37), chunky(0.2, 0.14, 0.03), false);
-    arena.Bar(Trim, End(-3.3, -0.1), End(3.3, -0.1), chunky(0.2, 0.16, 0.03), false);
+        arena.Bar(Trim, End(s * 3.32, -0.02), End(s * 0.12, 1.37), chunky(0.2, 0.14, 0.03), true);
+    arena.Bar(Trim, End(-3.3, -0.1), End(3.3, -0.1), chunky(0.2, 0.16, 0.03), true);
     foreach (int s in new[] { -1, 1 })
     {
         V3 p = Polar(25.7, m + s * 5.4, 4.3);
@@ -453,10 +453,10 @@ foreach (double m in arms)
 // A lamp: a glowing box in a bronze frame at p, hung on a bronze rod from the height hold.
 void Lantern(V3 p, double hold)
 {
-    arena.Bar("Glow", new V3(p.X, p.Y - 0.2, p.Z), new V3(p.X, p.Y + 0.2, p.Z), chunky(0.3, 0.3, 0.04), false, up: new V3(1, 0, 0));
+    arena.Bar("Glow", new V3(p.X, p.Y - 0.2, p.Z), new V3(p.X, p.Y + 0.2, p.Z), chunky(0.3, 0.3, 0.04), true, up: new V3(1, 0, 0));
     foreach (double y in new[] { p.Y - 0.25, p.Y + 0.2 })
-        arena.Bar(Metal, new V3(p.X, y, p.Z), new V3(p.X, y + 0.06, p.Z), chunky(0.38, 0.38, 0.03), false, up: new V3(1, 0, 0));
-    arena.Lathe(Metal, [(0.03, p.Y + 0.26), (0.03, hold)], false, p.X, p.Z, chord: 0.05, least: 6);
+        arena.Bar(Metal, new V3(p.X, y, p.Z), new V3(p.X, y + 0.06, p.Z), chunky(0.38, 0.38, 0.03), true, up: new V3(1, 0, 0));
+    arena.Lathe(Metal, [(0.03, p.Y + 0.26), (0.03, hold)], true, p.X, p.Z, chord: 0.05, least: 6);
 }
 
 // ---- the garden ring on the columns: grass in a travertine rim, an architrave inside, a coffered concrete ceiling ----
@@ -478,11 +478,11 @@ for (int k = 0; k < 24; k++)
 // Ring ribs between the radial ones close the coffers.
 foreach (double rib in new[] { 13.3, 16.4 })
     arena.Lathe(Trim, [(rib + 0.15, GardenUnder - 0.3), (rib + 0.15, GardenUnder), (rib - 0.15, GardenUnder), (rib - 0.15, GardenUnder - 0.3),
-                       (rib + 0.15, GardenUnder - 0.3)], false);
+                       (rib + 0.15, GardenUnder - 0.3)], true);
 for (int k = 0; k < 8; k++)
 {
     double a = 26.6 + 90 * (k / 2) + (k % 2) * 36.8;
-    Block(Metal, 11.2, a, GardenUnder - 0.4, GardenUnder, 0.8, false);
+    Block(Metal, 11.2, a, GardenUnder - 0.4, GardenUnder, 0.8, true);
 }
 
 // ---- the lit glass channel round the facade's foot: water near the arms, light between; tubs at the entrances ----
@@ -548,7 +548,7 @@ foreach (double m in arms)
         Box(Trim, Arm(m, 19, s * 2.2, 0), Hall, -3.2, 0.7, 0.7, true, m);
     arena.Bar(Trim, Arm(m, 19, -2.55, -3.2), Arm(m, 19, 2.55, -3.2), chunky(0.7, 0.8, 0.05), true);
     Arch(Arm(m, 19, 0, 0), Polar(1, m, 0), 1.85, -3.65, 0.3, 0.15, 0.7, -3.2);
-    Box("Glow", Arm(m, 19, 0, 0), -2.4, -1.6, 0.6, 0.6, false, m);
+    Box("Glow", Arm(m, 19, 0, 0), -2.4, -1.6, 0.6, 0.6, true, m);
     Box("Glow", Polar(15.6, m + 45, 0), Hall - 0.1, Hall + 0.015, 0.9, 0.9, false, m + 45);
     foreach (double a in new[] { m + 26.6, m + 63.4 })
     {
@@ -598,7 +598,7 @@ void Platform(double top)
     for (int k = 0; k < 4; k++)
     {
         V3 p = Polar(1.41, 45 + 90 * k, 0);
-        arena.Lathe("Glow", [(0, top - 2.05), (0.07, top - 2.0), (0.07, top - 1.3)], false, p.X, p.Z, chord: 0.05, least: 8);
+        arena.Lathe("Glow", [(0, top - 2.05), (0.07, top - 2.0), (0.07, top - 1.3)], true, p.X, p.Z, chord: 0.05, least: 8);
     }
 }
 Platform(ZoneTop);
@@ -687,7 +687,7 @@ for (int i = 0; i < islands.Length; i++)
     for (int k = 0; k < 4; k++)
         Box("Glow", At(2.9, 45 + 90 * k), top + 6.82, top + 6.9, 0.8, 0.8, false, 45 + 90 * k);
     // The water falls from a bronze spout in the ceiling into the well.
-    arena.Lathe(Metal, [(0.45, top + 6.5), (0.6, top + 6.62), (0.6, top + 6.9)], false, x, z, chord: 0.1, least: 12);
+    arena.Lathe(Metal, [(0.45, top + 6.5), (0.6, top + 6.62), (0.6, top + 6.9)], true, x, z, chord: 0.1, least: 12);
     arena.Lathe("Water", [(0.45, top + 0.05), (0.45, top + 6.5)], false, x, z, chord: 0.2, least: 10);
     Tree(x, z, deck, 5, 1200 + i);
     var hang = new PyRandom(1300 + i);

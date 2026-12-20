@@ -73,7 +73,7 @@ void ChamferColumn(double cx, double cz, double y0, double y1, (string Mat, doub
     }
 }
 // Classic tapered stone pendant cone hanging under floating ladder shafts and trampolines.
-void Pendant(string mat, double x, double z, double y, double r, double depth, double shade = 0.85, bool solid = false)
+void Pendant(string mat, double x, double z, double y, double r, double depth, double shade = 0.85, bool solid = true)
     => arena.Lathe(mat, [(0, y - depth), (r * 0.25, y - depth * 0.8), (r * 0.6, y - depth * 0.4), (r, y - depth * 0.08), (r, y), (0, y)],
                    solid, x, z, chord: 0.12, least: 12, shade: shade);
 // Four-way rotational symmetry about the origin (0, 90, 180, 270 degrees).
@@ -87,7 +87,7 @@ void Four(double x, double z, Action<double, double> act)
     => [(rIn, y0), (rOut, y0), (rOut, y1), (rIn, y1), (rIn, y0)];
 
 // Stepped brick & sandstone corbel pendant hanging under floating warehouse blocks (visual + solid core).
-void Corbel(double x, double z, double topY, double w = 1.0, double depth = 0.9, bool solid = false)
+void Corbel(double x, double z, double topY, double w = 1.0, double depth = 0.9, bool solid = true)
 {
     Box(Stone, x - w * 0.48, x + w * 0.48, topY - depth * 0.25, topY, z - w * 0.48, z + w * 0.48, solid: solid, shade: 0.92);
     Box(Brick, x - w * 0.36, x + w * 0.36, topY - depth * 0.65, topY - depth * 0.25, z - w * 0.36, z + w * 0.36, solid: solid, shade: 0.86);
@@ -99,21 +99,21 @@ void Lantern(double x, double z, double baseY, double s = 1.0, bool post = false
 {
     if (post)
     {
-        Box(Stone, x - 0.26 * s, x + 0.26 * s, baseY, baseY + 0.45 * s, z - 0.26 * s, z + 0.26 * s, solid: false);
-        Box(Iron, x - 0.07 * s, x + 0.07 * s, baseY + 0.45 * s, baseY + 2.35 * s, z - 0.07 * s, z + 0.07 * s, solid: false);
+        Box(Stone, x - 0.26 * s, x + 0.26 * s, baseY, baseY + 0.45 * s, z - 0.26 * s, z + 0.26 * s, solid: true);
+        Box(Iron, x - 0.07 * s, x + 0.07 * s, baseY + 0.45 * s, baseY + 2.35 * s, z - 0.07 * s, z + 0.07 * s, solid: true);
         baseY += 2.35 * s;
     }
-    Box(Iron, x - 0.24 * s, x + 0.24 * s, baseY, baseY + 0.10 * s, z - 0.24 * s, z + 0.24 * s, solid: false);
-    Box(Glow, x - 0.18 * s, x + 0.18 * s, baseY + 0.10 * s, baseY + 0.52 * s, z - 0.18 * s, z + 0.18 * s, solid: false);
-    Box(Iron, x - 0.26 * s, x + 0.26 * s, baseY + 0.52 * s, baseY + 0.60 * s, z - 0.26 * s, z + 0.26 * s, solid: false);
+    Box(Iron, x - 0.24 * s, x + 0.24 * s, baseY, baseY + 0.10 * s, z - 0.24 * s, z + 0.24 * s, solid: true);
+    Box(Glow, x - 0.18 * s, x + 0.18 * s, baseY + 0.10 * s, baseY + 0.52 * s, z - 0.18 * s, z + 0.18 * s, solid: true);
+    Box(Iron, x - 0.26 * s, x + 0.26 * s, baseY + 0.52 * s, baseY + 0.60 * s, z - 0.26 * s, z + 0.26 * s, solid: true);
     arena.Lathe(Copper, [(0, baseY + 0.60 * s), (0.30 * s, baseY + 0.60 * s), (0.04 * s, baseY + 0.92 * s), (0, baseY + 0.92 * s)],
-                false, x, z, chord: 0.4, least: 4);
+                true, x, z, chord: 0.4, least: 4);
     if (!double.IsNaN(hangTopY) && hangTopY > baseY + 0.92 * s)
     {
         double chainBot = baseY + 0.92 * s, rosetteBot = hangTopY - 0.05;
-        Box(Iron, x - 0.14 * s, x + 0.14 * s, rosetteBot, hangTopY, z - 0.14 * s, z + 0.14 * s, solid: false);
+        Box(Iron, x - 0.14 * s, x + 0.14 * s, rosetteBot, hangTopY, z - 0.14 * s, z + 0.14 * s, solid: true);
         if (rosetteBot > chainBot + 0.01)
-            Box(Iron, x - 0.024 * s, x + 0.024 * s, chainBot, rosetteBot, z - 0.024 * s, z + 0.024 * s, solid: false);
+            Box(Iron, x - 0.024 * s, x + 0.024 * s, chainBot, rosetteBot, z - 0.024 * s, z + 0.024 * s, solid: true);
         for (double y = chainBot + 0.06; y < rosetteBot - 0.04; y += 0.10)
             Box(Iron, x - 0.045 * s, x + 0.045 * s, y, y + 0.035, z - 0.045 * s, z + 0.045 * s, solid: false);
     }
@@ -126,13 +126,13 @@ void SteppedGable(double cx, double cz, double deg, double baseY, double width, 
     {
         double w = width * (1.0 - (double)i / (steps + 0.4));
         double y0 = baseY + i * stepH, y1 = y0 + stepH - 0.08;
-        Shaft(Brick, cx, cz, y0, y1, w, thick, facing: deg, solid: false);
-        Shaft(Stone, cx, cz, y1, y0 + stepH, w + 0.08, thick + 0.06, facing: deg, solid: false);
+        Shaft(Brick, cx, cz, y0, y1, w, thick, facing: deg, solid: true);
+        Shaft(Stone, cx, cz, y1, y0 + stepH, w + 0.08, thick + 0.06, facing: deg, solid: true);
     }
 }
 
 // Pitched verdigris copper roof spanning from a to b with width 2*halfW and peak rise (strictly CCW triangle).
-void CopperRoof(V3 a, V3 b, double halfW, double rise, bool solid = false)
+void CopperRoof(V3 a, V3 b, double halfW, double rise, bool solid = true)
     => arena.Bar(Copper, a, b, [(-halfW, 0), (halfW, 0), (0, rise)], solid);
 
 // Classic original Ladder trampoline model: round mat in coloured stone rim on 6 wooden legs over octagonal Trim base.
@@ -206,7 +206,7 @@ arena.Lathe(Brick, [(0, -11.5), (1.4, -10.5), (3.8, -8.2), (7.5, -5.8), (11.5, -
 for (int k = 0; k < 8; k++)
 {
     double deg = k * 45;
-    arena.Bar(Stone, Arm(deg, 2.0, 0, -9.2), Arm(deg, 16.4, 0, -1.2), [(-0.45, -0.35), (0.45, -0.35), (0.45, 0.35), (-0.45, 0.35)], false);
+    arena.Bar(Stone, Arm(deg, 2.0, 0, -9.2), Arm(deg, 16.4, 0, -1.2), [(-0.45, -0.35), (0.45, -0.35), (0.45, 0.35), (-0.45, 0.35)], true);
 }
 // Outer quay brick parapet & riveted iron harbour railing, open at the 4 diagonal brick portals.
 foreach (double m in arms)
@@ -214,14 +214,14 @@ foreach (double m in arms)
     double a0 = Rad(m - 34), a1 = Rad(m + 34);
     arena.Lathe(Brick, RingProf(16.5, 17.2, 0.0, 0.85), true, a0: a0, a1: a1, chord: 1.0);
     arena.Lathe(Stone, RingProf(16.42, 17.28, 0.85, 1.00), true, a0: a0, a1: a1, chord: 1.0);
-    arena.Lathe(Iron, RingProf(16.78, 16.90, 1.38, 1.48), false, a0: a0, a1: a1, chord: 1.0);
+    arena.Lathe(Iron, RingProf(16.78, 16.90, 1.38, 1.48), true, a0: a0, a1: a1, chord: 1.0);
     for (int k = -2; k <= 2; k++)
     {
         V3 p = Polar(16.84, m + k * 14, 0);
         if (k == 0)
             Lantern(p.X, p.Z, 1.00, 0.95, post: true);
         else
-            Box(Iron, p.X - 0.06, p.X + 0.06, 1.00, 1.38, p.Z - 0.06, p.Z + 0.06, solid: false);
+            Box(Iron, p.X - 0.06, p.X + 0.06, 1.00, 1.38, p.Z - 0.06, p.Z + 0.06, solid: true);
     }
 }
 // Four diagonal North German brick portal gates with stepped gables, green copper roofs and harbour lanterns.
@@ -264,9 +264,9 @@ foreach (double yArch in new[] { 4.70, 10.50 })
         Box(Brick, s * 2.3 - 0.34, s * 2.3 + 0.34, yArch, yArch + 0.85, -1.88, 1.88);
     }
 // Central warm glowing chandelier lantern suspended on an iron chain from crossed tie-beams anchored in the arches.
-Box(Iron, -1.96, 1.96, 5.10, 5.20, -0.05, 0.05, solid: false);
-Box(Iron, -0.05, 0.05, 5.10, 5.20, -1.96, -0.05, solid: false);
-Box(Iron, -0.05, 0.05, 5.10, 5.20, 0.05, 1.96, solid: false);
+Box(Iron, -1.96, 1.96, 5.10, 5.20, -0.05, 0.05, solid: true);
+Box(Iron, -0.05, 0.05, 5.10, 5.20, -1.96, -0.05, solid: true);
+Box(Iron, -0.05, 0.05, 5.10, 5.20, 0.05, 1.96, solid: true);
 Lantern(0, 0, 3.55, 1.05, hangTopY: 5.10);
 
 // ============================================================================================================
@@ -294,18 +294,18 @@ foreach (int s in new[] { -1, 1 })
     {
         double a0 = seg > 0 ? 0.90 : -3.80, a1 = seg > 0 ? 3.80 : -0.90;
         Box(Timber, a0, a1, 7.70, 8.00, s * 5.0 - 0.55, s * 5.0 + 0.55);
-        Box(Iron, a0, a1, 7.56, 7.70, s * 5.0 - 0.62, s * 5.0 + 0.62, solid: false);
+        Box(Iron, a0, a1, 7.56, 7.70, s * 5.0 - 0.62, s * 5.0 + 0.62, solid: true);
         Box(Timber, s * 5.0 - 0.55, s * 5.0 + 0.55, 7.70, 8.00, a0, a1);
-        Box(Iron, s * 5.0 - 0.62, s * 5.0 + 0.62, 7.56, 7.70, a0, a1, solid: false);
+        Box(Iron, s * 5.0 - 0.62, s * 5.0 + 0.62, 7.56, 7.70, a0, a1, solid: true);
         // Outer iron truss handrail & posts (Poggenmühlen-Brücke silhouette, strictly outside walkable deck).
         double oz = s * 5.58;
-        Box(Iron, a0, a1, 8.58, 8.68, oz - 0.04, oz + 0.04, solid: false);
-        Box(Iron, oz - 0.04, oz + 0.04, 8.58, 8.68, a0, a1, solid: false);
+        Box(Iron, a0, a1, 8.58, 8.68, oz - 0.04, oz + 0.04, solid: true);
+        Box(Iron, oz - 0.04, oz + 0.04, 8.58, 8.68, a0, a1, solid: true);
         for (int p = 0; p <= 2; p++)
         {
             double u = a0 + (a1 - a0) * p / 2.0;
-            Box(Iron, u - 0.04, u + 0.04, 7.70, 8.58, oz - 0.04, oz + 0.04, solid: false);
-            Box(Iron, oz - 0.04, oz + 0.04, 7.70, 8.58, u - 0.04, u + 0.04, solid: false);
+            Box(Iron, u - 0.04, u + 0.04, 7.70, 8.58, oz - 0.04, oz + 0.04, solid: true);
+            Box(Iron, oz - 0.04, oz + 0.04, 7.70, 8.58, u - 0.04, u + 0.04, solid: true);
         }
     }
 // Upper corner brick shafts at (+-4.5, +-4.5), classic chamfered 1.0 x 1.0 m shafts rising from Y = 8.0 to 16.0 m.
@@ -328,7 +328,7 @@ Box(Cobble, -5.0, -2.2, 15.60, 16.00, -2.2, 2.2);
 foreach (double m in arms)
 {
     V3 mid = Arm(m, 5.0, 0, 0);
-    arena.Bar(Copper, Arm(m, 5.0, -3.6, 15.60), Arm(m, 5.0, 3.6, 15.60), [(0, -0.75), (0.85, -0.75), (0, 0)], false);
+    arena.Bar(Copper, Arm(m, 5.0, -3.6, 15.60), Arm(m, 5.0, 3.6, 15.60), [(0, -0.75), (0.85, -0.75), (0, 0)], true);
     SteppedGable(Arm(m, 5.25, 0, 0).X, Arm(m, 5.25, 0, 0).Z, m, 15.60, 2.4, 0.38, 3, 0.34);
     V3 win = Arm(m, 5.02, 0, 0);
     Shaft(Glow, win.X, win.Z, 15.80, 16.25, 0.45, 0.08, facing: m, solid: false);
@@ -355,7 +355,7 @@ foreach (int sx in new[] { -1, 1 })
     {
         double bx = sx * 2.2, bz = sz * 2.2;
         Box(Timber, bx - 0.85, bx + 0.85, 26.05, 26.40, bz - 0.85, bz + 0.85);
-        Box(Iron, bx - 0.90, bx + 0.90, 25.92, 26.05, bz - 0.90, bz + 0.90, solid: false);
+        Box(Iron, bx - 0.90, bx + 0.90, 25.92, 26.05, bz - 0.90, bz + 0.90, solid: true);
         Corbel(bx, bz, 25.92, 1.3, 0.95);
         Lantern(bx + sx * 0.62, bz + sz * 0.62, 26.40, 0.58);
     }
@@ -400,7 +400,7 @@ foreach (int s in new[] { -1, 1 })
 foreach (int sx in new[] { -1, 1 })
 {
     double deg = sx > 0 ? 0 : 180;
-    arena.Bar(Copper, Arm(deg, 3.8, -1.9, 36.40), Arm(deg, 3.8, 1.9, 36.40), [(0, -0.75), (0.85, -0.75), (0, 0)], false);
+    arena.Bar(Copper, Arm(deg, 3.8, -1.9, 36.40), Arm(deg, 3.8, 1.9, 36.40), [(0, -0.75), (0.85, -0.75), (0, 0)], true);
     SteppedGable(sx * 4.04, 0, deg, 36.40, 2.8, 0.38, 4, 0.40);
     Shaft(Glow, sx * 3.80, 0, 36.85, 37.55, 0.52, 0.08, facing: deg, solid: false);
 }
@@ -436,7 +436,7 @@ double[] SlotCorners(double a0, double a1) => [.. Enumerable.Range(-1, 6).Select
                                                .Select(Rad).Where(a => a > a0 + 1e-9 && a < a1 - 1e-9)];
 double[] crownAng = Union(Arena.Angles(0, 2 * Math.PI, 2.7, 3.0), SlotCorners(0, 2 * Math.PI));
 arena.Band(Cobble, crownSlot, Arena.Octagon(2.7, 3.0), 55.60, 56.00, crownAng, true);
-arena.Band(Copper, crownSlot, Arena.Octagon(2.9, 3.25), 55.10, 55.60, crownAng, false);
+arena.Band(Copper, crownSlot, Arena.Octagon(2.9, 3.25), 55.10, 55.60, crownAng, true);
 foreach (int sx in new[] { -1, 1 })
     foreach (int sz in new[] { -1, 1 })
         Lantern(sx * 1.85, sz * 1.85, 56.00, 0.65);

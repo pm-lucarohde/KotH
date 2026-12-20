@@ -267,25 +267,25 @@ void MayaPier(double x, double z, double bottom, double top, double r, bool stuc
 void Brazier(double x, double z, double y, double s = 1.0)
 {
     arena.Lathe(Basalt, [(0, y), (0.28 * s, y), (0.22 * s, y + 0.18 * s), (0.34 * s, y + 0.40 * s),
-                         (0.28 * s, y + 0.42 * s), (0.20 * s, y + 0.26 * s), (0, y + 0.26 * s)], false, x, z, chord: 0.25, least: 8);
+                         (0.28 * s, y + 0.42 * s), (0.20 * s, y + 0.26 * s), (0, y + 0.26 * s)], true, x, z, chord: 0.25, least: 8);
     arena.Lathe(Gold, [(0.34 * s, y + 0.36 * s), (0.36 * s, y + 0.36 * s), (0.36 * s, y + 0.42 * s), (0.34 * s, y + 0.42 * s)],
                 false, x, z, chord: 0.25, least: 8);
     arena.Lathe("Glow", [(0, y + 0.26 * s), (0.18 * s, y + 0.40 * s), (0.12 * s, y + 0.64 * s), (0, y + 0.80 * s)],
                 false, x, z, chord: 0.25, least: 6);
 }
 
-// Sculpted Kukulcan feathered-serpent head at the foot of a staircase balustrade (visual only, clear of steps).
+// Sculpted Kukulcan feathered-serpent head at the foot of a staircase balustrade (solid head, clear of steps).
 void SerpentHead((int X, int Z) f, double aMid)
 {
     // Plumed ruff against balustrade (20.50..20.92), jaws/throat/snout strictly in front (20.92..22.25).
-    FaceBox(f, Stone, 20.50, 22.25, aMid - 0.54, aMid + 0.54, 0.0, 0.24, solid: false);
-    FaceBox(f, Carved, 20.50, 20.92, aMid - 0.60, aMid + 0.60, 0.24, 1.18, solid: false);
-    FaceBox(f, Stucco, 20.50, 20.86, aMid - 0.48, aMid + 0.48, 1.18, 1.34, solid: false, shade: 0.90);
-    FaceBox(f, Carved, 20.50, 20.96, aMid - 0.38, aMid + 0.38, 1.34, 1.48, solid: false);
-    FaceBox(f, Carved, 20.92, 22.05, aMid - 0.44, aMid + 0.44, 0.24, 0.44, solid: false);
-    FaceBox(f, Stucco, 20.92, 21.80, aMid - 0.32, aMid + 0.32, 0.44, 0.68, solid: false, shade: 0.72);
-    FaceBox(f, Carved, 20.92, 22.15, aMid - 0.47, aMid + 0.47, 0.68, 1.02, solid: false);
-    FaceBox(f, Carved, 22.15, 22.36, aMid - 0.18, aMid + 0.18, 0.84, 1.14, solid: false);
+    FaceBox(f, Stone, 20.50, 22.25, aMid - 0.54, aMid + 0.54, 0.0, 0.24, solid: true);
+    FaceBox(f, Carved, 20.50, 20.92, aMid - 0.60, aMid + 0.60, 0.24, 1.18, solid: true);
+    FaceBox(f, Stucco, 20.50, 20.86, aMid - 0.48, aMid + 0.48, 1.18, 1.34, solid: true, shade: 0.90);
+    FaceBox(f, Carved, 20.50, 20.96, aMid - 0.38, aMid + 0.38, 1.34, 1.48, solid: true);
+    FaceBox(f, Carved, 20.92, 22.05, aMid - 0.44, aMid + 0.44, 0.24, 0.44, solid: true);
+    FaceBox(f, Stucco, 20.92, 21.80, aMid - 0.32, aMid + 0.32, 0.44, 0.68, solid: true, shade: 0.72);
+    FaceBox(f, Carved, 20.92, 22.15, aMid - 0.47, aMid + 0.47, 0.68, 1.02, solid: true);
+    FaceBox(f, Carved, 22.15, 22.36, aMid - 0.18, aMid + 0.18, 0.84, 1.14, solid: true);
     foreach (int s in new[] { -1, 1 })
     {
         FaceBox(f, Gold, 21.82, 21.95, aMid + s * 0.22 - 0.06, aMid + s * 0.22 + 0.06, 0.44, 0.68, solid: false);
@@ -335,11 +335,11 @@ foreach (string line in Section("posts"))
               [(-0.38, 0), (0.38, 0), (0.38, 1.06), (-0.38, 1.06)], false);
     // Stepped almena perched on the wall crest directly over each buttress.
     arena.Bar(Carved, P(WallIn + 0.22, WallTop), P(WallIn + 0.54, WallTop),
-              [(-0.36, 0), (0.36, 0), (0.36, 0.24), (-0.36, 0.24)], false);
+              [(-0.36, 0), (0.36, 0), (0.36, 0.24), (-0.36, 0.24)], true);
     arena.Bar(Carved, P(WallIn + 0.24, WallTop + 0.24), P(WallIn + 0.52, WallTop + 0.24),
-              [(-0.22, 0), (0.22, 0), (0.22, 0.44), (-0.22, 0.44)], false);
+              [(-0.22, 0), (0.22, 0), (0.22, 0.44), (-0.22, 0.44)], true);
     arena.Bar(Carved, P(WallIn + 0.26, WallTop + 0.44), P(WallIn + 0.50, WallTop + 0.44),
-              [(-0.10, 0), (0.10, 0), (0.10, 0.64), (-0.10, 0.64)], false);
+              [(-0.10, 0), (0.10, 0), (0.10, 0.64), (-0.10, 0.64)], true);
 }
 
 // ---- the four cardinal Maya portal shrines (spawns): Puuc flat stepped roofs, Chaac emblem & braziers ----
@@ -368,9 +368,9 @@ foreach (var f in faces)
     FaceBox(f, Carved, 47.18, 47.38, -1.6, 1.6, 4.35, 5.45, solid: false);
     FaceBox(f, Jade, 47.10, 47.18, -0.95, 0.95, 4.55, 5.25, solid: false);
     FaceBox(f, Gold, 47.04, 47.10, -0.38, 0.38, 4.72, 5.08, solid: false);
-    FaceBox(f, Carved, 47.55, 48.45, -3.6, 3.6, WallTop + 0.04, WallTop + 0.58, solid: false);
-    FaceBox(f, Stucco, 47.65, 48.35, -2.5, 2.5, WallTop + 0.58, WallTop + 1.08, solid: false, shade: 0.92);
-    FaceBox(f, Carved, 47.55, 48.45, -1.5, 1.5, WallTop + 1.08, WallTop + 1.48, solid: false);
+    FaceBox(f, Carved, 47.55, 48.45, -3.6, 3.6, WallTop + 0.04, WallTop + 0.58, solid: true);
+    FaceBox(f, Stucco, 47.65, 48.35, -2.5, 2.5, WallTop + 0.58, WallTop + 1.08, solid: true, shade: 0.92);
+    FaceBox(f, Carved, 47.55, 48.45, -1.5, 1.5, WallTop + 1.08, WallTop + 1.48, solid: true);
 
     // Flanking portal piers with stepped plinths, stucco side recesses and corbelled inner doorway shoulders.
     foreach (int s in new[] { -1, 1 })
@@ -380,7 +380,7 @@ foreach (var f in faces)
         FaceBox(f, Stone, 44.50, 47.38, aIn, aOut, 0.36, 3 * Rise, solid: false);
         FaceBox(f, Stucco, 44.75, 47.20, s > 0 ? 2.50 : -2.56, s > 0 ? 2.56 : -2.50, 0.45, 3 * Rise - 0.15, solid: false, shade: 0.90);
         // Subtle inward corbelled shoulder above 2.06 m (keeps full doorway clearance).
-        FaceBox(f, Carved, 44.50, 47.38, s > 0 ? 1.24 : -1.50, s > 0 ? 1.50 : -1.24, 2.06, 3 * Rise, solid: false);
+        FaceBox(f, Carved, 44.50, 47.38, s > 0 ? 1.24 : -1.50, s > 0 ? 1.50 : -1.24, 2.06, 3 * Rise, solid: true);
         // Front corner ceremonial braziers on the shrine roof.
         V3 bPos = At(f, 44.55, s * 2.55, 0);
         Brazier(bPos.X, bPos.Z, 3 * Rise + 1.32, 0.72);
@@ -392,8 +392,8 @@ foreach (var f in faces)
     for (int k = -1; k <= 1; k++)
         FaceBox(f, Carved, 44.30, 44.42, k * 1.4 - 0.34, k * 1.4 + 0.34, 3 * Rise + 0.44, 3 * Rise + 0.88, solid: false);
     FaceProfile(f, Carved, [(44.24, 3 * Rise + 0.96), (47.38, 3 * Rise + 0.96), (47.38, 3 * Rise + 1.32), (44.06, 3 * Rise + 1.32)], -2.96, 2.96);
-    FaceBox(f, Carved, 46.25, 47.15, -1.9, 1.9, 3 * Rise + 1.32, 3 * Rise + 1.72, solid: false);
-    FaceBox(f, Carved, 46.35, 47.05, -0.95, 0.95, 3 * Rise + 1.72, 3 * Rise + 2.08, solid: false);
+    FaceBox(f, Carved, 46.25, 47.15, -1.9, 1.9, 3 * Rise + 1.32, 3 * Rise + 1.72, solid: true);
+    FaceBox(f, Carved, 46.35, 47.05, -0.95, 0.95, 3 * Rise + 1.72, 3 * Rise + 2.08, solid: true);
     FaceBox(f, Gold, 46.28, 46.35, -0.28, 0.28, 3 * Rise + 1.44, 3 * Rise + 1.94, solid: false);
 }
 
@@ -422,13 +422,13 @@ foreach (var f in new[] { (0, -1), (0, 1) })
         {
             double e = 19.5 - y, topY = y == 2 ? 2.04 : H(y + 1);
             foreach (int s in new[] { -1, 1 })
-                FaceBox(f, Carved, e, e + 0.20, dMid + s * 1.50, dMid + s * 1.90, H(y), topY, solid: false);
+                FaceBox(f, Carved, e, e + 0.20, dMid + s * 1.50, dMid + s * 1.90, H(y), topY, solid: true);
         }
         // Stepped corbelled shoulders inside top doorway corners (strictly inside -1.50..+1.50 & under H(3)).
         foreach (int s in new[] { -1, 1 })
-            FaceBox(f, Carved, 15.52, 17.50, dMid + s * 1.18, dMid + s * 1.50, 2.04, H(3), solid: false);
+            FaceBox(f, Carved, 15.52, 17.50, dMid + s * 1.18, dMid + s * 1.50, 2.04, H(3), solid: true);
         // Overhanging carved doorway lintel at 2.04..2.40 m (flush with corbels) + inset stucco & jade glyph.
-        FaceBox(f, Carved, 17.50, 17.78, dMid - 1.90, dMid + 1.90, 2.04, H(3), solid: false);
+        FaceBox(f, Carved, 17.50, 17.78, dMid - 1.90, dMid + 1.90, 2.04, H(3), solid: true);
         FaceBox(f, Stucco, 17.78, 17.83, dMid - 1.35, dMid + 1.35, 2.10, H(3) - 0.06, solid: false, shade: 0.90);
         FaceBox(f, Jade, 17.83, 17.88, dMid - 0.28, dMid + 0.28, 2.13, H(3) - 0.09, solid: false);
     }
@@ -486,7 +486,7 @@ foreach (var f in faces)
         }
 }
 // Carved Maya architrave beam recessed slightly inside pier capitals under H(8).
-Ring(Carved, 10.68, 11.32, H(8) - 0.26, H(8), FlightCut, solid: false);
+Ring(Carved, 10.68, 11.32, H(8) - 0.26, H(8), FlightCut, solid: true);
 
 // Upper tiers (H(8)..H(12)) with glowing corbelled light well over the altar.
 Ring(Floor, 1.4, 11.5, H(8), H(9));
@@ -531,8 +531,8 @@ foreach (var f in faces)
         FaceProfile(f, Hull, cheek, a0, a1, solid: true);
         FaceProfile(f, Stone, cheek, a0, a1, solid: false);
         // Carved coping rail in two convex CCW bars sitting cleanly atop the sloped balustrade nose.
-        FaceProfile(f, Carved, [(8.5, H(13)), (20.5, Rise), (20.5, Rise + 0.14), (8.5, H(13) + 0.14)], a0 - 0.05, a1 + 0.05);
-        FaceBox(f, Carved, 7.5, 8.5, a0 - 0.05, a1 + 0.05, H(13), H(13) + 0.14, solid: false);
+        FaceProfile(f, Carved, [(8.5, H(13)), (20.5, Rise), (20.5, Rise + 0.14), (8.5, H(13) + 0.14)], a0 - 0.05, a1 + 0.05, solid: true);
+        FaceBox(f, Carved, 7.5, 8.5, a0 - 0.05, a1 + 0.05, H(13), H(13) + 0.14, solid: true);
         double aMid = 0.5 * (a0 + a1);
         SerpentHead(f, aMid);
         V3 topB = At(f, 8.0, aMid, 0);
@@ -544,29 +544,29 @@ foreach (var f in faces)
 foreach (var (x, z) in new[] { (5, 5), (5, -5), (-5, 5), (-5, -5), (0, 5), (0, -5), (5, 0), (-5, 0) })
     MayaPier(x, z, H(13), H(16), 0.34);
 // Short carved doorway lintel blocks bridging just the upper 0.35 m under H(16) (full sightlines & entry kept).
-Ring(Carved, 4.66, 5.34, H(16) - 0.34, H(16), solid: false);
+Ring(Carved, 4.66, 5.34, H(16) - 0.34, H(16), solid: true);
 
 // Puuc tripartite entablature (H(16)..H(18)) with overhanging beveled cornices, stucco frieze, carved mask blocks & corner almenas.
 Ring(Carved, 4.5, 5.5, H(16), H(17));
 Ring(Stone, 1.5, 6.5, H(17), H(18));
 foreach (var f in faces)
 {
-    FaceProfile(f, Carved, [(5.5, H(16)), (5.72, H(16)), (6.68, H(16) + 0.42), (5.5, H(16) + 0.42)], -5.5, 5.5);
-    FaceBox(f, Stucco, 6.50, 6.62, -6.35, 6.35, H(17) + 0.06, H(18) - 0.24, solid: false, shade: 0.90);
+    FaceProfile(f, Carved, [(5.5, H(16)), (5.72, H(16)), (6.68, H(16) + 0.42), (5.5, H(16) + 0.42)], -5.5, 5.5, solid: true);
+    FaceBox(f, Stucco, 6.50, 6.62, -6.35, 6.35, H(17) + 0.06, H(18) - 0.24, solid: true, shade: 0.90);
     for (int a = -4; a <= 4; a += 2)
     {
         FaceBox(f, Carved, 6.62, 6.76, a - 0.48, a + 0.48, H(17) + 0.10, H(18) - 0.26, solid: false);
         if (a == 0)
             FaceBox(f, Jade, 6.76, 6.82, -0.22, 0.22, H(17) + 0.22, H(18) - 0.36, solid: false);
     }
-    FaceProfile(f, Carved, [(6.5, H(18) - 0.24), (6.84, H(18) - 0.24), (6.74, H(18)), (6.5, H(18))], -6.5, 6.5);
+    FaceProfile(f, Carved, [(6.5, H(18) - 0.24), (6.84, H(18) - 0.24), (6.74, H(18)), (6.5, H(18))], -6.5, 6.5, solid: true);
 }
 foreach (int sx in new[] { -1, 1 })
     foreach (int sz in new[] { -1, 1 })
     {
-        Box(Carved, sx > 0 ? 6.5 : -6.84, sx > 0 ? 6.84 : -6.5, H(17) + 0.56, H(18), sz > 0 ? 6.5 : -6.84, sz > 0 ? 6.84 : -6.5, solid: false);
-        Box(Carved, sx * 6.32 - 0.26, sx * 6.32 + 0.26, H(18), H(18) + 0.42, sz * 6.32 - 0.26, sz * 6.32 + 0.26, solid: false);
-        Box(Carved, sx * 6.32 - 0.14, sx * 6.32 + 0.14, H(18) + 0.42, H(18) + 0.72, sz * 6.32 - 0.14, sz * 6.32 + 0.14, solid: false);
+        Box(Carved, sx > 0 ? 6.5 : -6.84, sx > 0 ? 6.84 : -6.5, H(17) + 0.56, H(18), sz > 0 ? 6.5 : -6.84, sz > 0 ? 6.84 : -6.5, solid: true);
+        Box(Carved, sx * 6.32 - 0.26, sx * 6.32 + 0.26, H(18), H(18) + 0.42, sz * 6.32 - 0.26, sz * 6.32 + 0.26, solid: true);
+        Box(Carved, sx * 6.32 - 0.14, sx * 6.32 + 0.14, H(18) + 0.42, H(18) + 0.72, sz * 6.32 - 0.14, sz * 6.32 + 0.14, solid: true);
     }
 
 // Stepped upper sanctuary roof tiers (H(18)..H(22)) with illuminated ceiling light well over the capture zone.
@@ -584,12 +584,12 @@ foreach (var (e, y) in new[] { (5.5, 18), (4.5, 19), (3.5, 20), (2.5, 21) })
 Box(Basalt, -1.45, 1.45, H(22), H(22) + 0.34, -1.45, 1.45, solid: true);
 foreach (int sx in new[] { -1, 1 })
     foreach (int sz in new[] { -1, 1 })
-        Box(Carved, sx * 1.15 - 0.26, sx * 1.15 + 0.26, H(22) + 0.34, H(23) + 0.55, sz * 1.15 - 0.26, sz * 1.15 + 0.26, solid: false);
-Box(Carved, -1.55, 1.55, H(23) + 0.55, H(23) + 0.88, -1.55, 1.55, solid: false);
-Box(Stucco, -1.25, 1.25, H(23) + 0.88, H(24) + 0.35, -1.25, 1.25, solid: false, shade: 0.90);
-Box(Carved, -1.42, 1.42, H(24) + 0.35, H(24) + 0.62, -1.42, 1.42, solid: false);
-Box(Carved, -0.78, 0.78, H(24) + 0.62, H(24) + 1.02, -0.78, 0.78, solid: false);
-Box(Gold, -0.34, 0.34, H(24) + 1.02, H(24) + 1.48, -0.34, 0.34, solid: false);
+        Box(Carved, sx * 1.15 - 0.26, sx * 1.15 + 0.26, H(22) + 0.34, H(23) + 0.55, sz * 1.15 - 0.26, sz * 1.15 + 0.26, solid: true);
+Box(Carved, -1.55, 1.55, H(23) + 0.55, H(23) + 0.88, -1.55, 1.55, solid: true);
+Box(Stucco, -1.25, 1.25, H(23) + 0.88, H(24) + 0.35, -1.25, 1.25, solid: true, shade: 0.90);
+Box(Carved, -1.42, 1.42, H(24) + 0.35, H(24) + 0.62, -1.42, 1.42, solid: true);
+Box(Carved, -0.78, 0.78, H(24) + 0.62, H(24) + 1.02, -0.78, 0.78, solid: true);
+Box(Gold, -0.34, 0.34, H(24) + 1.02, H(24) + 1.48, -0.34, 0.34, solid: true);
 foreach (var f in faces)
     FaceBox(f, Jade, 0.34, 0.40, -0.18, 0.18, H(24) + 1.14, H(24) + 1.36, solid: false);
 // Central glowing solar flame inside the open cresteria shrine.

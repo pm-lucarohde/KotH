@@ -37,8 +37,7 @@ shader CascadeShadowReceiver<int TCascadeCount,
         Texture2D FigureShadow;
     }
 
-    // Precomputed Vogel disk pairs (r*cos(a), r*sin(a), 1 - 0.75*r^2): 64 taps for baking, 16 live.
-#ifdef KOTH_LIGHTMAP_BAKE
+    // Precomputed Vogel disk pairs (r*cos(a), r*sin(a), 1 - 0.75*r^2): 64 taps for both baking and live.
     static const float3 StaticDisk32[32] = {
         float3(0.12500000, 0.00000000, 0.98828125),
         float3(-0.15964457, 0.14624845, 0.96484375),
@@ -73,18 +72,6 @@ shader CascadeShadowReceiver<int TCascadeCount,
         float3(-0.94401053, 0.24893597, 0.28515625),
         float3(0.53651225, -0.83458349, 0.26171875),
     };
-#else
-    static const float3 StaticDisk8[8] = {
-        float3(0.25000000, 0.00000000, 0.95312500),
-        float3(-0.31928915, 0.29249691, 0.85937500),
-        float3(0.04886887, -0.55687686, 0.76562500),
-        float3(0.40244956, 0.52491366, 0.67187500),
-        float3(-0.73853680, -0.13062692, 0.57812500),
-        float3(0.69959775, -0.44504269, 0.48437500),
-        float3(-0.23398729, 0.87048834, 0.39062500),
-        float3(-0.44629073, -0.85925816, 0.29687500),
-    };
-#endif
 
     stream float3 shadowFacetNormalWS;
 
@@ -246,7 +233,7 @@ shader CascadeShadowReceiver<int TCascadeCount,
         return count == 0 ? -1.0 : count == 64 ? -2.0 : sum / count;
     }
 
-    // Tent-weighted Vogel disk PCF: 64 taps when baking lightmaps, 16 IGN-rotated taps live.
+    // Tent-weighted Vogel disk PCF: 64 IGN-rotated taps for both baking and live.
     float StaticFilterDisk(float3 position, float2 gradient, float radius, float4 rect)
     {
         float2 scale = radius * StaticTexelSize;
@@ -254,17 +241,10 @@ shader CascadeShadowReceiver<int TCascadeCount,
         float total = 0;
         float2 twist0 = Twist(streams.ShadingPosition.xy, 0.0);
         float2 twist1 = Twist(streams.ShadingPosition.xy, 1.0);
-#ifdef KOTH_LIGHTMAP_BAKE
         [unroll]
         for (int m = 0; m < 32; m++)
         {
             float3 entry = StaticDisk32[m];
-#else
-        [unroll]
-        for (int m = 0; m < 8; m++)
-        {
-            float3 entry = StaticDisk8[m];
-#endif
             float2 e = entry.xy;
             float weight = entry.z;
             float2 d0 = float2(e.x * twist0.x - e.y * twist0.y, e.x * twist0.y + e.y * twist0.x);

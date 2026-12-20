@@ -60,7 +60,7 @@ Hierarchy:
                         MinJumpHeight: 1.0744
                         MinJumpHold: 0.032
                         FullJumpHold: 0.2
-                        DoubleJumpWindow: 1.0
+                        DoubleJumpWindow: 0.0
                         DoubleTapWindow: 0.25
                         Gravity: -20.0
                         BodyRadius: 0.4

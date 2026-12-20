@@ -54,7 +54,7 @@ namespace KotH.Client.Rendering.Dlss
             }
             bool dlss = wanted.Count > 0;
             // The low-latency mode: Reflex where the GPU has it, else AMD's Anti-Lag 2.
-            string[] reflex = [], antiLag = [];
+            string[] reflex = [], antiLag = [], fifoLatest = [];
             try
             {
                 reflex = Reflex.DeviceExtensions(instanceApi, physical);
@@ -65,12 +65,21 @@ namespace KotH.Client.Rendering.Dlss
             {
                 Console.WriteLine($"[latency] off: {e.GetType().Name}");
             }
-            if (!dlss && reflex.Length == 0 && antiLag.Length == 0)
+            try
+            {
+                fifoLatest = SwapchainImages.DeviceExtensions(instanceApi, physical);
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine($"[swapchain] fifo_latest_ready off: {e.GetType().Name}");
+            }
+            if (!dlss && reflex.Length == 0 && antiLag.Length == 0 && fifoLatest.Length == 0)
                 return original(physical, info, allocator, device);
             if (dlss)
                 Console.WriteLine($"[dlss] device extensions wanted: {string.Join(", ", wanted)}");
             wanted.AddRange(reflex);
             wanted.AddRange(antiLag);
+            wanted.AddRange(fifoLatest);
 
             // Stride's names, then the missing ones, as one array of C strings.
             var names = new List<nint>();
@@ -101,6 +110,9 @@ namespace KotH.Client.Rendering.Dlss
                 extended.pNext = &presentIds;
             else if (antiLag.Length > 0)
                 extended.pNext = &antiLagFeature;
+            VkPhysicalDevicePresentModeFifoLatestReadyFeaturesKHR fifoLatestFeature = SwapchainImages.Feature(extended.pNext);
+            if (fifoLatest.Length > 0)
+                extended.pNext = &fifoLatestFeature;
             bool addresses = wanted.Contains("VK_KHR_buffer_device_address") || wanted.Contains("VK_EXT_buffer_device_address");
             VkPhysicalDeviceVulkan12Features* features12 = Find12(info->pNext);
             VkBool32 before = features12 != null ? features12->bufferDeviceAddress : VkBool32.False;
@@ -122,6 +134,8 @@ namespace KotH.Client.Rendering.Dlss
                     Reflex.DeviceMade();
                 if (antiLag.Length > 0)
                     AntiLag.DeviceMade();
+                if (fifoLatest.Length > 0)
+                    SwapchainImages.FifoLatestReadyMade();
                 Console.WriteLine($"[vulkan] extra device extensions: {string.Join(", ", wanted)}");
             }
             foreach (nint text in owned)

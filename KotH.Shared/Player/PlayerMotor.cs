@@ -46,8 +46,8 @@ namespace KotH.Shared.Player
         /// <userdoc>Hold time for the full jump height</userdoc>
         [Display("Full hold time", "Jump and gravity")] public float FullJumpHold = 0.2f;
 
-        // Opens on the ground jump. A double tap only counts inside this time.
-        [Display("Double jump window", "Jump and gravity")] public float DoubleJumpWindow = 1f;
+        // Opens on the ground jump or into the air; 0 means open for the whole flight (Luca).
+        [Display("Double jump window", "Jump and gravity")] public float DoubleJumpWindow = 0f;
 
         // Maximum gap between the two taps of the double tap.
         [Display("Double tap window", "Jump and gravity")] public float DoubleTapWindow = 0.25f;
@@ -298,8 +298,8 @@ namespace KotH.Shared.Player
         }
 
         /// <summary>A dash from the next tick on: straight down at speed, no steering or jumping,
-        /// until the ground. Dash decides when; a knock ends it. It takes the knock along: the slam sets
-        /// the speed, and a knock left would come back on landing (velocity minus knock braked to zero).</summary>
+        /// until the ground. A hit adds lateral knock without ending it; starting one clears any prior
+        /// knock so an old push does not come back on landing.</summary>
         public void StartSlam(float speed)
         {
             slamSpeed = UMath.Max(0f, speed);
@@ -424,14 +424,20 @@ namespace KotH.Shared.Player
             if (distance > 0f || carry != 0f || absorb > 0f)
                 PushAway(away, distance, carry, absorb, dt);
 
+            // A hit mid-dash pushes sideways (PushAway above) without ending the slam or lifting it (Luca).
+            if (slamSpeed > 0f)
+            {
+                jumpCutPending = false;
+                return;
+            }
+
             // Upward the own climb or fall in the air keeps going, the hit
             // adds on top. On the ground it counts as nothing: there it is
             // only the settling speed. A jump in progress is no longer trimmed
             // on release, that would eat the rise of the hit.
-            float rising = grounded || touchingGround || slamSpeed > 0f ? 0f : velocity.Y;
+            float rising = grounded || touchingGround ? 0f : velocity.Y;
             velocity.Y = rising + LaunchSpeed(UMath.Max(0f, height), -Gravity, dt);
             jumpCutPending = false;
-            slamSpeed = 0f;
         }
 
         /// <summary>The horizontal part of Knock; an older knock is replaced.</summary>
@@ -788,15 +794,15 @@ namespace KotH.Shared.Player
             }
             else
             {
-                // Off the ground or a ladder without a jump (walked off, knocked off, let go): the double
-                // jump's window opens as after one. Only into the air; steep ground counts as neither.
-                if ((wasGrounded || wasClimbing) && !climbing && !touching)
+                // In the air without a jump (walked off, knocked off, slid off a steep face): open the double
+                // jump once per flight; DoubleJumpWindow 0 keeps it open for the whole time in the air (Luca).
+                if (!climbing && !touching)
                     OpenFallWindow();
 
                 if (jumpWindowOpen)
                 {
                     timeSinceGroundJump += dt;
-                    if (timeSinceGroundJump > DoubleJumpWindow)
+                    if (DoubleJumpWindow > 0f && timeSinceGroundJump > DoubleJumpWindow)
                     {
                         jumpWindowOpen = false;
                         hasPendingAirPress = false;
@@ -845,7 +851,16 @@ namespace KotH.Shared.Player
 
             Vector3 risePush = Vector3.Zero;
             if (slam)
-                velocity = new Vector3(0f, -slamSpeed, 0f);
+            {
+                // Lateral knock from a hit mid-dash sheds at air acceleration while the slam keeps falling.
+                float kLen = UMath.Magnitude(knock);
+                if (kLen > 0f)
+                {
+                    float nextLen = UMath.Max(0f, kLen - AirAcceleration * dt);
+                    knock = nextLen > 0f ? UMath.Mul(UMath.Div(knock, kLen), nextLen) : Vector3.Zero;
+                }
+                velocity = new Vector3(knock.X, -slamSpeed, knock.Z);
+            }
             else if (climbing)
                 Climb(input, dt);
             // A body still rising against a face too steep to stand on flies on; it slides from the
@@ -1301,8 +1316,8 @@ namespace KotH.Shared.Player
             return UMath.Sub(before, velocity);
         }
 
-        /// <summary>Whether the ankle meets a stair's upright riser (or nothing at all). Else the face to
-        /// walk along: the steep face the ankle ray met, or the one the capsule touched.</summary>
+        /// <summary>Whether the ankle meets a stair's upright riser (or only walkable ground / open air).
+        /// Else the steep face to walk along: the one the ankle ray met, or the one the capsule touched.</summary>
         bool StairAhead(Vector3 from, float dt, Vector3 touched, out Vector3 face)
         {
             face = touched;
@@ -1310,31 +1325,46 @@ namespace KotH.Shared.Player
             float travel = UMath.Magnitude(step);
             if (travel < 0.0001f)
                 return false;
+            float walkable = UMath.Cos(SlopeLimit * UMath.Deg2Rad);
             Vector3 feet = UMath.Sub(UMath.Add(from, UMath.Mul(UMath.Up, CenterY)),
                                      UMath.Mul(UMath.Up, currentHeight * 0.5f));
             Vector3 ankle = UMath.Add(feet, UMath.Mul(UMath.Up, 0.01f));
-            // Along the ground (level in the air): uphill the ray met the slope before the face above it.
+            Vector3 origin = ankle;
+            // Along the ground (level in the air); a walkable hit is followed to the face behind it.
             Vector3 floor = grounded ? groundNormal : UMath.Up;
-            Vector3 along = UMath.Sub(step, UMath.Mul(floor, UMath.Dot(step, floor)));
-            float alongLength = UMath.Magnitude(along);
-            if (alongLength < 1e-6f)
-                return false;
             float reach = travel + SkinWidth + StepProbeAhead + BodyRadius;
-            if (!world.Raycast(ankle, UMath.Div(along, alongLength), reach, WorldMask, out QueryHit hit))
+            float left = reach;
+            QueryHit hit;
+            for (int i = 0; i < 3 && left > 0.001f; i++)
             {
-                // Nothing ahead: look towards what the capsule touched. Nothing there either is a
-                // corner beside the ankle, as at a stair's end.
-                var toward = new Vector3(-touched.X, 0f, -touched.Z);
-                float towardLength = UMath.Magnitude(toward);
-                if (towardLength < 1e-4f
-                    || !world.Raycast(ankle, UMath.Div(toward, towardLength), reach, WorldMask, out hit))
+                Vector3 along = UMath.Sub(step, UMath.Mul(floor, UMath.Dot(step, floor)));
+                float alongLength = UMath.Magnitude(along);
+                if (alongLength < 1e-6f)
+                    return false;
+                if (!world.Raycast(origin, UMath.Div(along, alongLength), left, WorldMask, out hit))
+                    break;
+                if (hit.Normal.Y <= UprightRiser)
                     return true;
+                if (hit.Normal.Y < walkable)
+                {
+                    face = hit.Normal;
+                    return false;
+                }
+                origin = UMath.Add(hit.Point, UMath.Mul(hit.Normal, 0.01f));
+                floor = hit.Normal;
+                left -= hit.Distance;
             }
-            if (hit.Normal.Y <= UprightRiser)
-                return true;
-            if (hit.Normal.Y < UMath.Cos(SlopeLimit * UMath.Deg2Rad))
+            // No steep face straight ahead: look towards what the capsule touched (catches side walls).
+            var toward = new Vector3(-touched.X, 0f, -touched.Z);
+            float towardLength = UMath.Magnitude(toward);
+            if (towardLength >= 1e-4f
+                && world.Raycast(ankle, UMath.Div(toward, towardLength), reach, WorldMask, out hit)
+                && hit.Normal.Y > UprightRiser && hit.Normal.Y < walkable)
+            {
                 face = hit.Normal;
-            return false;
+                return false;
+            }
+            return true;
         }
 
         /// <summary>The face too steep to stand on a move touched: the last one, else the most upright.</summary>
@@ -1651,6 +1681,24 @@ namespace KotH.Shared.Player
             if (!world.Raycast(ankle, forward, reach + radius, WorldMask, out QueryHit riser))
                 return;
 
+            // A walkable slope hit at the ankle can hide a riser right behind it (Domus roof into its
+            // stone rim): follow the slope up to find the riser, keeping the first hit if none lies behind.
+            float riserDist = riser.Distance;
+            if (riser.Normal.Y > walkable)
+            {
+                Vector3 probeOrigin = UMath.Add(riser.Point, UMath.Mul(riser.Normal, 0.01f));
+                Vector3 slope = UMath.Sub(forward, UMath.Mul(riser.Normal, UMath.Dot(forward, riser.Normal)));
+                float slopeLen = UMath.Magnitude(slope);
+                float left = reach + radius - riser.Distance;
+                if (slopeLen > 1e-6f && left > 0.001f
+                    && world.Raycast(probeOrigin, UMath.Div(slope, slopeLen), left, WorldMask, out QueryHit behind)
+                    && behind.Normal.Y <= walkable)
+                {
+                    riser = behind;
+                    riserDist = UMath.Dot(UMath.Sub(behind.Point, ankle), forward);
+                }
+            }
+
             // A walkable face is a ramp and the sweep handles those
             // itself -- unless it demonstrably did not. On the convex edge
             // where a slope meets its top the capsule jams, and the ankle
@@ -1669,7 +1717,7 @@ namespace KotH.Shared.Player
             // The ankle ray starts at the body axis, so its distance already
             // includes the radius.
             Vector3 ahead = UMath.Add(UMath.Add(feet, lift),
-                                      UMath.Mul(forward, riser.Distance + StepProbeAhead));
+                                      UMath.Mul(forward, riserDist + StepProbeAhead));
 
             if (!world.Raycast(ahead, UMath.Down, maxStepHeight, WorldMask, out QueryHit ledge))
                 return;
@@ -1687,14 +1735,15 @@ namespace KotH.Shared.Player
             if (rise <= 0.001f)
                 return;
 
-            // A lip before a sloped face too steep to stand on: lifted onto it the body met that face,
-            // fell back and was lifted again (Luca, at a face's foot). Upright risers are stairs.
+            // A lip before a sloped face too steep to stand on: verify 2 cm above the hit so a 90 deg
+            // step edge (which reads steep to the capsule's sphere) is not mistaken for a steep slope.
             Vector3 onLip = UMath.Mul(UMath.Up, rise + SkinWidth);
             int faces = world.CapsuleCastForward(UMath.Add(bottom, onLip), UMath.Add(top, onLip), radius,
                                                   forward, reach, WorldMask, groundHits);
             for (int i = 0; i < faces; i++)
                 if (groundHits[i].Normal.Y > UprightRiser && groundHits[i].Normal.Y < walkable
-                    && UMath.Dot(groundHits[i].Normal, forward) < -1e-4f)
+                    && UMath.Dot(groundHits[i].Normal, forward) < -1e-4f
+                    && IsSlopedSteepFace(groundHits[i], walkable))
                     return;
 
             MoveBody(UMath.Mul(UMath.Up, rise + SkinWidth));
@@ -1710,6 +1759,20 @@ namespace KotH.Shared.Player
             // the player drops straight back onto the lip and sticks there.
             if (velocity.Y < 0f)
                 velocity.Y = 0f;
+        }
+
+        /// <summary>True when a steep capsule contact sits on a real sloped face rather than a 90 deg
+        /// step corner: 2 cm above a corner is air, above a steep slope the face continues inward.</summary>
+        bool IsSlopedSteepFace(in QueryHit hit, float walkable)
+        {
+            var into = new Vector3(-hit.Normal.X, 0f, -hit.Normal.Z);
+            float len = UMath.Magnitude(into);
+            if (len < 1e-4f)
+                return false;
+            Vector3 dir = UMath.Div(into, len);
+            Vector3 start = UMath.Sub(UMath.Add(hit.Point, UMath.Mul(UMath.Up, 0.02f)), UMath.Mul(dir, 0.05f));
+            return world.Raycast(start, dir, 0.12f, WorldMask, out QueryHit check)
+                   && check.Normal.Y > UprightRiser && check.Normal.Y < walkable;
         }
 
         /// <summary>Keeps a crouching player from walking off a ledge. The step is tried

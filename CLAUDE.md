@@ -35,7 +35,7 @@ No unit tests; probes against the frozen Unity reference, exit 0 = passed (known
 ```bash
 Bin/Probes/aot/KotH.Probes <worldquery|rotation|slopejump|crest|impact|jumpheight|slide|sprint|melee|blaster|dash|step|
   determinism|clock|stairrun|rampfoot|crouchedge|edgeslip|ladder|knockback|thirdperson|wallknock|capture|chain|netstate|netplay|hostile|custommap|progress|tutorial|bots>
-Bin/Probes/aot/KotH.Probes determinism hashes   # hash chain 2A9372E2A9BCFFD2
+Bin/Probes/aot/KotH.Probes determinism hashes   # hash chain F64A9A9916A6A0DD
 Bin/Probes/aot/KotH.Probes bots climb 12        # MountDestiny, mean ≤ 140 s; also bots stats 12, bots jumplab, bots duel 600 (fixed holder)
 .work/tools/climb_many.sh DIR 8 13 && dotnet run .work/tools/climb_many.cs -- DIR   # 104 seeds, each bot
 .work/tools/stride_runs.sh 3; R=Reference/unity/runs; .work/perf/zero.sh   # zero.sh: rounds + menu allocate 0 B

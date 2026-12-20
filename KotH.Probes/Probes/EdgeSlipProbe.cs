@@ -102,17 +102,17 @@ namespace KotH.Probes.Probes
                 Log($"[edgeslip] crouched into the edge: axis {at.X - Edge:F3} m past -> " + (held ? "ok" : "DEVIATION"));
             }
 
-            // Off the edge without a jump: a double tap within the second after leaving fires the double
-            // jump, once; a single tap, a late one, or one after an own jump's window does not.
+            // Off the edge without a jump: a double tap anywhere in the flight fires the double jump once
+            // (Luca: open for the whole air time); a single tap does not.
             foreach ((string name, bool knocked, bool jump, int[] taps, int want) in new[]
             {
                 ("walked off, taps at 4 and 6", false, false, new[] { 4, 6 }, 1),
                 ("walked off, one tap at 4", false, false, new[] { 4 }, 0),
-                ("walked off, taps at 44 and 46", false, false, new[] { 44, 46 }, 0),
+                ("walked off, taps at 44 and 46", false, false, new[] { 44, 46 }, 1),
                 ("walked off, taps at 4, 6, 20, 22", false, false, new[] { 4, 6, 20, 22 }, 1),
                 ("knocked off, taps at 4 and 6", true, false, new[] { 4, 6 }, 1),
                 ("jumped off, taps at 4 and 6", false, true, new[] { 4, 6 }, 1),
-                ("jumped off, taps at 44 and 46", false, true, new[] { 44, 46 }, 0),
+                ("jumped off, taps at 44 and 46", false, true, new[] { 44, 46 }, 1),
             })
             {
                 (int fired, float speed) = OffEdge(motor, knocked, jump, taps);
