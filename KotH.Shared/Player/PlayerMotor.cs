@@ -1316,8 +1316,8 @@ namespace KotH.Shared.Player
             return UMath.Sub(before, velocity);
         }
 
-        /// <summary>Whether the ankle meets a stair's upright riser (or only walkable ground / open air).
-        /// Else the steep face to walk along: the one the ankle ray met, or the one the capsule touched.</summary>
+        /// <summary>Whether the ankle meets a stair's upright riser (or nothing at all). Else the face to
+        /// walk along: the steep face the ankle ray met, or the one the capsule touched.</summary>
         bool StairAhead(Vector3 from, float dt, Vector3 touched, out Vector3 face)
         {
             face = touched;
@@ -1325,46 +1325,31 @@ namespace KotH.Shared.Player
             float travel = UMath.Magnitude(step);
             if (travel < 0.0001f)
                 return false;
-            float walkable = UMath.Cos(SlopeLimit * UMath.Deg2Rad);
             Vector3 feet = UMath.Sub(UMath.Add(from, UMath.Mul(UMath.Up, CenterY)),
                                      UMath.Mul(UMath.Up, currentHeight * 0.5f));
             Vector3 ankle = UMath.Add(feet, UMath.Mul(UMath.Up, 0.01f));
-            Vector3 origin = ankle;
-            // Along the ground (level in the air); a walkable hit is followed to the face behind it.
+            // Along the ground (level in the air): uphill the ray met the slope before the face above it.
             Vector3 floor = grounded ? groundNormal : UMath.Up;
-            float reach = travel + SkinWidth + StepProbeAhead + BodyRadius;
-            float left = reach;
-            QueryHit hit;
-            for (int i = 0; i < 3 && left > 0.001f; i++)
-            {
-                Vector3 along = UMath.Sub(step, UMath.Mul(floor, UMath.Dot(step, floor)));
-                float alongLength = UMath.Magnitude(along);
-                if (alongLength < 1e-6f)
-                    return false;
-                if (!world.Raycast(origin, UMath.Div(along, alongLength), left, WorldMask, out hit))
-                    break;
-                if (hit.Normal.Y <= UprightRiser)
-                    return true;
-                if (hit.Normal.Y < walkable)
-                {
-                    face = hit.Normal;
-                    return false;
-                }
-                origin = UMath.Add(hit.Point, UMath.Mul(hit.Normal, 0.01f));
-                floor = hit.Normal;
-                left -= hit.Distance;
-            }
-            // No steep face straight ahead: look towards what the capsule touched (catches side walls).
-            var toward = new Vector3(-touched.X, 0f, -touched.Z);
-            float towardLength = UMath.Magnitude(toward);
-            if (towardLength >= 1e-4f
-                && world.Raycast(ankle, UMath.Div(toward, towardLength), reach, WorldMask, out hit)
-                && hit.Normal.Y > UprightRiser && hit.Normal.Y < walkable)
-            {
-                face = hit.Normal;
+            Vector3 along = UMath.Sub(step, UMath.Mul(floor, UMath.Dot(step, floor)));
+            float alongLength = UMath.Magnitude(along);
+            if (alongLength < 1e-6f)
                 return false;
+            float reach = travel + SkinWidth + StepProbeAhead + BodyRadius;
+            if (!world.Raycast(ankle, UMath.Div(along, alongLength), reach, WorldMask, out QueryHit hit))
+            {
+                // Nothing ahead: look towards what the capsule touched. Nothing there either is a
+                // corner beside the ankle, as at a stair's end.
+                var toward = new Vector3(-touched.X, 0f, -touched.Z);
+                float towardLength = UMath.Magnitude(toward);
+                if (towardLength < 1e-4f
+                    || !world.Raycast(ankle, UMath.Div(toward, towardLength), reach, WorldMask, out hit))
+                    return true;
             }
-            return true;
+            if (hit.Normal.Y <= UprightRiser)
+                return true;
+            if (hit.Normal.Y < UMath.Cos(SlopeLimit * UMath.Deg2Rad))
+                face = hit.Normal;
+            return false;
         }
 
         /// <summary>The face too steep to stand on a move touched: the last one, else the most upright.</summary>
@@ -1678,33 +1663,19 @@ namespace KotH.Shared.Player
             // a step and reports an almost flat normal, which made crouched
             // stepping fail while standing happened to work.
             Vector3 ankle = UMath.Add(feet, UMath.Mul(UMath.Up, 0.01f));
-            if (!world.Raycast(ankle, forward, reach + radius, WorldMask, out QueryHit riser))
-                return;
-
-            // A walkable slope hit at the ankle can hide a riser right behind it (Domus roof into its
-            // stone rim): follow the slope up to find the riser, keeping the first hit if none lies behind.
-            float riserDist = riser.Distance;
-            if (riser.Normal.Y > walkable)
-            {
-                Vector3 probeOrigin = UMath.Add(riser.Point, UMath.Mul(riser.Normal, 0.01f));
-                Vector3 slope = UMath.Sub(forward, UMath.Mul(riser.Normal, UMath.Dot(forward, riser.Normal)));
-                float slopeLen = UMath.Magnitude(slope);
-                float left = reach + radius - riser.Distance;
-                if (slopeLen > 1e-6f && left > 0.001f
-                    && world.Raycast(probeOrigin, UMath.Div(slope, slopeLen), left, WorldMask, out QueryHit behind)
-                    && behind.Normal.Y <= walkable)
-                {
-                    riser = behind;
-                    riserDist = UMath.Dot(UMath.Sub(behind.Point, ankle), forward);
-                }
-            }
 
             // A walkable face is a ramp and the sweep handles those
             // itself -- unless it demonstrably did not. On the convex edge
             // where a slope meets its top the capsule jams, and the ankle
             // ray only ever sees the last centimetres of ramp.
-            if (riser.Normal.Y > walkable && !wedged)
-                return;
+            if (!FindRiser(ankle, forward, reach + radius, walkable, out QueryHit riser, out float riserDist)
+                || riser.Normal.Y > walkable && !wedged)
+            {
+                // Met at an angle, the edge the capsule touches lies beside the ankle ray, which saw only
+                // the slope before it (Luca, Domus roof into its rim): ask straight towards that edge.
+                if (!SideRiser(bottom, top, ankle, reach, walkable, ref forward, out riser, out riserDist))
+                    return;
+            }
 
             // Room for the whole body one step higher? This is the check that
             // stops the corner exploit: a step that is too tall still blocks.
@@ -1759,6 +1730,60 @@ namespace KotH.Shared.Player
             // the player drops straight back onto the lip and sticks there.
             if (velocity.Y < 0f)
                 velocity.Y = 0f;
+        }
+
+        /// <summary>The ankle ray along dir. A walkable slope it meets can hide a riser right behind it
+        /// (Domus roof into its stone rim): followed up, that riser is the hit, else the slope stays.</summary>
+        bool FindRiser(Vector3 ankle, Vector3 dir, float distance, float walkable, out QueryHit riser,
+                       out float along)
+        {
+            along = 0f;
+            if (!world.Raycast(ankle, dir, distance, WorldMask, out riser))
+                return false;
+            along = riser.Distance;
+            if (riser.Normal.Y > walkable)
+            {
+                Vector3 probeOrigin = UMath.Add(riser.Point, UMath.Mul(riser.Normal, 0.01f));
+                Vector3 slope = UMath.Sub(dir, UMath.Mul(riser.Normal, UMath.Dot(dir, riser.Normal)));
+                float slopeLen = UMath.Magnitude(slope);
+                float left = distance - riser.Distance;
+                if (slopeLen > 1e-6f && left > 0.001f
+                    && world.Raycast(probeOrigin, UMath.Div(slope, slopeLen), left, WorldMask, out QueryHit behind)
+                    && behind.Normal.Y <= walkable)
+                {
+                    riser = behind;
+                    along = UMath.Dot(UMath.Sub(behind.Point, ankle), dir);
+                }
+            }
+            return true;
+        }
+
+        /// <summary>The nearest face too steep to stand on the capsule moves into along forward, and the
+        /// riser the ankle meets straight towards it; forward then points there. False if none.</summary>
+        bool SideRiser(Vector3 bottom, Vector3 top, Vector3 ankle, float reach, float walkable,
+                       ref Vector3 forward, out QueryHit riser, out float along)
+        {
+            riser = default;
+            along = 0f;
+            int hits = world.CapsuleCastForward(bottom, top, BodyRadius, forward, reach, WorldMask, groundHits);
+            int nearest = -1;
+            for (int i = 0; i < hits; i++)
+                if (groundHits[i].Normal.Y >= 0f && groundHits[i].Normal.Y < walkable
+                    && UMath.Dot(groundHits[i].Normal, forward) < -1e-4f
+                    && (nearest < 0 || groundHits[i].Distance < groundHits[nearest].Distance))
+                    nearest = i;
+            if (nearest < 0)
+                return false;
+            var toward = new Vector3(-groundHits[nearest].Normal.X, 0f, -groundHits[nearest].Normal.Z);
+            float towardLength = UMath.Magnitude(toward);
+            if (towardLength < 1e-4f)
+                return false;
+            toward = UMath.Div(toward, towardLength);
+            if (!FindRiser(ankle, toward, reach + BodyRadius, walkable, out riser, out along)
+                || riser.Normal.Y > walkable)
+                return false;
+            forward = toward;
+            return true;
         }
 
         /// <summary>True when a steep capsule contact sits on a real sloped face rather than a 90 deg
