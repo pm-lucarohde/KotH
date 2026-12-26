@@ -409,10 +409,12 @@ shader FigureShadowMaskCS : ComputeShaderBase, Texturing, SunShadowCommon
             return 1.0;
         }
 
-        // Grazing stretch cap: only for world pixels actually hit by a shadow on faces below StretchCos.
+        // Grazing stretch cap: only for world pixels actually hit by a shadow on faces below StretchCos,
+        // beyond the casters' own depth (z 1): on a figure it walked the face into collar and cap as
+        // creases and speckled its cheeks and chin (Luca, face turned to the sun).
         float3 L = axisZ * metres;
         float facing = abs(dot(L, n)) * rsqrt(max(dot(n, n), 1e-30));
-        if (isWorld && facing < StretchCos)
+        if (isWorld && facing < StretchCos && z > 1.0)
         {
             float2 shift = GrazeShiftUV(p, n, axisU, axisV, L, worldPerPixel);
             if (any(shift != 0.0))
